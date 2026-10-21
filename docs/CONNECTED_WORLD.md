@@ -12,8 +12,6 @@ The near roofscape now includes pitched tile roofs, gray/white/pink plaster gabl
 
 Research consulted on 3 October 2026; the owner's photographs determine the placement and visible appearance. Official regional evidence supports the crop/tree selection, not the exact species or cultivar in this village:
 
-- [Zhoukou Development and Reform Committee: 2024 execution and 2025 plan](https://fgw.zhoukou.gov.cn/sitesources/fzggwyh/page_pc/zfxxgkpt/fdzdgknr/ghxx/article50ec03f5e79e4a8c94b3252ed25ecbb8.html), 25 February 2025: wheat, maize and soybean production projects in Zhoukou. Model choice: spring wheat, summer maize, ripe autumn maize, winter young wheat and snow.
-- [Henan Agriculture Department: autumn crop visit in Zhoukou](https://nynct.henan.gov.cn/2023/07-13/2777796.html), 13 July 2023: maize/soybean intercropping, peanut production and maize yield work in nearby Zhoukou districts. Maize is the primary modeled summer/autumn crop; the model does not assert that every local field contains maize.
 - [National Forestry and Grassland Administration: poplars and willows in Henan](https://www.forestry.gov.cn/c/www/sl/562437.jhtml), 14 May 2024: widespread Henan poplars, their tall upright narrow crowns and use in farmland shelterbelts. Model choice: tall poplar avenues with whitewashed bases, leaf clusters and bare winter branches, consistent with the supplied road photographs. Exact poplar cultivar is unidentified.
 
 Birds and livestock use generic sparrow/chicken/dog/cat/snake/cow/sheep anatomy and are gameplay additions. Their counts and placements are not a wildlife census. Chicken-assisted flight is intentionally fictional.

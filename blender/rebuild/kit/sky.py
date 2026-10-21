@@ -1,7 +1,7 @@
 """Sky, light and fog presets for the painted village (linear RGB).
 
 Single source for Blender renders and the web climate system (Phase 8). Each preset is matched to the
-photographs where possible. Sun angles are typical for latitude ~33.4 N (Xiangcheng, Henan); `sun_el` and
+photographs where possible. Sun angles are typical for latitude ~34 N (the Henan plain); `sun_el` and
 `sun_az` are degrees (azimuth clockwise from north). `lit` / `shadow` tint the toon shader and act as its exposure (the toon output is emission-like, so
 night and storm darken through these tints); `clouds` names
 the cloud kit pieces that suit the weather.

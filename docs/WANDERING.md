@@ -43,7 +43,6 @@ Garden models have curved cupped leaves, branching stems, low sprawling vines, s
 
 These establish regional plausibility or plant morphology; none identifies a species or crop in the owner's village. No third-party texture/model assets are downloaded.
 
-- [Zhoukou government: Fugou vegetable industry](https://www.zhoukou.gov.cn/page_pc/ztzl/2023nztzl/jsnyqs/jsnyqsclnypp/article41648c6f9b6345328a02ccf60e3ee2f3.html), 13 June 2023: regional cucumber, tomato, pepper, eggplant, broccoli and watermelon production supports mixed vegetable gardens.
 - [Henan Academy of Agricultural Sciences: straw-covered potato cultivation](https://www.hnagri.org.cn/article-983.html): potato foliage and tuber crop chosen at the owner's request; not a claim of village prevalence.
 - [National Forestry and Grassland Administration: paulownia](https://www.forestry.gov.cn/c/www/sl/657169.jhtml), 16 January 2026: widespread Henan planting and large mature size inform broad-crowned trees. Other generic mature willow/scholar-tree forms are decorative interpretations.
 - [Henan Academy of Agricultural Sciences: 2025 spring fruit-tree management](https://www.hnagri.org.cn/article-109532.html), 4 March 2025: peach, pear and apple flower/fruit management informs the mixed orchard and spring blossom stage. The game's ripening windows are simplified.

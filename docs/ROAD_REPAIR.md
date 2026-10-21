@@ -41,7 +41,6 @@ The added ecology is browser-generated in `src/wetland.js` and `src/gardens.js`;
 Sources guide plausible forms, not identification of species in this particular village:
 
 - [National Forestry and Grassland Administration: national afforestation plan](https://www.forestry.gov.cn/uploadfile/main/2016-7/file/2016-7-27-5b0861f937084243be5d17399f5f5f71.pdf): the Huang–Huai–Hai plain species lists include poplar, willow and elm, plus fruit trees such as apple, pear, peach and jujube.
-- [Zhoukou municipal government: 2019 gazette](https://www.zhoukou.gov.cn/upload/file/20190805/6370059317147737509326943.pdf): local planting priorities include paulownia, willow and scholar tree. The scene groups are decorative interpretations.
 - [Beijing Forestry and Parks: black-spotted pond frog](https://yllhj.beijing.gov.cn/ztxx/ysdw/zygk/lqpxlzy/201510/t20151013_120725.shtml): green/brown spotted bodies, paired back ridges, water-grass habitats, escape hops into water and winter dormancy inform the frog model and behaviour. Its visual game scale and seasonal timing are simplified.
 
 ## Validation
