@@ -316,3 +316,31 @@ npm run dev   # then open http://127.0.0.1:4173/village-2027.html  (?view=avenue
   - The courtyard concrete has moss stains.
 - **Names:** only general names are used (小村 SmallVillage, 邻村 Next village). Docs and references no longer name the real village or its location; internal `.blend` filenames are unchanged.
 - **Creatures:** the child (3.8k triangles) and the dog (2.8k) were rebuilt with more detail; same part names and joints, so the gaits are unchanged. See `kit/renders/creatures_people.png`.
+
+## Film "Into the photo" (in progress, paused 21 Oct 2026)
+
+A short film (mp4, about 75–80 s), rendered in Blender in the village's painted style. Scripts are in `blender/rebuild/film/`; frames go to `renders/film/` (not in Git). The owner's choices:
+- a video file;
+- Claude is the Claude Code mascot (a salmon block creature with two eye slits, side nubs and four legs, a faint pixel grid), from the owner's reference;
+- no captions;
+- the yard is where it begins;
+- the boy and the dog are in the village;
+- no real place names anywhere.
+
+**Story:**
+1. A study at dusk: a laptop types "> claude", and the cursor jumps out and becomes Claude on the desk. Claude toddles to an old photo (the older sister, the little boy and the older brother in the courtyard, with the dog), lifts it, and the camera pushes into the glowing photo. (`film_study.py`)
+2. Time twists: a tunnel of plum and cream light, clock rings and tumbling photos. (`film_swirl.py`; done: 144 frames)
+3. The yard, on a golden evening: Claude's eyes open to the sky; Claude lies on its side, wakes and rolls up. The boy runs from the house door to the gate, waves, and Claude hops after him. The camera rises out of the yard over the roofs to the village and fields, then the poplar avenue with the boy, the dog and Claude running. (`film_village.py`, run on `layout/village_layout.blend`)
+4. Seasons montage: a spring kite, summer fishing (a carp leaps), a summer shower, sweet potatoes in autumn, sliding on the ice in winter, fireflies on a summer night. (`film_seasons.py`; test stills rendered, not yet reviewed)
+5. To do: the ending at the desk, where the photo now shows Claude with the children (re-render `film_photo.py` with Claude, age it, a slow shot on the desk); the edit in Blender's VSE with white fades, blinks, the title "小村 · SmallVillage" and synthesised music; encode H.264.
+
+**Other pieces:**
+- `film_photo.py` + `film_photo_age.py` make `photo_old.png` (the date stamp '98 7 15 is a placeholder).
+- `film_lib.py` has the people rigs, the creature (`claude_creature`, `creature` gait), `Posed` (parts use rotation mode YZX: Y sideways, Z twist, X forward), `refresh_palette` (old scenes carry an older palette image) and camera helpers.
+
+**Lessons:**
+- Hidden objects still catch floor ray casts, so remove them.
+- The floor ray must skip the characters themselves.
+- Lower emission strengths; with the Standard view transform, strong emission turns white.
+
+**Status at pause:** full renders of the study (360 frames) and the village (624 frames) were running in the background. Check `renders/film/study` and `renders/film/village` for complete frame counts, then review `renders/film/seasons_test`.

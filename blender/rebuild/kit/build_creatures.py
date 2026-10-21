@@ -362,7 +362,8 @@ def sheet(rigs):
         print("SHEET", sc.render.filepath)
 
 
-rigs = build()
-export(rigs)
-if "--sheet" in argv:
-    sheet(rigs)
+if __name__ == "__main__":  # run as a script; the film scripts import the rig builders
+    rigs = build()
+    export(rigs)
+    if "--sheet" in argv:
+        sheet(rigs)
