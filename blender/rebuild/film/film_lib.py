@@ -62,7 +62,30 @@ LOOKS = {
     # the older brother (about thirteen): blue shirt with white stripes, short hair
     "brother": dict(top="cloth_blue", accent="ac_white", bottom="child_bottom", shoe="shoe", sole="shoe_sole", hair="hair",
                     style="short"),
+    # Chapter 02. 欢哥 grown up: a plain blue work shirt with short sleeves and a close crop
+    "huan": dict(top="cloth_blue", accent="steel_dark", bottom="steel_dark", shoe="shoe", sole="shoe_sole", hair="hair",
+                 style="crew", face="adult"),
+    # the little brother grown up: a teal jacket with long sleeves and soft hair parted on the side
+    "me": dict(top="screen_teal", accent="frame_dark", bottom="frame_dark", shoe="shoe", sole="shoe_sole", hair="hair",
+               style="adult", face="adult", sleeve=True, cuff="frame_dark"),
+    # 欢哥's wife, his high-school classmate: a pink blouse and long hair in a low ponytail
+    "wife": dict(top="plastic_pink", accent="cloth_cream", bottom="steel_dark", shoe="shoe", sole="shoe_sole", hair="hair",
+                 style="ponytail", face="adult"),
+    # their son (about eight) and daughter (about five)
+    "son": dict(top="plastic_blue", accent="ac_white", bottom="child_bottom", shoe="shoe", sole="shoe_sole", hair="hair",
+                style="short"),
+    "daughter": dict(top="plastic_orange", accent="plastic_red", bottom="child_bottom", shoe="shoe", sole="shoe_sole", hair="hair",
+                     style="pigtails"),
 }
+
+_ZKEYS = ("hip", "torso", "tl", "head", "shz", "ua", "fa", "th", "sn")
+
+
+def _scaled(base, k, **over):
+    """A body from another one: heights and limb lengths times k, then the given widths and sizes."""
+    d = {key: (v * k if key in _ZKEYS else v) for key, v in base.items()}
+    d.update(over)
+    return d
 # body sizes: pivots and lengths (m); the child rig of the kit is the reference (1.36 m)
 DIMS = {
     "claude": dict(scale=1.0, hip=0.95, torso=1.0, tl=0.5, chest=0.155, head=1.53, hr=0.108, sh=0.205, shz=1.43, ua=0.29, fa=0.27,
@@ -72,6 +95,11 @@ DIMS = {
     "brother": dict(scale=1.0, hip=0.75, torso=0.81, tl=0.42, chest=0.135, head=1.24, hr=0.124, sh=0.18, shz=1.17, ua=0.24, fa=0.22,
                     th=0.35, sn=0.39, hipw=0.075),
 }
+DIMS["huan"] = _scaled(DIMS["claude"], 1.0, chest=0.168, sh=0.215, hipw=0.095)
+DIMS["me"] = _scaled(DIMS["claude"], 0.99, chest=0.152)
+DIMS["wife"] = _scaled(DIMS["claude"], 0.93, chest=0.138, hr=0.104, sh=0.185, hipw=0.085)
+DIMS["son"] = _scaled(DIMS["sister"], 0.95, hr=0.118, chest=0.118, sh=0.155)
+DIMS["daughter"] = _scaled(DIMS["sister"], 0.8, hr=0.112, chest=0.108, sh=0.138, hipw=0.06)
 
 
 def person(coll, name):
@@ -117,8 +145,10 @@ def person(coll, name):
     R.part("torso", (0, 0, d["torso"]), torso, "hips")
 
     def adult_head(m, g):
-        """Claude's face: an oval head with a jaw, almond eyes behind round glasses, brows, a nose, a gentle smile."""
+        """A grown-up face (Claude's, and the adults of Chapter 02): an oval head with a jaw, almond eyes (behind round
+        glasses for Claude), brows, a nose, a gentle smile."""
         hr = d["hr"]
+        glasses = L.get("glasses", name == "claude")
         m.cyl((0, 0, -0.02), (0, 0, hr * 0.7), hr * 0.36, hr * 0.38, "skin", segs=12)              # neck
         blob(m, (0, -0.005, hr * 1.3), hr, "skin", g, (0.9, 0.96, 1.12), sub=3, j=0)               # skull
         blob(m, (0, hr * 0.3, hr * 0.85), hr * 0.72, "skin", g, (0.95, 0.88, 0.85), sub=3, j=0)     # cheeks and jaw
@@ -132,6 +162,8 @@ def person(coll, name):
             blob(m, (ex, ey + 0.002, ez + hr * 0.08), hr * 0.12, "hair", g, (1.45, 0.5, 0.25), sub=1, j=0)  # lash line
             blob(m, (s * hr * 0.4, hr * 0.84, hr * 1.47), hr * 0.13, "hair", g, (1.75, 0.5, 0.35), sub=1, j=0)  # brow
             blob(m, (s * hr * 0.55, hr * 0.7, hr * 0.98), hr * 0.17, "cheek", g, (1, 0.4, 0.65), sub=1, j=0)
+            if not glasses:
+                continue
             # round glasses: a ring of short rods in front of each eye, temples back to the ears
             cx, cy, cz, rr = ex, hr * 0.98, ez, hr * 0.24
             n = 14
@@ -139,12 +171,30 @@ def person(coll, name):
                 a0, a1 = k / n * math.tau, (k + 1) / n * math.tau
                 m.cyl((cx + math.cos(a0) * rr, cy, cz + math.sin(a0) * rr), (cx + math.cos(a1) * rr, cy, cz + math.sin(a1) * rr), 0.0045, 0.0045, "steel_dark", segs=4)
             m.cyl((cx + s * rr, cy, cz), (s * hr * 0.95, 0, hr * 1.25), 0.004, 0.004, "steel_dark", segs=4)
-        m.cyl((-hr * 0.12, hr * 0.98, hr * 1.24), (hr * 0.12, hr * 0.98, hr * 1.24), 0.004, 0.004, "steel_dark", segs=4)  # bridge
+        if glasses:
+            m.cyl((-hr * 0.12, hr * 0.98, hr * 1.24), (hr * 0.12, hr * 0.98, hr * 1.24), 0.004, 0.004, "steel_dark", segs=4)  # bridge
         m.cyl((0, hr * 0.92, hr * 1.18), (0, hr * 1.06, hr * 0.98), hr * 0.08, hr * 0.13, "skin", segs=8)   # nose
         blob(m, (0, hr * 1.04, hr * 0.97), hr * 0.1, "skin", g, (1.15, 0.9, 0.8), sub=2, j=0)
         blob(m, (0, hr * 0.94, hr * 0.72), hr * 0.07, "brick_old", g, (2.3, 0.45, 0.35), sub=1, j=0)  # a gentle smile
         for s in (-1, 1):
             blob(m, (s * hr * 0.17, hr * 0.9, hr * 0.76), hr * 0.045, "brick_old", g, (1.5, 0.45, 0.45), sub=1, j=0)
+        st = L["style"]
+        if st == "crew":
+            # a close crop, a little flat on top, the hairline high at the temples
+            blob(m, (0, -hr * 0.3, hr * 1.62), hr * 1.0, L["hair"], g, (1.0, 1.0, 0.9), sub=3, j=0.006)
+            blob(m, (0, hr * 0.22, hr * 2.05), hr * 0.82, L["hair"], g, (1.22, 1.0, 0.52), sub=2, j=0.008)
+            blob(m, (0, -hr * 0.62, hr * 1.12), hr * 0.5, L["hair"], g, (1.5, 0.6, 0.8), sub=2, j=0.006)
+            return
+        if st == "ponytail":
+            # hair drawn back from a middle part into a low ponytail, soft locks by the cheeks
+            blob(m, (0, -hr * 0.14, hr * 1.62), hr * 1.06, L["hair"], g, (1.0, 1.0, 0.92), sub=3, j=0.008)
+            for s in (-1, 1):
+                blob(m, (s * hr * 0.42, hr * 0.5, hr * 1.92), hr * 0.5, L["hair"], g, (1.2, 0.8, 0.4), sub=2, j=0.01)
+                blob(m, (s * hr * 0.88, hr * 0.15, hr * 0.95), hr * 0.3, L["hair"], g, (0.4, 0.65, 2.4), sub=2, j=0.01)
+                blob(m, (s * hr * 0.75, -hr * 0.25, hr * 0.35), hr * 0.3, L["hair"], g, (0.5, 0.8, 1.6), sub=2, j=0.01)
+            m.cyl((0, -hr * 0.95, hr * 1.2), (0, -hr * 1.15, hr * 0.2), hr * 0.3, hr * 0.12, L["hair"], segs=10)
+            m.cyl((0, -hr * 0.92, hr * 1.28), (0, -hr * 0.98, hr * 1.12), hr * 0.18, hr * 0.18, "cloth_cream", segs=10)
+            return
         # hair: soft and full, parted on one side, short at the back
         blob(m, (0, -hr * 0.16, hr * 1.66), hr * 1.05, L["hair"], g, (1.0, 1.0, 0.9), sub=3, j=0.012)
         blob(m, (-hr * 0.3, hr * 0.42, hr * 2.0), hr * 0.62, L["hair"], g, (1.45, 0.85, 0.45), sub=2, j=0.015)
@@ -179,6 +229,11 @@ def person(coll, name):
             for k in range(7):
                 a = k / 7 * 6.283
                 blob(m, (math.cos(a) * hr * 0.85, -hr * 0.1 + math.sin(a) * hr * 0.75, hr * 1.85), hr * 0.3, L["hair"], g, (1, 1, 0.6), sub=1, j=0.03)
+        if st == "pigtails":
+            for s in (-1, 1):  # two short pigtails high at the sides with red ties, a straight fringe
+                m.cyl((s * hr * 0.9, -hr * 0.3, hr * 1.55), (s * hr * 1.35, -hr * 0.45, hr * 0.95), hr * 0.26, hr * 0.12, L["hair"], segs=10)
+                m.cyl((s * hr * 0.88, -hr * 0.28, hr * 1.6), (s * hr * 1.0, -hr * 0.32, hr * 1.45), hr * 0.17, hr * 0.17, "plastic_red", segs=10)
+            blob(m, (0, hr * 0.6, hr * 1.75), hr * 0.5, L["hair"], g, (1.6, 0.6, 0.5), sub=2, j=0.01)
         if st == "ponytail":
             m.cyl((0, -hr * 0.95, hr * 1.55), (0, -hr * 1.35, hr * 0.6), hr * 0.32, hr * 0.12, L["hair"], segs=10)
             m.cyl((0, -hr * 0.92, hr * 1.62), (0, -hr * 1.0, hr * 1.5), hr * 0.2, hr * 0.2, "plastic_red", segs=10)
@@ -186,7 +241,7 @@ def person(coll, name):
                 blob(m, (s * hr * 0.88, hr * 0.12, hr * 1.05), hr * 0.36, L["hair"], g, (0.45, 0.75, 2.0), sub=2, j=0.02)
                 blob(m, (s * hr * 0.8, -hr * 0.2, hr * 0.55), hr * 0.3, L["hair"], g, (0.5, 0.8, 1.5), sub=1, j=0.02)
             blob(m, (0, hr * 0.6, hr * 1.75), hr * 0.5, L["hair"], g, (1.6, 0.6, 0.5), sub=2, j=0.01)  # a full fringe
-    R.part("head", (0, 0, d["head"] - d["hr"] * 0.2), adult_head if name == "claude" else head, "torso")
+    R.part("head", (0, 0, d["head"] - d["hr"] * 0.2), adult_head if name == "claude" or L.get("face") == "adult" else head, "torso")
 
     for s, side in ((-1, "L"), (1, "R")):
         def upper(m, g, s=s):
@@ -195,10 +250,10 @@ def person(coll, name):
         R.part(f"arm {side}", (s * d["sh"], 0, d["shz"]), upper, "torso")
 
         def fore(m, g, s=s):
-            sleeve = name == "claude"  # long sleeves for Claude, short for the children
+            sleeve = L.get("sleeve", name == "claude")  # long sleeves for Claude, short for the children
             m.cyl((0, 0, 0), (0, 0, -d["fa"]), d["chest"] * 0.3, d["chest"] * 0.25, L["top"] if sleeve else "skin", segs=10)
             if sleeve:
-                m.cyl((0, 0, -d["fa"] * 0.88), (0, 0, -d["fa"]), d["chest"] * 0.27, d["chest"] * 0.26, "brick_old", segs=10)
+                m.cyl((0, 0, -d["fa"] * 0.88), (0, 0, -d["fa"]), d["chest"] * 0.27, d["chest"] * 0.26, L.get("cuff", "brick_old"), segs=10)
             blob(m, (0, 0.006, -d["fa"] - 0.035), d["chest"] * 0.26, "skin", g, (0.75, 0.85, 1.15), sub=2, j=0)
             blob(m, (-s * 0.018, 0.026, -d["fa"] - 0.02), d["chest"] * 0.1, "skin", g, (1, 1, 1.4), sub=1, j=0)
         R.part(f"forearm {side}", (s * d["sh"], 0, d["shz"] - d["ua"]), fore, f"arm {side}")
@@ -210,7 +265,7 @@ def person(coll, name):
         def shin(m, g):
             sn = d["sn"]
             m.cyl((0, 0, 0), (0, 0, -sn + 0.07), d["chest"] * 0.4, d["chest"] * 0.34, L["bottom"], segs=12)
-            fl = 0.24 if name == "claude" else 0.19
+            fl = 0.24 if name == "claude" or L.get("face") == "adult" else 0.19
             m.box((0, fl * 0.2, -sn + 0.035), (d["chest"] * 0.68, fl, 0.07), L["shoe"])
             blob(m, (0, fl * 0.62, -sn + 0.03), d["chest"] * 0.34, L["shoe"], g, (1, 1.05, 0.7), sub=2, j=0)
             m.box((0, fl * 0.2, -sn + 0.004), (d["chest"] * 0.72, fl * 1.08, 0.022), L["sole"])

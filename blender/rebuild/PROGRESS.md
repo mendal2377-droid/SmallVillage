@@ -358,3 +358,28 @@ A short film (mp4, about 75–80 s), rendered in Blender in the village's painte
   - Floor heights are cached; montage frames take about 5 s each.
   - Blender 5 needs `image_settings.media_type = "VIDEO"` for FFMPEG output.
   - When checking frames, use the Standard view transform (AgX washes them out).
+
+## Chapter 02 "欢哥 · My Brother" (started 23 Oct 2026)
+
+The second film of the Old Memory Series, about the owner's older brother (three years older). The approved script is in `D:/blender/hometown/film/chapter02_script.md`. It runs about 3:15, with a few short bilingual captions, and the debt is shown only through symbols. It reuses Chapter 01's pipeline; Chapter 02 scripts are named `film02_*.py`, and frames go to `renders/film/ch02/`.
+
+**Done:**
+- New people in `film_lib.py`, built with the same `person()` rig:
+  - `huan`: 欢哥 grown up, in a blue work shirt with a close crop;
+  - `me`: the little brother grown up, in a teal jacket;
+  - `wife`: in a pink blouse with a low ponytail;
+  - `son` (about eight) and `daughter` (about five, with pigtails).
+  
+  Adults use the grown-up face (`face="adult"`); glasses are Claude's only. `_scaled()` derives a body from another one. Review sheet: `renders/film/ch02/lineup.png`.
+- `film02_photo.py` (run on `layout/village_layout.blend`):
+  - default: the old photo of young 欢哥 with his arm over the little one's shoulders, the dog at their feet;
+  - `--grown`: the ending photo with the two grown brothers in the same pose and Claude at their feet;
+  - `--lineup`: the review sheet.
+- `film_photo_age.py --ch02 [--grown] [--date "'96 8 2"]`: the grown photo is a recent print, lightly faded, with no crease or stamp. The date '96 8 2 is a placeholder. Copies are in `D:/blender/hometown/film/ch02/`.
+
+**Next:**
+- The opening, using the study with the new photo and a retinted swirl.
+- Beat 1 (following him) and beat 2 (the fight).
+- Beat 3: a tall-crop field set behind the house.
+- Then school, two roads, the hard years (new sets: the office, the stage, the print shop), now, and the ending.
+- Captions and music in the edit.
