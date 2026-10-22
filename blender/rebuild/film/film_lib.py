@@ -62,9 +62,9 @@ LOOKS = {
     # the older brother (about thirteen): blue shirt with white stripes, short hair
     "brother": dict(top="cloth_blue", accent="ac_white", bottom="child_bottom", shoe="shoe", sole="shoe_sole", hair="hair",
                     style="short"),
-    # Chapter 02. 欢哥 grown up: a plain blue work shirt with short sleeves and a close crop
+    # Chapter 02. 欢哥 grown up: a plain blue work shirt with short sleeves, a close crop and rectangular glasses
     "huan": dict(top="cloth_blue", accent="steel_dark", bottom="steel_dark", shoe="shoe", sole="shoe_sole", hair="hair",
-                 style="crew", face="adult"),
+                 style="crew", face="adult", glasses="rect"),
     # the little brother grown up: a teal jacket with long sleeves and soft hair parted on the side
     "me": dict(top="screen_teal", accent="frame_dark", bottom="frame_dark", shoe="shoe", sole="shoe_sole", hair="hair",
                style="adult", face="adult", sleeve=True, cuff="frame_dark"),
@@ -146,7 +146,7 @@ def person(coll, name):
 
     def adult_head(m, g):
         """A grown-up face (Claude's, and the adults of Chapter 02): an oval head with a jaw, almond eyes (behind round
-        glasses for Claude), brows, a nose, a gentle smile."""
+        glasses for Claude and 欢哥), brows, a nose, a gentle smile."""
         hr = d["hr"]
         glasses = L.get("glasses", name == "claude")
         m.cyl((0, 0, -0.02), (0, 0, hr * 0.7), hr * 0.36, hr * 0.38, "skin", segs=12)              # neck
@@ -164,12 +164,20 @@ def person(coll, name):
             blob(m, (s * hr * 0.55, hr * 0.7, hr * 0.98), hr * 0.17, "cheek", g, (1, 0.4, 0.65), sub=1, j=0)
             if not glasses:
                 continue
-            # round glasses: a ring of short rods in front of each eye, temples back to the ears
+            # glasses: round (a ring of short rods) or rectangular frames in front of each eye, temples back to the ears
             cx, cy, cz, rr = ex, hr * 0.98, ez, hr * 0.24
-            n = 14
-            for k in range(n):
-                a0, a1 = k / n * math.tau, (k + 1) / n * math.tau
-                m.cyl((cx + math.cos(a0) * rr, cy, cz + math.sin(a0) * rr), (cx + math.cos(a1) * rr, cy, cz + math.sin(a1) * rr), 0.0045, 0.0045, "steel_dark", segs=4)
+            if glasses == "rect":
+                gw, gh = hr * 0.27, hr * 0.17
+                c4 = [(cx - gw, cz - gh), (cx + gw, cz - gh), (cx + gw, cz + gh), (cx - gw, cz + gh)]
+                for k in range(4):
+                    (x0, z0), (x1, z1) = c4[k], c4[(k + 1) % 4]
+                    m.cyl((x0, cy, z0), (x1, cy, z1), 0.0048, 0.0048, "frame_dark", segs=4)
+                rr = gw
+            else:
+                n = 14
+                for k in range(n):
+                    a0, a1 = k / n * math.tau, (k + 1) / n * math.tau
+                    m.cyl((cx + math.cos(a0) * rr, cy, cz + math.sin(a0) * rr), (cx + math.cos(a1) * rr, cy, cz + math.sin(a1) * rr), 0.0045, 0.0045, "steel_dark", segs=4)
             m.cyl((cx + s * rr, cy, cz), (s * hr * 0.95, 0, hr * 1.25), 0.004, 0.004, "steel_dark", segs=4)
         if glasses:
             m.cyl((-hr * 0.12, hr * 0.98, hr * 1.24), (hr * 0.12, hr * 0.98, hr * 1.24), 0.004, 0.004, "steel_dark", segs=4)  # bridge

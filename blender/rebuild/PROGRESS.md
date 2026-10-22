@@ -365,7 +365,7 @@ The second film of the Old Memory Series, about the owner's older brother (three
 
 **Done:**
 - New people in `film_lib.py`, built with the same `person()` rig:
-  - `huan`: 欢哥 grown up, in a blue work shirt with a close crop;
+  - `huan`: 欢哥 grown up, in a blue work shirt with a close crop and dark rectangular glasses (`glasses="rect"`; Claude's are round);
   - `me`: the little brother grown up, in a teal jacket;
   - `wife`: in a pink blouse with a low ponytail;
   - `son` (about eight) and `daughter` (about five, with pigtails).
