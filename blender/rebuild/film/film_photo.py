@@ -67,10 +67,21 @@ P["head"].rotation_euler = (0.02, -0.08, 0)
 F.quad(dog, 0, 0, 0, sit=1.0, wag=0.2)
 dog.parts["head"].rotation_euler.x += 0.3
 
+# the ending's photo: little Claude is in it now, beside the boy and the dog, its nubs raised in a wave
+WITH = "--with-claude" in F.argv()
+if WITH:
+    cl = F.claude_creature(c, 1.1)
+    x, y = -30.15, Y - 0.6
+    cl.root.location = (x, y, floor(x, y))
+    cl.root.rotation_euler = (0, 0, math.pi - 0.25)
+    F.creature(cl, 0, 0, 0)
+    cl.parts["nub R"].rotation_euler.x = -1.6
+    cl.parts["nub L"].rotation_euler.x = -0.4
+
 cam = F.camera("CAM old photo", lens=34)
 cam.location = (-31.2, -113.4, 1.2)
 F.look_at(cam, (-31.25, Y, 1.0))
 sc.camera = cam
-sc.render.filepath = os.path.join(F.OUT, "photo_raw.png")
+sc.render.filepath = os.path.join(F.OUT, "photo_raw_claude.png" if WITH else "photo_raw.png")
 bpy.ops.render.render(write_still=True)
 print("PHOTO", sc.render.filepath)

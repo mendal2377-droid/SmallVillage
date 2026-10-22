@@ -39,7 +39,18 @@ DATA = json.load(open(os.path.join(F.REPO, "public", "models", "v2", "village.js
 B = lambda x, z: (x, -z)  # three.js (x, z) -> Blender (x, y)
 
 
+_FLOOR = {}
+
+
 def floor(x, y, top=3.0):
+    """the ground under (x, y), cached on a 10 cm grid (the ground does not move; depsgraph updates are slow)"""
+    key = (round(x * 10), round(y * 10))
+    if key not in _FLOOR:
+        _FLOOR[key] = _floor(x, y, top)
+    return _FLOOR[key]
+
+
+def _floor(x, y, top=3.0):
     o = Vector((x, y, top))
     for _ in range(8):
         hit = sc.ray_cast(bpy.context.evaluated_depsgraph_get(), o, Vector((0, 0, -1)))
@@ -199,7 +210,7 @@ flames = []
 for k, c in enumerate([(1, 0.55, 0.15), (1, 0.75, 0.3), (1, 0.45, 0.1), (1, 0.85, 0.45), (1, 0.6, 0.2)]):
     bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.08, depth=0.32, location=(0, 0, 0.16))
     o = prop(f"flame {k}", bpy.context.object, "D")
-    o.data.materials.append(emission_mat(f"flame {k}", c, 3.5))
+    o.data.materials.append(emission_mat(f"flame {k}", c, 1.4))
     flames.append((o, Vector((rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1), 0)), rng.uniform(0, 6)))
 smoke = []
 for k in range(12):
@@ -213,7 +224,7 @@ for k in range(12):
     df.inputs["Color"].default_value = (0.8, 0.78, 0.75, 1)
     df.inputs["Strength"].default_value = 0.5
     mx = sm.node_tree.nodes.new("ShaderNodeMixShader")
-    mx.inputs["Fac"].default_value = 0.35
+    mx.inputs["Fac"].default_value = 0.18
     sm.node_tree.links.new(tr.outputs[0], mx.inputs[1])
     sm.node_tree.links.new(df.outputs[0], mx.inputs[2])
     sm.node_tree.links.new(mx.outputs[0], so.inputs["Surface"])
@@ -230,7 +241,7 @@ pond = DATA["pondShapes"]["north pond"]
 pts = [B(x, z) for x, z in pond["outline"]]
 ice = mesh_from("ice", [(x, y, pond["water"] + 0.05) for x, y in pts], [tuple(range(len(pts)))], T("ice", (0.82, 0.9, 0.95), var=0.3), "E")
 # F: fireflies, the net and a glowing jar
-fly_m = emission_mat("firefly", (0.85, 1.0, 0.45), 6.0)
+fly_m = emission_mat("firefly", (0.7, 1.0, 0.25), 2.2)
 flies = []
 for k in range(30):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.025)
@@ -281,6 +292,13 @@ def hand(p, side="R"):
 cam = F.camera("montage", 30)
 sc.camera = cam
 
+
+def aim(loc, target, lens=30):
+    """place the camera directly (each frame is rendered on its own; no keys, so the vignettes don't mix)"""
+    cam.location = loc
+    F.look_at(cam, target)
+    cam.data.lens = lens
+
 # ---------------------------------------------------------------- the vignettes (frame counts at 24 fps)
 WHEAT = Vector((-212.0, -205.0, 0))      # in the wheat, south-west of the village
 BANK = Vector((-199.4, 162.6, 0))         # the north pond's south bank, facing north over the water
@@ -296,19 +314,19 @@ def v_spring(f, n):
     boy.parts["arm R"].rotation_euler.x = 2.4
     boy.parts["arm R"].rotation_euler.y = -0.2
     boy.parts["head"].rotation_euler.x = -0.3
-    place(claude, WHEAT.x - 0.9, WHEAT.y - 0.6 + k * 4, yaw_to(0.2, 1))
+    place(claude, WHEAT.x - 0.2, WHEAT.y - 1.1 + k * 4, yaw_to(0.4, 1))
     F.creature(claude, t, 1.6, t * 9, hop=abs(math.sin(t * 4)) * 0.06)
     place(dog, WHEAT.x + 0.8, WHEAT.y - 0.9 + k * 4, yaw_to(0.1, 1))
     F.quad(dog, t, 2.0, t * 12, wag=0.9)
     h = hand(boy)
-    kp = Vector((WHEAT.x - 3 + math.sin(t * 0.9) * 1.5, WHEAT.y + 26 + k * 4, 13 + math.sin(t * 1.3) * 0.8))
+    kp = Vector((WHEAT.x - 2 + math.sin(t * 0.9) * 1.2, WHEAT.y + 15 + k * 4, 8.5 + math.sin(t * 1.3) * 0.6))
     kite.location = kp
     kite.rotation_euler = (math.radians(-20), math.sin(t * 2) * 0.2, math.sin(t * 1.1) * 0.15)
     for j, tl in enumerate(kite_tail):
         tl.location = kp + Vector(((j - 0.5) * 0.3, 0, -0.5))
         tl.rotation_euler = (math.sin(t * 6 + j) * 0.3, 0, math.sin(t * 4 + j) * 0.25)
     set_stick(kite_line, h, kp)
-    F.key_camera(cam, f, Vector((WHEAT.x + 3.5, WHEAT.y - 5.5 + k * 3, 0.9)), Vector((WHEAT.x - 1, WHEAT.y + 8 + k * 4, 5.5)), lens=24)
+    aim(Vector((WHEAT.x + 2.4, WHEAT.y - 3.2 + k * 3.6, 0.85)), Vector((WHEAT.x - 0.8, WHEAT.y + 6 + k * 4, 3.6)), lens=22)
 
 
 def v_fishing(f, n):
@@ -355,11 +373,11 @@ def v_fishing(f, n):
         else:
             o.hide_render = True
     # Claude watches from beside the stool, jumps up when the fish leaps; the dog barks at the water
-    place(claude, BANK.x - 0.8, BANK.y + 0.3, yaw_to(0.2, 1))
+    place(claude, BANK.x + 0.55, BANK.y + 0.65, yaw_to(-0.1, 1))
     F.creature(claude, t, 0, 0, blink=1.0 if 30 <= f <= 33 else 0, lean=-0.1, hop=0.18 * max(0, math.sin(min(1, max(0, (f - 62) / 18)) * math.pi)))
-    place(dog, BANK.x + 0.9, BANK.y + 0.2, yaw_to(0.3, 1))
+    place(dog, BANK.x + 1.4, BANK.y + 0.1, yaw_to(-0.2, 1))
     F.quad(dog, t, 0, 0, sit=0 if f > 60 else 1, wag=0.9 if f > 60 else 0.3)
-    F.key_camera(cam, f, Vector((BANK.x + 3.4, BANK.y - 1.8, 1.2)), Vector((BANK.x - 0.2, BANK.y + 3.0, 0.4)), lens=26)
+    aim(Vector((BANK.x + 3.4, BANK.y - 1.8, 1.2)), Vector((BANK.x - 0.2, BANK.y + 3.0, 0.4)), lens=26)
 
 
 def v_shower(f, n):
@@ -378,7 +396,7 @@ def v_shower(f, n):
     drop = (t * 9) % 12
     for j, r in enumerate(rain):
         r.location = (base.x, base.y, 12 * j - drop - 1)
-    F.key_camera(cam, f, base + Vector((4.5, -3.6, 1.2)), base + Vector((-0.5, 0, 0.7)), lens=28)
+    aim(base + Vector((4.5, -3.6, 1.2)), base + Vector((-0.5, 0, 0.7)), lens=28)
 
 
 def v_autumn(f, n):
@@ -393,7 +411,7 @@ def v_autumn(f, n):
     for k, (o, ph) in enumerate(smoke):
         a = (t * 0.35 + ph) % 1
         o.location = (c.x + math.sin(a * 6 + k) * 0.25, c.y + a * 0.6, z0 + 0.4 + a * 3.0)
-        o.scale = [0.6 + a * 2.5] * 3
+        o.scale = [0.4 + a * 1.6] * 3
     for o in stones:
         pass
     fl = next(o for o in ALL_PROPS["D"] if o.name == "film:fire light")
@@ -416,14 +434,14 @@ def v_autumn(f, n):
     potato.location = pt
     place(claude, c.x - 0.75, c.y - 0.35, yaw_to(0.8, 0.4))
     F.creature(claude, t, 0, 0, blink=1.0 if 60 <= f <= 63 else 0)
-    place(dog, c.x + 0.75, c.y - 0.4, yaw_to(-0.8, 0.4))
+    place(dog, c.x - 0.25, c.y - 1.55, yaw_to(0.2, 1))
     F.quad(dog, t, 0, 0, sit=1.0, wag=0.6)
     for o in stones:
         o.location.x, o.location.y = c.x + (o.location.x - o.location.x), o.location.y
     for k, o in enumerate(stones):
         a = k / 8 * math.tau
         o.location = (c.x + math.cos(a) * 0.32, c.y + math.sin(a) * 0.32, z0 + 0.04)
-    F.key_camera(cam, f, Vector((c.x + 2.0, c.y + 1.4, 1.0)), Vector((c.x - 0.2, c.y - 0.5, 0.45)), lens=30)
+    aim(Vector((c.x + 2.0, c.y + 1.4, 1.0)), Vector((c.x - 0.2, c.y - 0.5, 0.45)), lens=30)
 
 
 def v_winter(f, n):
@@ -446,7 +464,7 @@ def v_winter(f, n):
     drift = (t * 1.1) % 10
     for j, s in enumerate(snow):
         s.location = (p.x + math.sin(t * 0.5) * 0.4, p.y, ICE.z + 10 * j - drift)
-    F.key_camera(cam, f, Vector((ICE.x + 3 + k * 6, ICE.y - 4.5, ICE.z + 1.1)), Vector((ICE.x + 1 + k * 7, ICE.y, ICE.z + 0.5)), lens=26)
+    aim(Vector((ICE.x + 1.5 + k * 6.5, ICE.y - 2.8, ICE.z + 0.9)), Vector((ICE.x + 0.5 + k * 7, ICE.y, ICE.z + 0.55)), lens=26)
 
 
 def v_night(f, n):
@@ -472,7 +490,7 @@ def v_night(f, n):
         p.z += floor(c.x, c.y)
         o.location = p
         o.hide_render = math.sin(t * 2.2 + ph * 3) < -0.2  # blinking
-    F.key_camera(cam, f, Vector((c.x + 1.0, c.y - 4.2, 1.1)), Vector((c.x - 0.2, c.y + 2.0, 1.0)), lens=26)
+    aim(Vector((c.x + 1.0, c.y - 4.2, 1.1)), Vector((c.x - 0.2, c.y + 2.0, 1.0)), lens=26)
 
 
 VIGNETTES = [  # name, frames, season, sky preset, sun elevation, scene function

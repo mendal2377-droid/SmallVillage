@@ -317,7 +317,7 @@ npm run dev   # then open http://127.0.0.1:4173/village-2027.html  (?view=avenue
 - **Names:** only general names are used (小村 SmallVillage, 邻村 Next village). Docs and references no longer name the real village or its location; internal `.blend` filenames are unchanged.
 - **Creatures:** the child (3.8k triangles) and the dog (2.8k) were rebuilt with more detail; same part names and joints, so the gaits are unchanged. See `kit/renders/creatures_people.png`.
 
-## Film "Into the photo" (in progress, paused 21 Oct 2026)
+## Film "Into the photo" (first cut done 22 Oct 2026)
 
 A short film (mp4, about 75–80 s), rendered in Blender in the village's painted style. Scripts are in `blender/rebuild/film/`; frames go to `renders/film/` (not in Git). The owner's choices:
 - a video file;
@@ -344,3 +344,17 @@ A short film (mp4, about 75–80 s), rendered in Blender in the village's painte
 - Lower emission strengths; with the Standard view transform, strong emission turns white.
 
 **Status at pause:** full renders of the study (360 frames) and the village (624 frames) were running in the background. Check `renders/film/study` and `renders/film/village` for complete frame counts, then review `renders/film/seasons_test`.
+
+### First cut (22 Oct 2026)
+
+- `renders/film/into_the_photo.mp4`: 1280×720, 24 fps, 80 s, H.264 with AAC. A copy is in `D:/blender/hometown/film/` together with both photos.
+- Pipeline, in order:
+  1. `film_photo.py` (+ `--with-claude`), then `film_photo_age.py` (+ `--with-claude`);
+  2. `film_study.py`, `film_swirl.py`, `film_village.py`, `film_seasons.py`;
+  3. `film_ending.py` (run on `film_study.blend`);
+  4. `film_music.py`, then `film_edit.py`.
+- Notes:
+  - Montage cameras are set directly per frame (no keys), so vignettes don't mix.
+  - Floor heights are cached; montage frames take about 5 s each.
+  - Blender 5 needs `image_settings.media_type = "VIDEO"` for FFMPEG output.
+  - When checking frames, use the Standard view transform (AgX washes them out).

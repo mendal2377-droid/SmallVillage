@@ -12,7 +12,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.path.dirname(HERE), "renders", "film")
 rng = np.random.default_rng(7)
 
-im = Image.open(os.path.join(OUT, "photo_raw.png")).convert("RGB")
+import sys
+SUFFIX = "_claude" if "--with-claude" in sys.argv else ""
+im = Image.open(os.path.join(OUT, f"photo_raw{SUFFIX}.png")).convert("RGB")
 im = im.filter(ImageFilter.GaussianBlur(0.8))  # an old lens, a little soft
 a = np.asarray(im).astype(np.float32) / 255.0
 h, w, _ = a.shape
@@ -52,5 +54,5 @@ card.paste(photo, (B, B))
 c = np.asarray(card).astype(np.float32)
 c += rng.normal(0, 3.0, c.shape[:2])[..., None]
 card = Image.fromarray(np.clip(c, 0, 255).astype(np.uint8))
-card.save(os.path.join(OUT, "photo_old.png"))
-print("AGED", os.path.join(OUT, "photo_old.png"), card.size)
+card.save(os.path.join(OUT, f"photo_old{SUFFIX}.png"))
+print("AGED", os.path.join(OUT, f"photo_old{SUFFIX}.png"), card.size)
