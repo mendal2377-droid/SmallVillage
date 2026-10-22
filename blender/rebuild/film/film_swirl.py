@@ -2,8 +2,9 @@
 past golden clock rings with tick marks, while copies of the old photo tumble by. Fades to and from white are
 done in the edit.
 
-  blender -b --factory-startup --python blender/rebuild/film/film_swirl.py -- [--test]
-Frames go to renders/film/swirl/####.png (144 frames, 6 s).
+  blender -b --factory-startup --python blender/rebuild/film/film_swirl.py -- [--test] [--ch02]
+Frames go to renders/film/swirl/####.png (144 frames, 6 s). --ch02: Chapter 02's swirl, with the brothers' photo and
+the colours of a summer field at dusk (renders/film/ch02/swirl/).
 """
 import math
 import os
@@ -17,6 +18,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import film_lib as F  # noqa: E402
 
 TEST = "--test" in F.argv()
+CH02 = "--ch02" in F.argv()
+SRC = os.path.join(F.OUT, "ch02") if CH02 else F.OUT
 N = 144
 rng = random.Random(11)
 
@@ -68,6 +71,9 @@ e.new(0.42).color = (0.92, 0.36, 0.3, 1)
 e.new(0.5).color = (1.0, 0.7, 0.28, 1)
 e.new(0.57).color = (0.98, 0.88, 0.62, 1)
 e[1].position, e[1].color = 0.68, (0.4, 0.6, 0.8, 1)
+if CH02:  # Chapter 02: warm earth, the green of the maize, straw gold, cream and a little dusk blue
+    for el, c in zip(e, ((0.55, 0.16, 0.08), (0.24, 0.55, 0.2), (1.0, 0.66, 0.2), (0.99, 0.88, 0.6), (0.36, 0.5, 0.78))):
+        el.color = (*c, 1)
 em = N_.new("ShaderNodeEmission")
 em.inputs["Strength"].default_value = 1.0
 L = nt.links.new
@@ -119,7 +125,7 @@ for k in range(14):
             hand.keyframe_insert("rotation_euler", frame=f)
 
 # ---- copies of the old photo, tumbling past
-img = bpy.data.images.load(os.path.join(F.OUT, "photo_old.png"))
+img = bpy.data.images.load(os.path.join(SRC, "photo_old.png"))
 pm, pnt = emission_mat("old photo glow")
 po = pnt.nodes.new("ShaderNodeOutputMaterial")
 pt = pnt.nodes.new("ShaderNodeTexImage")
@@ -154,7 +160,7 @@ for f in range(1, N + 1, 4):
     cam.keyframe_insert("location", frame=f)
     cam.keyframe_insert("rotation_euler", frame=f)
 
-out = os.path.join(F.OUT, "swirl_test" if TEST else "swirl")
+out = os.path.join(SRC, "swirl_test" if TEST else "swirl")
 os.makedirs(out, exist_ok=True)
 if TEST:
     for f in (10, 70, 130):

@@ -2,8 +2,9 @@
 the screen and becomes Claude, the little block creature. Claude toddles to an old photo lying on the desk,
 lifts it to see it closely, and the camera pushes into the photo as it begins to glow.
 
-  blender -b --factory-startup --python blender/rebuild/film/film_study.py -- [--test]   (--test: a few stills)
-Frames go to renders/film/study/####.png (360 frames, 15 s at 24 fps).
+  blender -b --factory-startup --python blender/rebuild/film/film_study.py -- [--test] [--ch02]   (--test: a few stills)
+Frames go to renders/film/study/####.png (360 frames, 15 s at 24 fps). --ch02: the same scene for Chapter 02, with the
+brothers' photo on the desk (renders/film/ch02/study/, saved as film02_study.blend).
 """
 import math
 import os
@@ -17,6 +18,8 @@ import film_lib as F  # noqa: E402
 
 SL, K = F.SL, F.K
 TEST = "--test" in F.argv()
+CH02 = "--ch02" in F.argv()
+SRC = os.path.join(F.OUT, "ch02") if CH02 else F.OUT
 N = 360
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -161,7 +164,7 @@ w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.18, 0.2, 0.32
 w.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.35
 
 # ---- the photo: a thin card with the aged print on its face
-img = bpy.data.images.load(os.path.join(F.OUT, "photo_old.png"))
+img = bpy.data.images.load(os.path.join(SRC, "photo_old.png"))
 pm = bpy.data.materials.new("old photo")
 pn = pm.node_tree
 pn.nodes.clear()
@@ -343,7 +346,7 @@ def cameras(f, photo_loc):
 
 
 frames = [20, 60, 100, 125, 170, 225, 260, 330, 355] if TEST else range(1, N + 1)
-out = os.path.join(F.OUT, "study_test" if TEST else "study")
+out = os.path.join(SRC, "study_test" if TEST else "study")
 os.makedirs(out, exist_ok=True)
 for f in frames:
     sc.frame_set(f)
@@ -359,4 +362,4 @@ for f in frames:
     sc.render.filepath = os.path.join(out, f"{f:04d}.png")
     bpy.ops.render.render(write_still=True)
     print("FRAME", f)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(F.HERE, "film_study.blend"))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(F.HERE, "film02_study.blend" if CH02 else "film_study.blend"))

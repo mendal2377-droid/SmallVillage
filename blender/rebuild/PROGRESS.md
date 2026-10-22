@@ -377,9 +377,16 @@ The second film of the Old Memory Series, about the owner's older brother (three
   - `--lineup`: the review sheet.
 - `film_photo_age.py --ch02 [--grown] [--date "'96 8 2"]`: the grown photo is a recent print, lightly faded, with no crease or stamp. The date '96 8 2 is a placeholder. Copies are in `D:/blender/hometown/film/ch02/`.
 
+- The opening: `film_study.py --ch02` and `film_swirl.py --ch02`. They use the brothers' photo, and the swirl's colours are terracotta, maize green, straw gold and cream. Frames go to `renders/film/ch02/study`, and the scene is saved as `film02_study.blend`. Chapter 01's `film_study.blend` is not touched.
+- `film02_childhood.py` (run on `layout/village_layout.blend`): beats 1–3, 14 shots, 1632 frames (68 s), in `renders/film/ch02/childhood/`.
+  - Beat 1 (following him): 1A the field ridge, 1B the mud wall, 1C the kite, 1D sitting on the pond bank.
+  - Beat 2 (the fight, in the yard): 2A play-fighting, 2B the big stick, 2C 欢哥 hurt, 2D a freeze on the little one.
+  - Beat 3 (the hiding): 3A out of the gate, 3B into the maize, 3C sneaking out with the lunch bowl, 3D eating, 3E the ruffle and laughter, 3F Claude and the dog keeping watch.
+  - The maize is a patch of `KIT maize tasselled` plants scaled to about 2 m. It stands at the west edge of the field east of the houses (x 10.3, y −108), with east–west rows, a furrow and a clearing. The wound is two red strokes on 欢哥's left forehead; it darkens and shortens from shot to shot. `--test` renders three stills per shot, and `--only 2C,3D` renders only those shots.
+- Pose lesson: rotation mode YZX. +X on an arm swings it forward, but +X on the torso or head tilts it back. For the arms, +Y moves the hand towards −X.
+
 **Next:**
-- The opening, using the study with the new photo and a retinted swirl.
-- Beat 1 (following him) and beat 2 (the fight).
-- Beat 3: a tall-crop field set behind the house.
-- Then school, two roads, the hard years (new sets: the office, the stage, the print shop), now, and the ending.
+- Review the full renders of the opening and beats 1–3.
+- Beat 4 (school) and beat 5 (two roads). These need teenage versions of the two brothers.
+- Beat 6, the hard years (new sets: the office, the stage, the print shop), beat 7 (now) and the ending (`film_ending.py` with the grown photo).
 - Captions and music in the edit.
