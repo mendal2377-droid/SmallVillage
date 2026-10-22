@@ -1,6 +1,7 @@
 """The edit: all the shots in Blender's sequencer, with the transitions, the title and the music, encoded as H.264.
   study (15 s) . glow to white . swirl (6 s) . white, then Claude's eyes open and blink . the village (26 s)
-  . dissolves through the six seasons (about 26 s) . dissolve to the ending (6 s + a 3 s hold) with the title
+  . dissolves through the six seasons (about 26 s) . dissolve to the ending (6 s + a 3 s hold) with the closing title
+    "Old Memory Series Chapter 01 / 回忆录系列 1"
 
   blender -b --factory-startup --python blender/rebuild/film/film_edit.py
 Writes renders/film/into_the_photo.mp4.
@@ -76,25 +77,27 @@ color("into white", (1, 1, 1), 9, 340, 40, [(340, 0), (358, 1), (364, 1), (380, 
 color("out of white", (1, 1, 1), 9, 492, 34, [(492, 0), (503, 1), (508, 1), (526, 0)])
 color("blink", (0, 0, 0), 10, 528, 30, [(528, 0), (533, 1), (537, 1), (542, 0), (548, 0), (552, 1), (554, 1), (557, 0)])
 
-# ---- the title over the ending
-title = S.new_effect("title", "TEXT", 11, ending.frame_final_start + 70, length=END - (ending.frame_final_start + 70))
-title.text = "小村 · SmallVillage"
-try:
-    title.font = bpy.data.fonts.load("C:/Windows/Fonts/msyh.ttc")
-except RuntimeError:
-    pass
-title.font_size = 64
-title.color = (1, 0.97, 0.9, 1)
-title.use_shadow = True
-title.shadow_color = (0.1, 0.08, 0.06, 0.6)
-title.location = (0.5, 0.2)
-title.alignment_x = "CENTER"
-title.blend_type = "ALPHA_OVER"
-fade(title, [(title.frame_final_start, 0), (title.frame_final_start + 30, 1), (END - 20, 1), (END, 0)])
-color("to black", (0, 0, 0), 12, END - 36, 36, [(END - 36, 0), (END, 1)])
+# ---- the closing title over the ending: the series and its first chapter
+T0 = ending.frame_final_start + 70
+for name, text, size, y in (("title en", "Old Memory Series Chapter 01", 56, 0.24), ("title zh", "回忆录系列 1", 48, 0.14)):
+    title = S.new_effect(name, "TEXT", 11 if name.endswith("en") else 12, T0, length=END - T0)
+    title.text = text
+    try:
+        title.font = bpy.data.fonts.load("C:/Windows/Fonts/msyh.ttc")
+    except RuntimeError:
+        pass
+    title.font_size = size
+    title.color = (1, 0.97, 0.9, 1)
+    title.use_shadow = True
+    title.shadow_color = (0.1, 0.08, 0.06, 0.6)
+    title.location = (0.5, y)
+    title.alignment_x = "CENTER"
+    title.blend_type = "ALPHA_OVER"
+    fade(title, [(T0, 0), (T0 + 30, 1), (END - 20, 1), (END, 0)])
+color("to black", (0, 0, 0), 14, END - 36, 36, [(END - 36, 0), (END, 1)])
 
 # ---- the music
-music = S.new_sound("music", os.path.join(R, "music.wav"), 13, 6)
+music = S.new_sound("music", os.path.join(R, "music.wav"), 15, 6)
 
 sc.frame_start, sc.frame_end = 1, END
 r = sc.render
