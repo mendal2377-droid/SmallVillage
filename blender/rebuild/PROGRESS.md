@@ -385,8 +385,10 @@ The second film of the Old Memory Series, about the owner's older brother (three
   - The maize is a patch of `KIT maize tasselled` plants scaled to about 2 m. It stands at the west edge of the field east of the houses (x 10.3, y −108), with east–west rows, a furrow and a clearing. The wound is two red strokes on 欢哥's left forehead; it darkens and shortens from shot to shot. `--test` renders three stills per shot, and `--only 2C,3D` renders only those shots.
 - Pose lesson: rotation mode YZX. +X on an arm swings it forward, but +X on the torso or head tilts it back. For the arms, +Y moves the hand towards −X.
 
+- Full renders are done: study 360, swirl 144, childhood 1632. `film02_preview.py` cuts them into `renders/film/ch02/preview_beats1-3.mp4` (89 s, no music), with the first three captions in Noto Serif SC with a dark outline. `-- --stills` renders a few frames of the edit as PNGs. A copy of the preview is in `D:/blender/hometown/film/ch02/`.
+
 **Next:**
-- Review the full renders of the opening and beats 1–3.
+- The owner reviews the preview.
 - Beat 4 (school) and beat 5 (two roads). These need teenage versions of the two brothers.
 - Beat 6, the hard years (new sets: the office, the stage, the print shop), beat 7 (now) and the ending (`film_ending.py` with the grown photo).
 - Captions and music in the edit.
