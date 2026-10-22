@@ -370,7 +370,7 @@ The second film of the Old Memory Series, about the owner's older brother (three
   - `wife`: in a pink blouse with a low ponytail;
   - `son` (about eight) and `daughter` (about five, with pigtails).
   
-  Adults use the grown-up face (`face="adult"`); glasses are Claude's only. `_scaled()` derives a body from another one. Review sheet: `renders/film/ch02/lineup.png`.
+  Adults use the grown-up face (`face="adult"`); only Claude and 欢哥 wear glasses. `_scaled()` derives a body from another one. Review sheet: `renders/film/ch02/lineup.png`.
 - `film02_photo.py` (run on `layout/village_layout.blend`):
   - default: the old photo of young 欢哥 with his arm over the little one's shoulders, the dog at their feet;
   - `--grown`: the ending photo with the two grown brothers in the same pose and Claude at their feet;
