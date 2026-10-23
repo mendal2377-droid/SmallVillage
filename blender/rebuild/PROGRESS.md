@@ -406,7 +406,27 @@ The second film of the Old Memory Series, about the owner's older brother (three
   - 5C: the little one's road is pink: the notes on a job board blow away unread, and he walks to the girl under a tree in blossom.
 - `film02_preview.py` now covers beats 1–5 (`preview_beats1-5.mp4`), with captions 4 and 5.
 
+- Beats 6–7 (23 Oct). The owner said "go on" and will give feedback on the final cut.
+  - More people in `film_lib.py`: `groom` and `bride`, `father` (grey crop), `mother`, and `sister_adult`.
+  - `film02_adult.py` (empty scene) holds 12 shots, 1,392 frames. Each set stands at its own x (40 m apart), and the memory space is at x 1000:
+    - 6A: the night office with a city card;
+    - 6B: the wedding, with a red wall, a gold 囍 and confetti;
+    - 6C: the baby;
+    - 6D: the events stage, with truss, coloured beams and chairs;
+    - 6E: the desk at 2 a.m.;
+    - 6F: memory space, three paper towers and a storm cloud over the little brother;
+    - 6G: the family table under one lamp, where 欢哥 pushes the envelope across;
+    - 6H: memory space, the house with an 已售 sign going dark;
+    - 6I: the same stage, grey, with stacked chairs, a swinging bare bulb and the letter with the red stamp;
+    - 6K: the print shop;
+    - 7A: the plane window (a boolean-cut oval);
+    - 7B: the shop street, the family and a plane with its contrail.
+  - `film02_home.py` (village layout) is 6J, the van with roof boxes on the main road.
+  - `film_ending.py --ch02` runs on `film02_study.blend` with the grown photo.
+  - `film02_music.py` writes `renders/film/ch02/music.wav` (201 s). The series theme opens and closes it, and a new "brother" theme carries the chapter.
+  - `film02_edit.py` writes `renders/film/ch02/my_brother.mp4` (4,824 frames, 3:21), with all 12 captions, the dedication over the photo, the title "Old Memory Series Chapter 02 / 回忆录系列 2 · 欢哥" and the music. `-- --stills` renders checks.
+
 **Next:**
-- The owner reviews the beats 1–5 preview.
+- The owner's feedback on the final cut.
 - Beat 6, the hard years (new sets: the office, the stage, the print shop), beat 7 (now) and the ending (`film_ending.py` with the grown photo).
 - Captions and music in the edit.
