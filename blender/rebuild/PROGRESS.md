@@ -387,8 +387,26 @@ The second film of the Old Memory Series, about the owner's older brother (three
 
 - Full renders are done: study 360, swirl 144, childhood 1632. `film02_preview.py` cuts them into `renders/film/ch02/preview_beats1-3.mp4` (89 s, no music), with the first three captions in Noto Serif SC with a dark outline. `-- --stills` renders a few frames of the edit as PNGs. A copy of the preview is in `D:/blender/hometown/film/ch02/`.
 
+- Owner's choice for the later scenes (23 Oct): use the real village where the story happened there; small stage sets with painted backdrop cards for the new places (the city office, the events stage, the print shop, the wedding, the family table, the plane window); and a dreamlike **memory space** for the symbolic moments (two roads, the debt, the covid year). The memory space is "how it felt", not "where it happened".
+- `film02_lib.py`: shared helpers for the later Chapter 02 scripts: `Props` (props shown shot by shot), `floor` (skips anything with ':' in its name, which covers the rig parts and the props), `environment`, `person`/`place`/`hand`, `render_shots`.
+- New people in `film_lib.py`:
+  - `teen_huan`: about 16, in the white-and-blue school tracksuit;
+  - `teen_huan_work`: the same build in a cream vest and work trousers;
+  - `teen_me`: about 13, in the same tracksuit;
+  - `bully`: an older boy in a dark shirt;
+  - `girl`: the girl from the little brother's university years, in a yellow top and jeans, with a ponytail.
+- `film02_school.py` (village layout), beat 4, 504 frames:
+  - 4A: the old black bicycle on the poplar avenue (x −1.6). 欢哥 pedals, the little one rides on the rack, Claude sits in the front basket.
+  - 4B: the school gate at (−37, 211.5). The older boy shoves the little one, and 欢哥 steps in between.
+  - 4C: the summer job, carrying sacks across a brick yard at (−60, 192), sweating.
+  - 4D: watermelon on the home doorstep.
+- `film02_roads.py` (empty scene), beat 5, 408 frames, in the memory space: a cream void and a path of glowing tiles that forks at the origin.
+  - 5A: the brothers part at the fork while Claude stays at the fork, looking from one to the other.
+  - 5B: 欢哥's road is night blue: books stack up beside the path and red certificates rise like lanterns.
+  - 5C: the little one's road is pink: the notes on a job board blow away unread, and he walks to the girl under a tree in blossom.
+- `film02_preview.py` now covers beats 1–5 (`preview_beats1-5.mp4`), with captions 4 and 5.
+
 **Next:**
-- The owner reviews the preview.
-- Beat 4 (school) and beat 5 (two roads). These need teenage versions of the two brothers.
+- The owner reviews the beats 1–5 preview.
 - Beat 6, the hard years (new sets: the office, the stage, the print shop), beat 7 (now) and the ending (`film_ending.py` with the grown photo).
 - Captions and music in the edit.
