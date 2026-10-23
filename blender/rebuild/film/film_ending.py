@@ -4,6 +4,8 @@ dusk turns to night; the title comes in the edit.
 
   blender -b blender/rebuild/film/film_study.blend --python blender/rebuild/film/film_ending.py -- [--test]
 Frames go to renders/film/ending/####.png (144 frames, 6 s).
+Chapter 02: run on film02_study.blend with --ch02; the photo on the desk is now the two brothers grown up, with Claude
+at their feet (renders/film/ch02/photo_old_grown.png), and frames go to renders/film/ch02/ending/.
 """
 import math
 import os
@@ -16,6 +18,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import film_lib as F  # noqa: E402
 
 TEST = "--test" in F.argv()
+CH02 = "--ch02" in F.argv()
+SRC = os.path.join(F.OUT, "ch02") if CH02 else F.OUT
 N = 144
 sc = bpy.context.scene
 F.render_settings(sc, samples=32)
@@ -32,7 +36,7 @@ if txt:
 # the photo, with Claude in it now, lying on the desk where it was found
 photo = bpy.data.objects["old photo"]
 photo.animation_data_clear()
-img = bpy.data.images.load(os.path.join(F.OUT, "photo_old_claude.png"))
+img = bpy.data.images.load(os.path.join(SRC, "photo_old_grown.png" if CH02 else "photo_old_claude.png"))
 mat = photo.data.materials[0]
 for n in mat.node_tree.nodes:
     if n.type == "TEX_IMAGE":
@@ -53,7 +57,7 @@ win = bpy.data.objects.get("window light")
 sc.timeline_markers.clear()  # the study's camera cuts would take over
 cam = F.camera("ending", 40)
 sc.camera = cam
-out = os.path.join(F.OUT, "ending_test" if TEST else "ending")
+out = os.path.join(SRC, "ending_test" if TEST else "ending")
 os.makedirs(out, exist_ok=True)
 frames = [1, 72, 140] if TEST else range(1, N + 1)
 for f in frames:

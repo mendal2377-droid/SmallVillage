@@ -87,6 +87,18 @@ LOOKS = {
     # an older boy at the school gate, in a dark shirt
     "bully": dict(top="steel_dark", accent="frame_dark", bottom="child_bottom", shoe="shoe", sole="shoe_sole", hair="hair",
                   style="crew", face="adult"),
+    # the wedding: 欢哥 in a dark suit (his glasses on), his bride in red
+    "groom": dict(top="frame_dark", accent="ac_white", bottom="frame_dark", shoe="shoe", sole="shoe_sole", hair="hair",
+                  style="crew", face="adult", glasses="rect", sleeve=True, cuff="ac_white"),
+    "bride": dict(top="sign_red", accent="fu_gold", bottom="sign_red", shoe="shoe", sole="shoe_sole", hair="hair",
+                  style="ponytail", face="adult"),
+    # the family at the table: father (greying crop), mother, the older sister grown up
+    "father": dict(top="render_grey", accent="frame_dark", bottom="frame_dark", shoe="shoe", sole="shoe_sole", hair="concrete",
+                   style="crew", face="adult", sleeve=True, cuff="render_grey"),
+    "mother": dict(top="door_maroon", accent="cloth_cream", bottom="steel_dark", shoe="shoe", sole="shoe_sole", hair="steel_dark",
+                   style="ponytail", face="adult", sleeve=True, cuff="door_maroon"),
+    "sister_adult": dict(top="plastic_green", accent="cloth_cream", bottom="steel_dark", shoe="shoe", sole="shoe_sole", hair="hair",
+                         style="ponytail", face="adult"),
     # the girl the little brother fell in love with at university: a yellow top, jeans, long hair in a ponytail
     "girl": dict(top="flower_yellow", accent="cloth_cream", bottom="cloth_blue", shoe="shoe", sole="shoe_sole", hair="hair",
                  style="ponytail", face="adult"),
@@ -118,7 +130,12 @@ DIMS["teen_huan"] = _scaled(DIMS["claude"], 0.95, chest=0.148, hr=0.106, sh=0.19
 DIMS["teen_huan_work"] = DIMS["teen_huan"]
 DIMS["teen_me"] =_scaled(DIMS["brother"], 1.06, hr=0.12, chest=0.135, sh=0.18)
 DIMS["bully"] = _scaled(DIMS["claude"], 0.97, chest=0.165, sh=0.21, hipw=0.092)
-DIMS["girl"] = _scaled(DIMS["claude"], 0.92, chest=0.135, hr=0.103, sh=0.18, hipw=0.082)
+DIMS["groom"] = DIMS["huan"]
+DIMS["bride"] = DIMS["wife"]
+DIMS["father"] = _scaled(DIMS["claude"], 0.97, chest=0.165, sh=0.21, hipw=0.092)
+DIMS["mother"] = _scaled(DIMS["claude"], 0.9, chest=0.145, hr=0.104, sh=0.185, hipw=0.088)
+DIMS["sister_adult"] = _scaled(DIMS["claude"], 0.92, chest=0.138, hr=0.103, sh=0.183, hipw=0.084)
+DIMS["girl"] =_scaled(DIMS["claude"], 0.92, chest=0.135, hr=0.103, sh=0.18, hipw=0.082)
 
 
 def person(coll, name):
