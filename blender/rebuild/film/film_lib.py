@@ -76,6 +76,20 @@ LOOKS = {
                 style="short"),
     "daughter": dict(top="plastic_orange", accent="plastic_red", bottom="child_bottom", shoe="shoe", sole="shoe_sole", hair="hair",
                      style="pigtails"),
+    # the school years: both brothers in the white-and-blue school tracksuit; 欢哥 about sixteen, the little one thirteen
+    "teen_huan": dict(top="ac_white", accent="plastic_blue", bottom="plastic_blue", shoe="shoe", sole="shoe_sole", hair="hair",
+                      style="crew", face="adult"),
+    "teen_me": dict(top="ac_white", accent="plastic_blue", bottom="plastic_blue", shoe="shoe", sole="shoe_sole", hair="hair",
+                    style="short"),
+    # 欢哥's summer job: an old cream vest and dark work trousers
+    "teen_huan_work": dict(top="cloth_cream", accent="steel_dark", bottom="steel_dark", shoe="shoe", sole="shoe_sole", hair="hair",
+                           style="crew", face="adult"),
+    # an older boy at the school gate, in a dark shirt
+    "bully": dict(top="steel_dark", accent="frame_dark", bottom="child_bottom", shoe="shoe", sole="shoe_sole", hair="hair",
+                  style="crew", face="adult"),
+    # the girl the little brother fell in love with at university: a yellow top, jeans, long hair in a ponytail
+    "girl": dict(top="flower_yellow", accent="cloth_cream", bottom="cloth_blue", shoe="shoe", sole="shoe_sole", hair="hair",
+                 style="ponytail", face="adult"),
 }
 
 _ZKEYS = ("hip", "torso", "tl", "head", "shz", "ua", "fa", "th", "sn")
@@ -100,6 +114,11 @@ DIMS["me"] = _scaled(DIMS["claude"], 0.99, chest=0.152)
 DIMS["wife"] = _scaled(DIMS["claude"], 0.93, chest=0.138, hr=0.104, sh=0.185, hipw=0.085)
 DIMS["son"] = _scaled(DIMS["sister"], 0.95, hr=0.118, chest=0.118, sh=0.155)
 DIMS["daughter"] = _scaled(DIMS["sister"], 0.8, hr=0.112, chest=0.108, sh=0.138, hipw=0.06)
+DIMS["teen_huan"] = _scaled(DIMS["claude"], 0.95, chest=0.148, hr=0.106, sh=0.195, hipw=0.085)
+DIMS["teen_huan_work"] = DIMS["teen_huan"]
+DIMS["teen_me"] =_scaled(DIMS["brother"], 1.06, hr=0.12, chest=0.135, sh=0.18)
+DIMS["bully"] = _scaled(DIMS["claude"], 0.97, chest=0.165, sh=0.21, hipw=0.092)
+DIMS["girl"] = _scaled(DIMS["claude"], 0.92, chest=0.135, hr=0.103, sh=0.18, hipw=0.082)
 
 
 def person(coll, name):
