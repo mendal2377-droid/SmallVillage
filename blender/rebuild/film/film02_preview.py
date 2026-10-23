@@ -99,7 +99,7 @@ r.filepath = os.path.join(R, "preview_beats1-5.mp4")
 if "--stills" in F.argv():  # a few frames of the edit as PNGs, to check the captions and fades
     r.image_settings.media_type = "IMAGE"
     F.render_settings(sc)
-    for f in (2440, 2700, 2900, 3200):
+    for f in (2440, 2700, 2900, 3000):
         sc.frame_set(f)
         r.filepath = os.path.join(R, "preview_stills", f"{f:04d}.png")
         bpy.ops.render.render(write_still=True)
