@@ -95,7 +95,7 @@ images("7A-7B", "adult", 1081, 312, N0)
 E0 = N0 + 312                      # the ending on the desk
 ending = images("ending", "ending", 1, 144, E0)
 hold = S.new_image("ending hold", os.path.join(R, "ending", "0144.png"), chan[0], E0 + 144)
-hold.frame_final_duration = 144
+hold.frame_final_end = hold.frame_final_start + 144
 END = E0 + 288
 
 # ---- white around the swirl; short dips to black between the beats
@@ -118,6 +118,7 @@ caption("cap 6e", "他回到小城，从头再来。", "He went back to the smal
 caption("cap 7", "他笑着说：总有一天，你带我出去看看。", "He smiles and says: one day, take me with you.", N0 + 96 + 80, 130)
 # the dedication over the photo on the desk
 D0 = E0 + 20
+color("dedication dim", (0, 0, 0), 5, D0, 160, [(D0, 0), (D0 + 18, 0.5), (D0 + 142, 0.5), (D0 + 160, 0.25)])
 for k, (text, size, y) in enumerate((("致欢哥，和千千万万普通而坚强的人。", 38, 0.24), ("你们无数次拯救自己于沼泽中，你们是自己生活的英雄。", 38, 0.17),
                                       ("To Brother Huan, and to countless ordinary, tough people.", 26, 0.115),
                                       ("Again and again you pulled yourselves out of the mire. You are the heroes of your own lives.", 24, 0.07))):

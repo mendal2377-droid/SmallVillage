@@ -426,6 +426,8 @@ The second film of the Old Memory Series, about the owner's older brother (three
   - `film02_music.py` writes `renders/film/ch02/music.wav` (201 s). The series theme opens and closes it, and a new "brother" theme carries the chapter.
   - `film02_edit.py` writes `renders/film/ch02/my_brother.mp4` (4,824 frames, 3:21), with all 12 captions, the dedication over the photo, the title "Old Memory Series Chapter 02 / 回忆录系列 2 · 欢哥" and the music. `-- --stills` renders checks.
 
+- The final cut was delivered on 23 Oct 2026 as `my_brother.mp4`: 1280×720, 24 fps, 3:21, H.264 with AAC. A copy is in `D:/blender/hometown/film/ch02/`. The dedication sits over a dimmed frame.
+
 **Next:**
 - The owner's feedback on the final cut.
 - Beat 6, the hard years (new sets: the office, the stage, the print shop), beat 7 (now) and the ending (`film_ending.py` with the grown photo).
