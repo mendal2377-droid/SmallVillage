@@ -89,11 +89,13 @@ class Props:
         return obj
 
     def show(self, group):
+        """show one group, or several separated by spaces"""
         for objs in self.groups.values():
             for o in objs:
                 o.hide_render = True
-        for o in self.groups.get(group, []):
-            o.hide_render = False
+        for g in group.split():
+            for o in self.groups.get(g, []):
+                o.hide_render = False
 
     def mesh(self, name, verts, faces, mat, groups):
         me = bpy.data.meshes.new(name)

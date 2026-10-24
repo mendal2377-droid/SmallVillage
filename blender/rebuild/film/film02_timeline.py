@@ -16,9 +16,12 @@ DEBT = CITY + 480                 # 6F-6H: adult 481-792
 YEAR = DEBT + 312                 # 6L, 6I: adult 793-1032
 HOME = YEAR + 240                 # 6J: film02_home.py, 96 frames
 SHOP = HOME + 96                  # 6K: adult 1033-1176
-NOW = SHOP + 144                  # 7A, 7B: adult 1177-1488
-ENDING = NOW + 312                # film_ending.py --ch02, 144 frames, then a hold under the title
-END = ENDING + 264
+NOW = SHOP + 144                  # 7A, 7K, 7B, 7D: adult 1177-1872
+KIND = NOW + 96                   # 7K the neighbour's box
+STREET = NOW + 216                # 7B the plane
+RISE = NOW + 432                  # 7D the town lights up
+ENDING = NOW + 696                # film_ending.py --ch02, 144 frames, then a hold under the closing words and title
+END = ENDING + 300
 
 
 def sec(frame):

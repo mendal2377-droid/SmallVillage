@@ -19,8 +19,13 @@ Beat 6, the hard years
   6K  the print shop: a hand on the printer's panel, paper coming out; he lifts a fresh sheet to check it, wipes his brow
 Beat 7, now
   7A  a plane window above the clouds: the little brother, grown, turns to look out
+  7K  the shop street: an old neighbour cannot lift a box onto her tricycle; 欢哥 comes out, lifts it on for her, waves
+      her off
   7B  the street before the print shop: 欢哥 with his son and daughter, his wife in the doorway; a plane crosses the sky;
       he looks up, smiles and points
+  7D  dusk: the camera rises from the shop over the small town while its windows light up, one after another, each
+      with someone at their ordinary work (a noodle cook, a delivery rider, a street sweeper, a mother and child, a
+      man at his desk), until the shop is one light among thousands
 
   blender -b --factory-startup --python blender/rebuild/film/film02_adult.py -- [--test] [--only 6A,6B]
 Frames go to renders/film/ch02/adult/####.png.
@@ -402,13 +407,96 @@ PR.box("notice", STREET + Vector((-0.3, 3.12, 1.55)), (0.5, 0.02, 0.7), T("notic
 PR.box("notice stamp", STREET + Vector((-0.2, 3.105, 1.35)), (0.12, 0.01, 0.12), T("notice red", (0.8, 0.1, 0.08)), "6L")
 leaf_m = T("dry leaf", (0.6, 0.45, 0.25))
 leaves = [PR.box(f"blown leaf {k}", (0, 0, 0), (0.08, 0.05, 0.005), leaf_m, "6L") for k in range(6)]
+# 7K the neighbour's cargo tricycle and the box
+TRI = STREET + Vector((1.3, -0.5, 0))
+tri_m, box7_m = T("tricycle", (0.25, 0.45, 0.6)), T("cardboard", (0.72, 0.55, 0.35))
+PR.box("tricycle bed", TRI + Vector((0, 0, 0.55)), (1.0, 0.75, 0.08), tri_m, "7K 7D")
+for dy in (-0.38, 0.38):
+    PR.box("tricycle side", TRI + Vector((0, dy, 0.7)), (1.0, 0.04, 0.25), tri_m, "7K 7D")
+PR.box("tricycle front", TRI + Vector((0.5, 0, 0.7)), (0.04, 0.75, 0.25), tri_m, "7K 7D")
+PR.box("tricycle stem", TRI + Vector((0.95, 0, 0.75)), (0.05, 0.05, 0.6), black, "7K 7D")
+PR.box("tricycle bars", TRI + Vector((0.95, 0, 1.05)), (0.05, 0.6, 0.04), black, "7K 7D")
+for k, (dx, dy) in enumerate(((-0.3, -0.42), (-0.3, 0.42), (0.95, 0.0))):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.25, depth=0.07, location=TRI + Vector((dx, dy, 0.25)), rotation=(math.pi / 2, 0, 0))
+    PR.add(f"tricycle wheel {k}", bpy.context.object, "7K 7D").data.materials.append(black)
+for k in range(2):
+    PR.box(f"tricycle load {k}", TRI + Vector((-0.2 + k * 0.4, 0.15, 0.79)), (0.36, 0.36, 0.4), box7_m, "7K 7D")
+heavy = PR.box("heavy box", (0, 0, 0), (0.45, 0.4, 0.38), box7_m, "7K 7D")
+
+# 7D the town at dusk: blocks of houses round the street, their windows lighting up from the shop outwards
+town_m = [T(f"town {k}", c) for k, c in enumerate(((0.78, 0.72, 0.64), (0.7, 0.72, 0.76), (0.82, 0.76, 0.7), (0.66, 0.6, 0.56)))]
+roof_m, dark_win, lit_win = T("town roof", (0.4, 0.36, 0.36)), T("dark window", (0.2, 0.22, 0.3)), L.emission_mat("lit town window", (1.0, 0.78, 0.42), 1.4)
+town_windows = []
+_quads = {"dark": []}
+
+
+def merged(name, boxes, mat, groups):
+    """many boxes (center, size) as one mesh"""
+    vs, fs = [], []
+    for c, (sx, sy, sz) in boxes:
+        i = len(vs)
+        for dx in (-0.5, 0.5):
+            for dy in (-0.5, 0.5):
+                for dz in (-0.5, 0.5):
+                    vs.append((c.x + dx * sx, c.y + dy * sy, c.z + dz * sz))
+        fs += [(i, i + 1, i + 3, i + 2), (i + 4, i + 6, i + 7, i + 5), (i, i + 4, i + 5, i + 1),
+               (i + 2, i + 3, i + 7, i + 6), (i, i + 2, i + 6, i + 4), (i + 1, i + 5, i + 7, i + 3)]
+    return PR.mesh(name, vs, fs, mat, groups)
+
+
+for gx in range(-6, 7):
+    for gy in range(-4, 9):
+        cx, cy = STREET.x + gx * 14 + rng.uniform(-2, 2), 10 + gy * 14 + rng.uniform(-2, 2)
+        if abs(cx - STREET.x) < 17 and cy < 10:
+            continue  # the shop street, and the open square south of it where the camera rises
+        w_, d_, h_ = rng.uniform(7, 11), rng.uniform(7, 10), rng.choice((6.5, 6.5, 9.5, 9.5, 12.5))  # a small town: two to four floors
+        PR.box("town house", Vector((cx, cy, h_ / 2)), (w_, d_, h_), town_m[(gx + gy) % 4], "7D")
+        PR.box("town roof", Vector((cx, cy, h_ + 0.1)), (w_ + 0.3, d_ + 0.3, 0.2), roof_m, "7D")
+        for j in range(int(h_ / 3)):
+            for i in range(int(w_ / 2.2)):
+                p = Vector((cx - w_ / 2 + 1.2 + i * 2.2, cy - d_ / 2 - 0.04, 1.6 + j * 3))
+                _quads["dark"].append((p, (1.1, 0.04, 1.3)))
+                band = int(max(0.0, (p - STREET).length + rng.uniform(-6, 6)) / 6)
+                _quads.setdefault(band, []).append((p - Vector((0, 0.02, 0)), (1.1, 0.04, 1.3)))
+merged("town windows", _quads.pop("dark"), dark_win, "7D")
+for band, boxes in _quads.items():  # the lit windows in rings of distance from the shop, switched on ring by ring
+    town_windows.append((merged(f"town lights {band}", boxes, lit_win, "7D"), band * 6 + 3))
+PR.box("town ground", STREET + Vector((0, 40, -0.02)), (240, 240, 0.02), T("town ground", (0.42, 0.42, 0.44)), "7D")
+# the street's own lights and people: lit upper windows on the neighbours with figures in them, the shop lit inside,
+# lamp posts, a noodle stall with steam
+for k, dx in enumerate((-6.5, 6.5, -12.5, 12.5)):
+    for i in range(2):
+        PR.box(f"neighbour window {k} {i}", STREET + Vector((dx - 1.2 + i * 2.4, 3.27, 4.6)), (1.4, 0.04, 1.3), lit_win, "7D")
+fig_m = T("figure in window", (0.12, 0.1, 0.12))
+for dx, dz, sc_ in ((-7.7, 0.0, 1.0), (-7.3, -0.25, 0.65), (5.3, 0.0, 1.0), (13.7, 0.0, 1.0), (-11.3, 0.0, 1.0)):
+    PR.box("window figure body", STREET + Vector((dx, 3.3, 4.25 + dz + 0.25 * sc_)), (0.32 * sc_, 0.02, 0.55 * sc_), fig_m, "7D")
+    PR.ball("window figure head", STREET + Vector((dx, 3.3, 4.25 + dz + 0.68 * sc_)), 0.13 * sc_, fig_m, "7D", sub=1)
+PR.box("desk in window", STREET + Vector((5.3, 3.28, 4.15)), (0.9, 0.03, 0.12), fig_m, "7D")
+PR.box("shop lit", STREET + Vector((0, 3.15, 1.25)), (2.3, 0.04, 2.4), L.emission_mat("shop glow", (1.0, 0.86, 0.6), 1.1), "7D")
+for dx in (-8.0, 8.0):
+    PR.box("lamp post", STREET + Vector((dx, -0.3, 2.2)), (0.1, 0.1, 4.4), black, "7D")
+    PR.ball("lamp", STREET + Vector((dx, -0.3, 4.45)), 0.18, bulb_m, "7D")
+    light(f"street lamp {dx}", "POINT", STREET + Vector((dx, -0.3, 4.2)), (1.0, 0.8, 0.5), 300, "7D", size=0.2)
+STALL = STREET + Vector((-4.6, -0.9, 0))
+PR.box("noodle cart", STALL + Vector((0, 0, 0.5)), (1.4, 0.7, 1.0), T("cart", (0.7, 0.2, 0.15)), "7D")
+PR.box("cart canopy", STALL + Vector((0, 0, 2.1)), (1.7, 1.1, 0.06), T("canopy", (0.95, 0.85, 0.5)), "7D")
+for dx in (-0.8, 0.8):
+    PR.box("cart pole", STALL + Vector((dx, -0.5, 1.55)), (0.04, 0.04, 1.1), black, "7D")
+PR.ball("pot", STALL + Vector((0.2, 0.05, 1.08)), 0.2, metal, "7D")
+light("stall lamp", "POINT", STALL + Vector((0, -0.2, 1.9)), (1.0, 0.75, 0.45), 120, "7D", size=0.1)
+steam = [PR.ball(f"steam {k}", (0, 0, 0), 0.12, L.emission_mat(f"steam {k}", (0.95, 0.95, 0.95), 0.6), "7D", sub=1) for k in range(5)]
+broom = PR.stick("broom", 0.015, T("broom", (0.55, 0.4, 0.2)), "7D")
+scooter = PR.box("scooter", (0, 0, 0), (1.3, 0.3, 0.45), T("scooter", (0.15, 0.55, 0.45)), "7D")
+deliv = PR.box("delivery box", (0, 0, 0), (0.42, 0.42, 0.42), T("delivery", (0.95, 0.75, 0.15)), "7D")
+
 # 6I his mask
 mask = PR.box("mask", (0, 0, 0), (0.15, 0.03, 0.085), T("mask blue", (0.65, 0.82, 0.92)), "6I")
 
 # ---------------------------------------------------------------- the cast
 people = bpy.data.collections.new("film people")
 sc.collection.children.link(people)
-NAMES = ("huan", "wife", "groom", "bride", "me", "father", "mother", "sister_adult", "son", "daughter")
+NAMES = ("huan", "wife", "groom", "bride", "me", "father", "mother", "sister_adult", "son", "daughter",
+         "granny", "cook", "rider", "sweeper")
 P_ = {n: L.person(people, n) for n in NAMES}
 claude = F.claude_creature(people, 1.0)
 CAST = tuple(P_.values()) + (claude,)
@@ -659,6 +747,102 @@ def s6k(f, n):
     L.aim(cam, SHOP + Vector((-0.9 + k * 0.3, -1.7, 1.5)), SHOP + Vector((0.9, 0.9, 1.0)), lens=28)
 
 
+def s7k(f, n):
+    t, k = f / F.FPS, f / n
+    h, g = P_["huan"], P_["granny"]
+    only("huan", "granny", claude_on=True)
+    box_at = TRI + Vector((-0.15, -0.95, 0))
+    # the old neighbour tries to lift the box, cannot, and straightens with a hand to her back
+    L.place(g, TRI.x - 0.95, TRI.y - 0.95, yaw_to(1, 0.2), 0.1)
+    F.biped(g, t, 0, 0)
+    tryl = math.sin(min(1, max(0, (t - 0.2) / 1.2)) * math.pi)
+    g.parts["torso"].rotation_euler.x = -0.6 * tryl
+    for s_ in ("L", "R"):
+        g.parts[f"arm {s_}"].rotation_euler = (0.9 * tryl, 0, 0)
+    if t > 1.4:
+        g.parts["arm R"].rotation_euler = (-0.5, 0.3, 0)  # a hand to her back
+        g.parts["forearm R"].rotation_euler = (1.4, 0, 0)
+    thanks = math.sin(min(1, max(0, (t - 3.7) / 0.6)) * math.pi) + math.sin(min(1, max(0, (t - 4.4) / 0.6)) * math.pi)
+    g.parts["torso"].rotation_euler.x -= 0.3 * thanks  # a little bow of thanks, twice
+    # 欢哥 comes out of the shop, lifts the box onto the tricycle, waves her off
+    walk = ease((t - 0.9) / 1.2)
+    hp = Vector((STREET.x - 0.3, 1.0, 0)).lerp(box_at + Vector((0, -0.55, 0)), walk)
+    L.place(h, hp.x, hp.y, yaw_to(box_at.x - hp.x, box_at.y - hp.y + 0.3) if walk < 1 else 0.0, 0.1)
+    F.biped(h, t, 1.2 if 0 < walk < 1 else 0, t * 5)
+    lift = ease((t - 2.2) / 0.9)
+    bend = math.sin(min(1, max(0, (t - 2.1) / 0.7)) * math.pi * 0.5) * (1 - lift)
+    h.parts["torso"].rotation_euler.x = -0.7 * bend
+    if 2.0 < t < 3.4:
+        for s_, kk in (("L", -1), ("R", 1)):
+            h.parts[f"arm {s_}"].rotation_euler = (1.0 + 0.3 * lift, kk * 0.25, 0)
+            h.parts[f"forearm {s_}"].rotation_euler = (0.3 + 0.4 * lift, kk * 0.35, 0)
+    z0 = 0.1 + 0.19
+    on_bed = TRI + Vector((0.1, -0.1, 0.59 + 0.19))
+    if t < 2.2:
+        heavy.location = box_at + Vector((0, 0, z0))
+    elif t < 3.3:
+        u = ease((t - 2.2) / 1.1)
+        heavy.location = (box_at + Vector((0, 0, z0))).lerp(on_bed, u) + Vector((0, 0, math.sin(u * math.pi) * 0.35))
+    else:
+        heavy.location = on_bed
+    if t > 3.6:  # a wave
+        h.parts["arm R"].rotation_euler = (2.5, -0.3 + 0.3 * math.sin(t * 9), 0)
+    jet.hide_render = True
+    trail.hide_render = True
+    L.place(claude, STREET.x - 1.2, 0.2, math.pi + 0.3, 0.1)
+    claude.root.scale = (0.9, 0.9, 0.9)
+    F.creature(claude, t, 0, 0, hop=0.05 * abs(math.sin(t * 6)) if t > 3.5 else 0)
+    L.aim(cam, STREET + Vector((0.6, -6.6, 1.4)), TRI + Vector((-0.6, -0.4, 0.9)), lens=28)
+
+
+def s7d(f, n):
+    t, k = f / F.FPS, f / n
+    # dusk; the family has gone in, the shop is lit; the town's ordinary people at work; the camera rises, the windows
+    # light up from the shop outwards until the whole town glows
+    only("cook", "rider", "sweeper", claude_on=False)
+    jet.hide_render = True
+    trail.hide_render = True
+    for o in PR.groups["7B"]:
+        if o.name.startswith("film:town sky"):
+            o.hide_render = True
+    for o, d in town_windows:
+        o.hide_render = d > 8 + t * 8
+    c = P_["cook"]
+    L.place(c, STALL.x, STALL.y + 0.75, math.pi, 0.1)
+    F.biped(c, t, 0, 0)
+    c.parts["arm R"].rotation_euler = (1.3 + 0.25 * math.sin(t * 5), -0.2, 0)  # stirring the pot
+    c.parts["forearm R"].rotation_euler = (0.6, 0, 0)
+    for i, o in enumerate(steam):
+        a = (t * 0.5 + i / 5) % 1
+        o.location = STALL + Vector((0.2 + math.sin(a * 6 + i) * 0.1, 0.05, 1.3 + a * 1.0))
+        o.scale = [0.6 + a * 1.4] * 3
+    sw = P_["sweeper"]
+    L.place(sw, STREET.x + 6.4, -1.4, yaw_to(-1, -0.2), 0.0)
+    F.biped(sw, t, 0, 0)
+    swing = math.sin(t * 2.4)
+    sw.parts["arm R"].rotation_euler = (0.8 + 0.3 * swing, -0.3, 0)
+    sw.parts["arm L"].rotation_euler = (1.0 + 0.3 * swing, 0.3, 0)
+    sw.parts["torso"].rotation_euler.x = -0.3
+    bpy.context.view_layer.update()
+    hand_ = L.hand(sw, "R")
+    L.set_stick(broom, hand_ + Vector((0, 0, 0.3)), hand_ + Vector((-0.7 + 0.3 * swing, -0.3, -1.05)))
+    rd = P_["rider"]
+    rx = STREET.x + 12 - t * 4.0  # the delivery rider passes along the street
+    scooter.location = (rx, -3.4, 0.45)
+    deliv.location = (rx + 0.45, -3.4, 1.0)
+    L.place(rd, rx - 0.1, -3.4, yaw_to(-1, 0), 0.55 - F.DIMS["rider"]["hip"] + 0.35)
+    L.sit(rd, 0.0)
+    for part in ("leg L", "leg R", "knee L", "knee R"):
+        rd.parts[part].hide_render = True
+    for s_ in ("L", "R"):
+        rd.parts[f"arm {s_}"].rotation_euler = (1.2, 0, 0)
+    # from the street up and back, over the roofs, until the town is a field of lights
+    u = ease(k * 1.05)
+    loc = Vector((0.4, -6.2, 1.3)).lerp(Vector((0.0, -62.0, 52.0)), u)
+    tgt = Vector((0, 1.5, 2.4)).lerp(Vector((0, 30.0, 0.0)), u)
+    L.aim(cam, STREET + loc, STREET + tgt, lens=lerp(24, 30, u))
+
+
 def s6l(f, n):
     t, k = f / F.FPS, f / n
     only()
@@ -728,6 +912,7 @@ def setup(group, *m):
 
 NIGHT = ((0.04, 0.05, 0.12), 1.0, (0.85, 0.85, 1.0), (0.35, 0.36, 0.55), (0.6, 0.7, 1.0), 0.4)
 WARM = ((0.9, 0.82, 0.7), 1.0, (1.05, 0.95, 0.82), (0.62, 0.55, 0.62), (1.0, 0.88, 0.75), 2.0)
+DUSK = ((0.1, 0.12, 0.24), 1.0, (1.0, 0.82, 0.7), (0.28, 0.3, 0.5), (1.0, 0.6, 0.4), 0.7, (82, 0, 250))
 SHOTS = [
     ("6A", 96, setup("6A", *NIGHT), s6a),
     ("6B", 96, setup("6B", *WARM), s6b),
@@ -741,7 +926,9 @@ SHOTS = [
     ("6I", 144, setup("6I", (0.2, 0.2, 0.22), 1.0, (0.85, 0.85, 0.88), (0.34, 0.34, 0.38), (0.8, 0.8, 0.85), 0.5), s6i),
     ("6K", 144, setup("6K", *WARM), s6k),
     ("7A", 96, setup("7A", (0.8, 0.85, 0.95), 1.0, (1.05, 1.0, 0.95), (0.6, 0.62, 0.72), (1.0, 0.95, 0.85), 2.4, (35, 0, 170)), s7a),
+    ("7K", 120, setup("7K 7B", (0.75, 0.82, 0.95), 1.0, (1.05, 0.97, 0.88), (0.6, 0.58, 0.68), (1.0, 0.9, 0.78), 3.2, (40, 0, 200)), s7k),
     ("7B", 216, setup("7B", (0.75, 0.82, 0.95), 1.0, (1.05, 0.97, 0.88), (0.6, 0.58, 0.68), (1.0, 0.9, 0.78), 3.2, (40, 0, 200)), s7b),
+    ("7D", 264, setup("7B 7D", *DUSK), s7d),
 ]
 
 if __name__ == "__main__":

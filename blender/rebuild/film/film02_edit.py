@@ -84,7 +84,7 @@ images("6F-6H", "adult", 481, 312, TL.DEBT)
 images("6L-6I", "adult", 793, 240, TL.YEAR)
 images("6J", "home", 1, 96, TL.HOME)
 images("6K", "adult", 1033, 144, TL.SHOP)
-images("7A-7B", "adult", 1177, 312, TL.NOW)
+images("7A-7D", "adult", 1177, 696, TL.NOW)
 images("ending", "ending", 1, 144, TL.ENDING)
 hold = S.new_image("ending hold", os.path.join(R, "ending", "0144.png"), chan[0], TL.ENDING + 144)
 hold.frame_final_end = TL.END
@@ -107,9 +107,12 @@ caption("cap 6b", "而我，陷进了还不清的债。", "And I fell into a deb
 caption("cap 6c", "他几乎拿出了所有。", "He gave almost everything he had.", TL.DEBT + 160, 96)
 caption("cap 6d", "然后，那一年来了。", "Then that year came.", TL.YEAR + 10, 110)
 caption("cap 6e", "他回到小城，从头再来。", "He went back to the small town and started again.", TL.HOME + 10, 200)
-caption("cap 7", "他笑着说：总有一天，你带我出去看看。", "He smiles and says: one day, take me with you.", TL.NOW + 176, 130)
+caption("cap 7", "他笑着说：总有一天，你带我出去看看。", "He smiles and says: one day, take me with you.", TL.STREET + 80, 130)
+caption("cap 8", "像欢哥一样的人，有千千万万，", "He is just one of countless ordinary people.", TL.RISE + 40, 200)
+# on the ending screen, over the photos: the second half of the owner's line, then the title
+caption("cap 9", "他们平凡而伟大。", "They are ordinary, yet great.", TL.ENDING + 24, 120)
 # the closing title over the photo on the desk, as in Chapter 01 (the owner asked for no dedication line at the end)
-T0 = TL.ENDING + 70
+T0 = TL.ENDING + 150
 color("dim", (0, 0, 0), 12, T0, END - T0, [(T0, 0), (T0 + 24, 0.45), (END, 0.45)])
 for k, (text, size, y) in enumerate((("Old Memory Series Chapter 02", 56, 0.56), ("回忆录系列 2 · 欢哥", 48, 0.45))):
     line(f"title {k}", text, size, y, T0 + 10, END - T0 - 10, 13 + k, font="C:/Windows/Fonts/msyh.ttc", rgb=(1, 0.97, 0.9))
@@ -122,7 +125,7 @@ sc.frame_start, sc.frame_end = 1, END
 r = sc.render
 r.use_sequencer = True
 if "--stills" in F.argv():
-    for f in (TL.SWING + 20, TL.MEAL + 30, TL.SCHOOL + 450, TL.ROADS + 200, TL.YEAR + 40, TL.YEAR + 180, TL.SHOP + 60, TL.NOW + 60, END - 60):
+    for f in (TL.SWING + 20, TL.MEAL + 30, TL.SCHOOL + 450, TL.YEAR + 40, TL.SHOP + 60, TL.KIND + 70, TL.RISE + 100, TL.RISE + 230, TL.ENDING + 70, END - 60):
         sc.frame_set(f)
         r.filepath = os.path.join(R, "edit_stills", f"{f:04d}.png")
         bpy.ops.render.render(write_still=True)

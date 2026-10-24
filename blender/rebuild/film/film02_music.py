@@ -216,6 +216,11 @@ t = melody(BRO[:9], HOME + 0.4, beat, gain=0.26, voice=keys)
 beat = 0.62
 band(t, ENDING, beat, CH, bass_gain=0.22, taps=False, pad_gain=0.06)
 t = melody(BRO, t + 0.1, beat, gain=0.28, stop=ENDING - 0.4)
+while t < ENDING - 2.0:  # over the rise above the town: the theme again, an octave up, with bells
+    t0 = t
+    t = melody(BRO, t, beat, gain=0.26, octave=12, pan=0.2, stop=ENDING - 0.6)
+    for k_, m in enumerate((D5, A5, Fs5)):
+        add(bell(m, 3.0), t0 + k_ * 3.2, 0.3 - k_ * 0.3, 0.07)
 add(pluck(A5, 3.0, 1.2), min(t, ENDING - 2.0), 0.2, 0.2)
 # ---- the ending: the series theme and a last chord
 beat = 0.85
