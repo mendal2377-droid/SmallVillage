@@ -428,7 +428,21 @@ The second film of the Old Memory Series, about the owner's older brother (three
 
 - The final cut was delivered on 23 Oct 2026 as `my_brother.mp4`: 1280×720, 24 fps, 3:21, H.264 with AAC. A copy is in `D:/blender/hometown/film/ch02/`. The dedication sits over a dimmed frame.
 
+- Cut v2 (24 Oct 2026), made after the owner's notes. 3:28, `my_brother.mp4`.
+  - Two photos on the desk.
+  - Beats 2–3 are shorter and simpler: the shot cuts away before the stick lands, and the bowl handover has no chopsticks.
+  - The watermelon is held rind down.
+  - The certificates read 荣誉证书, with two trophies.
+  - That year: shot 6L, the locked street, and 欢哥 masked in 6I.
+  - Fixes to the van, the printer and the plane window.
+  - The dedication is gone.
+  - A new ending:
+    - 7K: 欢哥 lifts a box onto an old neighbour's tricycle.
+    - 7D: the camera rises over the small town at dusk as its windows light up, past a noodle cook, a delivery rider and a sweeper. Caption: 像欢哥一样的人，有千千万万，
+    - Over the photos: 他们平凡而伟大。
+  - `film02_timeline.py` holds the section starts that the edit and the music share.
+
 **Next:**
-- The owner's feedback on the final cut.
+- The owner's feedback on cut v2.
 - Beat 6, the hard years (new sets: the office, the stage, the print shop), beat 7 (now) and the ending (`film_ending.py` with the grown photo).
 - Captions and music in the edit.
