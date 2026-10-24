@@ -110,6 +110,7 @@ caption("cap 6e", "他回到小城，从头再来。", "He went back to the smal
 caption("cap 7", "他笑着说：总有一天，你带我出去看看。", "He smiles and says: one day, take me with you.", TL.STREET + 80, 130)
 caption("cap 8", "像欢哥一样的人，有千千万万，", "He is just one of countless ordinary people.", TL.RISE + 40, 200)
 # on the ending screen, over the photos: the second half of the owner's line, then the title
+color("closing dim", (0, 0, 0), 4, TL.ENDING + 16, 140, [(TL.ENDING + 16, 0), (TL.ENDING + 34, 0.5), (TL.ENDING + 156, 0.45)])
 caption("cap 9", "他们平凡而伟大。", "They are ordinary, yet great.", TL.ENDING + 24, 120)
 # the closing title over the photo on the desk, as in Chapter 01 (the owner asked for no dedication line at the end)
 T0 = TL.ENDING + 150
