@@ -490,48 +490,32 @@ def s2a(f, n):
 
 
 def s2b(f, n):
-    t, u = f / F.FPS, f / n
+    t = f / F.FPS
     fighters(t)
     F.biped(brother, t, 0, 0)
-    brother.parts["arm R"].rotation_euler.x = 0.5
+    brother.parts["arm R"].rotation_euler.x = 0.35
     grip(stick_b, brother, "R", length=0.75)
-    # the little one drops his stick, takes the big one in both hands, raises it high and swings
-    pick = F.ease((f - 6) / 18)
-    raise_ = F.ease((f - 30) / 16)
-    swing = F.ease((f - 56) / 6)
+    # the little one, the big stick already in his hands, raises it high over his head; the cut comes before it falls
+    raise_ = F.ease((f - 4) / 26)
+    boy.reset()
     P = boy.parts
-    if f < 30:
-        place(boy, F.lerp(S_AT.x, BIG_AT.x + 0.15, pick), F.lerp(S_AT.y, BIG_AT.y + 0.5, pick), yaw_to(-0.4, -1))
-        boy.reset()
-        bend = F.ease((f - 14) / 10)
-        P["torso"].rotation_euler.x = -0.95 * bend
-        for s in ("L", "R"):
-            P[f"leg {s}"].rotation_euler.x = 0.3 * bend
-            P[f"knee {s}"].rotation_euler.x = -0.5 * bend
-            P[f"arm {s}"].rotation_euler.x = 0.5 * bend
-        lay_big()
-    else:
-        back = F.ease((f - 24) / 8)
-        place(boy, F.lerp(BIG_AT.x + 0.15, S_AT.x + 0.15, back), F.lerp(BIG_AT.y + 0.5, S_AT.y, back), yaw_to(1, 0))
-        boy.reset()
-        a = F.lerp(1.0, 3.0, raise_)          # over the head
-        a = F.lerp(a, 1.95, swing)            # and down, to his brother's head
-        for s in ("L", "R"):
-            P[f"arm {s}"].rotation_euler.x = a
-            P[f"arm {s}"].rotation_euler.y = 0.18 if s == "L" else -0.18
-        P["torso"].rotation_euler.x = 0.2 * raise_ * (1 - swing) - 0.3 * swing
-        h = (hand(boy, "L") + hand(boy, "R")) / 2
-        d = (h - (shoulder(boy, "L") + shoulder(boy, "R")) / 2).normalized()
-        set_stick(big, h - d * 0.15, h + d * 1.05)
+    a = F.lerp(0.25, 3.0, raise_)  # from the stick hanging down to high over his head
+    for s in ("L", "R"):
+        P[f"arm {s}"].rotation_euler.x = a
+        P[f"arm {s}"].rotation_euler.y = 0.18 if s == "L" else -0.18
+    P["torso"].rotation_euler.x = 0.2 * raise_
+    h = (hand(boy, "L") + hand(boy, "R")) / 2
+    d = (h - (shoulder(boy, "L") + shoulder(boy, "R")) / 2).normalized()
+    set_stick(big, h - d * 0.15, h + d * 1.05)
     stick_s.location = S_AT + Vector((0.1, -0.3, floor(S_AT.x, S_AT.y) + 0.015))
     stick_s.rotation_quaternion = Vector((1, 0.4, 0)).to_track_quat("Z", "Y")
     stick_s.scale = (1, 1, 0.65)
-    brother.parts["head"].rotation_euler.z = -0.5 * F.ease((f - 44) / 8)  # he turns at the last moment
+    brother.parts["head"].rotation_euler.z = -0.5 * F.ease((f - 30) / 10)  # he turns at the last moment
     place(claude, YARD.x + 0.2, YARD.y + 2.6, yaw_to(0, -1))
     F.creature(claude, t, 0, 0, lean=0.1 * raise_)
     place(dog, YARD.x + 0.4, YARD.y - 1.3, yaw_to(-0.3, 1))
     F.quad(dog, t, 0, 0, sit=1.0, wag=0.4)
-    aim(Vector((YARD.x - 0.6, YARD.y - 3.2, 1.0)), Vector((YARD.x - 0.3, YARD.y + 0.2, 1.0)), lens=32)
+    aim(Vector((YARD.x - 0.6, YARD.y - 3.6, 1.05)), Vector((YARD.x - 0.3, YARD.y + 0.2, 1.0)), lens=30)
 
 
 def s2c(f, n):
@@ -557,9 +541,9 @@ def s2c(f, n):
     # the little one: arms still out from the swing, then the big stick slips from his hands
     boy.reset()
     Q = boy.parts
-    drop = F.ease((f - 30) / 10)
+    drop = F.ease((f - 12) / 10)
     for s in ("L", "R"):
-        Q[f"arm {s}"].rotation_euler.x = F.lerp(1.95, 0.35, F.ease((f - 34) / 16))
+        Q[f"arm {s}"].rotation_euler.x = F.lerp(1.3, 0.35, F.ease((f - 20) / 16))
     zs = floor(S_AT.x, S_AT.y)
     h = (hand(boy, "L") + hand(boy, "R")) / 2
     tipd = Vector((1, 0, -0.2)).normalized()
@@ -571,7 +555,7 @@ def s2c(f, n):
     place(dog, YARD.x + 0.4, YARD.y - 1.3, yaw_to(-0.3, 1))
     F.quad(dog, t, 0, 0, sit=0.6, wag=0.0)
     dog.parts["head"].rotation_euler.x -= 0.3
-    aim(Vector((B_AT.x - 0.5, B_AT.y - 2.3, 1.15)), Vector((B_AT.x - 0.15, B_AT.y, 0.95)), lens=35)
+    aim(Vector((B_AT.x - 0.9, B_AT.y - 3.6, 1.15)), Vector((B_AT.x - 0.6, B_AT.y, 0.85)), lens=32)
 
 
 def s2d(f, n):
@@ -598,7 +582,7 @@ def s2d(f, n):
     F.quad(dog, t, 0, 0, sit=0.6, wag=0.0)
     # a slow push-in on the little one's face; his brother a blur at the edge of frame
     face = S_AT + Vector((0, 0, floor(S_AT.x, S_AT.y) + 1.15))
-    aim(face + Vector((1.6, -2.4, 0.05)).lerp(Vector((0.75, -1.05, 0.0)), F.ease(k)), face, lens=F.lerp(32, 40, k))
+    aim(face + Vector((1.6, -2.4, 0.05)).lerp(Vector((1.05, -1.6, 0.0)), F.ease(k)), face, lens=F.lerp(32, 36, k))
 
 
 # ---------------------------------------------------------------- beat 3
@@ -735,53 +719,59 @@ def maize_meal(t, wound_color, wound_len, ruffle=0.0):
 def s3d(f, n):
     t, k = f / F.FPS, f / n
     maize_meal(t, (0.42, 0.06, 0.05), 1.0)
-    hand_over = F.ease((t - 0.4) / 0.8)
     P, Q = brother.parts, boy.parts
-    if t < 2.0:
-        # the little one holds out the bowl; his brother takes it
-        bowl_in_hands(boy, F.lerp(0.9, 1.35, hand_over))
-        for s in ("L", "R"):
-            P[f"arm {s}"].rotation_euler.x = 1.2 * hand_over
-    else:
-        # 欢哥 eats: the bowl in his left hand, chopsticks going to his mouth; the little one watches, chin on his knees
-        P["arm L"].rotation_euler = (0.45, -0.3, 0)  # the bowl held up at his chest
-        P["forearm L"].rotation_euler = (1.35, 0, 0)
-        e = 0.5 + 0.5 * math.sin((t - 2.0) * 4.2)
-        P["arm R"].rotation_euler = (0.9 + 0.4 * e, 0.3, 0)
-        P["forearm R"].rotation_euler = (1.0 + 0.8 * e, 0, 0)
-        P["head"].rotation_euler.x = -0.25 + 0.1 * e
-        hl, hr_ = hand(brother, "L"), hand(brother, "R")
-        bowl.location = hl + Vector((0, 0, 0.02))
-        for j, o in enumerate(chop):
-            set_stick(o, hr_ + Vector((0.01 * j, 0, -0.02)), hr_.lerp(hl + Vector((0, 0, 0.06)), 0.25 + 0.2 * (1 - e)) + Vector((0.012 * j, 0, 0.18 * e)))
-        Q["head"].rotation_euler.x = -0.15
+    for o in chop:
+        o.hide_render = True
+    # the little one holds out the bowl; his brother takes it in both hands and draws it to his lap, head bowed over it
+    give = F.ease((t - 0.3) / 0.8)
+    take = F.ease((t - 1.3) / 0.7)
+    for s, kk in (("L", 1), ("R", -1)):
+        Q[f"arm {s}"].rotation_euler = (F.lerp(0.9, 1.3, give) - 0.8 * F.ease((t - 2.1) / 0.5), -kk * 0.3, 0)
+        P[f"arm {s}"].rotation_euler = (F.lerp(0.3, 1.05, give) * (1 - take) + 0.6 * take, -kk * 0.3, 0)
+        P[f"forearm {s}"].rotation_euler = (0.3 * (1 - take) + 1.0 * take, 0, 0)
+    bpy.context.view_layer.update()
+    hb = (hand(boy, "L") + hand(boy, "R")) / 2 if take < 0.01 else None
+    hbr = (hand(brother, "L") + hand(brother, "R")) / 2
+    if hb is None:
+        hb = hbr
+    bowl.location = hb.lerp(hbr, take) + Vector((0, 0, 0.02))
+    bowl.rotation_euler = (0, 0, 0)
+    P["head"].rotation_euler.x = -0.35 * take + 0.05 * math.sin(t * 6) * take
+    Q["head"].rotation_euler.x = -0.1
     place(claude, MAIZE.x - 0.6, HIDE.y - 1.4, yaw_to(-1, 0))
     F.creature(claude, t, 0, 0)
     offstage(dog)
     c = HIDE
-    aim(Vector((c.x + 0.75, c.y - 1.0, 0.85)), Vector((c.x - 0.2, c.y + 0.0, 0.6)), lens=30)
+    aim(Vector((c.x + 0.85, c.y - 0.95, 1.1)), Vector((c.x - 0.15, c.y + 0.05, 0.5)), lens=26)
 
 
 def s3e(f, n):
     t, k = f / F.FPS, f / n
-    maize_meal(t, (0.3, 0.12, 0.08), 0.55)  # dry, dark and short now: a scab
-    P, Q = brother.parts, boy.parts
-    bowl.location = HIDE + Vector((-0.35, -0.05, floor(HIDE.x, HIDE.y) + 0.03))
-    for j, o in enumerate(chop):
-        set_stick(o, bowl.location + Vector((0.03 * j, -0.05, 0.05)), bowl.location + Vector((0.05 + 0.03 * j, 0.14, 0.08)))
-    # 欢哥 reaches over and ruffles the little one's hair; they both laugh
-    r = F.ease((t - 0.8) / 0.5)
-    P["arm R"].rotation_euler = (2.0 * r, 0.3 * r + math.sin(t * 14) * 0.12 * r * (1 - F.ease((t - 3.2) / 0.4)), 0)
-    P["forearm R"].rotation_euler = (0.35 * r, 0, 0)
-    laugh = F.ease((t - 1.6) / 0.3)
-    for p in (brother, boy):
-        p.parts["head"].rotation_euler.x = 0.22 * laugh + 0.06 * math.sin(t * 16) * laugh
-    Q["torso"].rotation_euler.x = -0.25 + 0.2 * laugh
-    place(claude, MAIZE.x - 0.6, HIDE.y - 1.4, yaw_to(-1, 0))
-    F.creature(claude, t, 0, 0)
-    offstage(dog)
+    sway(t)
     c = HIDE
-    aim(Vector((c.x + 0.75, c.y - 1.0, 0.85)), Vector((c.x - 0.2, c.y + 0.0, 0.62)), lens=32)
+    # another day, the wound a dry scab now: side by side in the clearing, his arm over his little brother's shoulders,
+    # as in the old photo; they laugh
+    place(brother, c.x + 0.2, c.y + 0.35, math.pi)
+    brother.reset()
+    hug_knees(brother, 0.6)
+    place(boy, c.x - 0.22, c.y + 0.35, math.pi)
+    boy.reset()
+    hug_knees(boy, 0.55)
+    r = F.ease((t - 0.5) / 0.6)
+    P = brother.parts
+    P["arm R"].rotation_euler = (F.lerp(1.0, -0.1, r), F.lerp(0.2, -1.1, r), 0)
+    P["forearm R"].rotation_euler = (F.lerp(0.5, 0.3, r), F.lerp(0.3, 0.5, r), 0)
+    laugh = F.ease((t - 1.4) / 0.3)
+    for p in (brother, boy):
+        p.parts["head"].rotation_euler.x = 0.2 * laugh + 0.06 * math.sin(t * 16) * laugh
+    show_wound(1.0, (0.3, 0.12, 0.08), 0.55)
+    for o in chop:
+        o.hide_render = True
+    bowl.location = c + Vector((0.05, -0.3, floor(c.x, c.y) + 0.03))
+    place(claude, c.x + 0.85, c.y + 0.55, math.pi - 0.3)
+    F.creature(claude, t, 0, 0, hop=0.04 * abs(math.sin(t * 6)) * laugh)
+    offstage(dog)
+    aim(Vector((c.x + 0.05, c.y - 1.25, 0.9)), Vector((c.x + 0.1, c.y + 0.35, 0.5)), lens=22)
 
 
 def s3f(f, n):
@@ -802,16 +792,16 @@ SHOTS = [  # name, frames, season, sky preset, sun elevation, scene function
     ("1B", 132, "spring", "spring clear", None, s1b),
     ("1C", 132, "spring", "spring clear", None, s1c),
     ("1D", 108, "summer", "golden sunset", 8, s1d),
-    ("2A", 120, "summer", "summer afternoon", None, s2a),
-    ("2B", 72, "summer", "summer afternoon", None, s2b),
+    ("2A", 72, "summer", "summer afternoon", None, s2a),
+    ("2B", 48, "summer", "summer afternoon", None, s2b),
     ("2C", 72, "summer", "summer afternoon", None, s2c),
-    ("2D", 96, "summer", "summer afternoon", None, s2d),
-    ("3A", 120, "summer", "summer afternoon", 30, s3a),
-    ("3B", 132, "summer", "summer afternoon", 28, s3b),
-    ("3C", 120, "summer", "summer afternoon", 70, s3c),
-    ("3D", 144, "summer", "summer afternoon", 70, s3d),
-    ("3E", 144, "summer", "golden sunset", 14, s3e),
-    ("3F", 96, "summer", "dusk", None, s3f),
+    ("2D", 72, "summer", "summer afternoon", None, s2d),
+    ("3A", 96, "summer", "summer afternoon", 30, s3a),
+    ("3B", 96, "summer", "summer afternoon", 28, s3b),
+    ("3C", 96, "summer", "summer afternoon", 70, s3c),
+    ("3D", 72, "summer", "summer afternoon", 70, s3d),
+    ("3E", 96, "summer", "golden sunset", 14, s3e),
+    ("3F", 72, "summer", "dusk", None, s3f),
 ]
 
 if __name__ == "__main__":

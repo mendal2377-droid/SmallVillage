@@ -184,6 +184,24 @@ photo.scale = (PW, PH, 1)
 bpy.ops.object.transform_apply(scale=True)
 photo.data.materials.append(pm)
 photo.rotation_mode = "QUATERNION"
+if CH02:
+    # Chapter 01's photo (the three children, and Claude with them now) still lies on the desk beside the new one
+    fm = bpy.data.materials.new("first photo")
+    fn = fm.node_tree
+    fn.nodes.clear()
+    fo = fn.nodes.new("ShaderNodeOutputMaterial")
+    ft = fn.nodes.new("ShaderNodeTexImage")
+    ft.image = bpy.data.images.load(os.path.join(F.OUT, "photo_old_claude.png"))
+    fe = fn.nodes.new("ShaderNodeEmission")
+    fe.inputs["Strength"].default_value = 0.85
+    fn.links.new(ft.outputs["Color"], fe.inputs["Color"])
+    fn.links.new(fe.outputs[0], fo.inputs["Surface"])
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(-0.1, 0.87, 0.7705))
+    first = bpy.context.object
+    first.name = "first photo"
+    first.scale = (PW, PH, 1)
+    first.rotation_euler = (0, 0, 0.42)
+    first.data.materials.append(fm)
 
 # ---- the laptop, its terminal typing "> claude", and the cursor that becomes Claude
 grey = T("laptop", (0.55, 0.56, 0.6))

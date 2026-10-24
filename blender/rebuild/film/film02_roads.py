@@ -123,12 +123,38 @@ for k in range(5):  # five columns of books by the path, growing as he passes
         o = PR.box(f"book {k} {j}", (0, 0, 0), (0.32 - 0.02 * (j % 3), 0.24, 0.06), T(f"book c {(k + j) % 5}", book_cols[(k + j) % 5]), "5B")
         books.append((o, k, j))
 cert_red, cert_gold = T("certificate red", (0.72, 0.1, 0.1)), T("certificate gold", (0.95, 0.75, 0.3))
+FONT = bpy.data.fonts.load(next(p for p in ("C:/Windows/Fonts/STZHONGS.TTF", "C:/Windows/Fonts/STSONG.TTF", "C:/Windows/Fonts/simhei.ttf") if os.path.exists(p)))
 certs = []
-for k in range(10):
-    o = PR.box(f"certificate {k}", (0, 0, 0), (0.3, 0.022, 0.22), cert_red, "5B")
-    g = PR.box(f"certificate seal {k}", (0, -0.013, 0.02), (0.09, 0.006, 0.09), cert_gold, "5B")
-    g.parent = o
-    certs.append((o, rng.uniform(-1, 1), rng.uniform(0, 1), rng.uniform(0, 6)))
+for k in range(6):  # an award certificate: a red folder, a gold emblem and 荣誉证书 ("certificate of honour") in gold
+    root = PR.add(f"certificate {k}", bpy.data.objects.new(f"certificate {k}", None), "5B")
+    sc.collection.objects.link(root)
+    PR.box(f"certificate cover {k}", (0, 0, 0), (0.5, 0.03, 0.36), cert_red, "5B").parent = root
+    PR.box(f"certificate border {k}", (0, -0.017, 0), (0.44, 0.004, 0.3), cert_gold, "5B").parent = root
+    PR.box(f"certificate inner {k}", (0, -0.02, 0), (0.42, 0.004, 0.28), cert_red, "5B").parent = root
+    em = PR.ball(f"certificate emblem {k}", (0, -0.024, 0.07), 0.04, cert_gold, "5B", sub=2)
+    em.scale = (1, 0.15, 1)
+    em.parent = root
+    cu = bpy.data.curves.new(f"cert text {k}", "FONT")
+    cu.body, cu.font, cu.size, cu.align_x = "荣誉证书", FONT, 0.075, "CENTER"
+    cu.materials.append(cert_gold)
+    tx = bpy.data.objects.new(f"cert text {k}", cu)
+    sc.collection.objects.link(tx)
+    PR.add(f"certificate text {k}", tx, "5B")
+    tx.parent = root
+    tx.location = (0, -0.026, -0.06)
+    tx.rotation_euler = (math.pi / 2, 0, 0)
+    certs.append(root)
+# two gold trophy cups that appear on the book columns
+trophies = []
+for k in range(2):
+    root = PR.add(f"trophy {k}", bpy.data.objects.new(f"trophy {k}", None), "5B")
+    sc.collection.objects.link(root)
+    bpy.ops.mesh.primitive_cone_add(vertices=20, radius1=0.05, radius2=0.11, depth=0.16, location=(0, 0, 0.2))
+    PR.add(f"trophy cup {k}", bpy.context.object, "5B").data.materials.append(cert_gold)
+    bpy.context.object.parent = root
+    PR.box(f"trophy stem {k}", (0, 0, 0.08), (0.03, 0.03, 0.1), cert_gold, "5B").parent = root
+    PR.box(f"trophy base {k}", (0, 0, 0.02), (0.12, 0.12, 0.04), T("trophy base", (0.25, 0.18, 0.12)), "5B").parent = root
+    trophies.append(root)
 lamp_m = T("desk lamp", (0.22, 0.34, 0.3))
 LAMP_AT = DIR["huan"] * 9.0 + Vector((-0.9, 0.3, 0))
 desk = PR.box("little desk", LAMP_AT + Vector((0, 0, 0.38)), (0.9, 0.5, 0.04), T("desk", (0.4, 0.24, 0.12)), "5B")
@@ -237,14 +263,27 @@ def s5b(f, n):
         o.hide_render = grow <= 0
         o.location = pos + Vector((0, 0, 0.03 + j * 0.062 + (1 - grow) * 0.6))
         o.rotation_euler = (0, 0, math.atan2(d.y, d.x) + (j % 3 - 1) * 0.12)
-    # red certificates rise round him like lanterns, slowly turning
-    for o, a, ph, sp in certs:
-        r = (t * 0.22 + ph) % 1
-        p = d * (s - 0.3 + a * 1.6) - side * (0.7 + abs(a) * 0.9)  # on his right, away from the camera
-        o.location = p + Vector((0, 0, 0.3 + r * 3.2))
-        o.rotation_euler = (0.2 * math.sin(t + sp), 0, sp + t * 0.6)
-        o.hide_render = r > 0.95
     cpos = d * s
+    camp = cpos + d * 3.4 + side * 1.7 + Vector((0, 0, 1.25))
+    # one by one, award certificates rise from the path and gather in an arc behind him, each turned to the camera
+    for i, o in enumerate(certs):
+        u = ease((t - 0.3 - i * 0.65) / 1.1)
+        slot = cpos - d * 0.35 - side * (0.55 + 0.42 * (i % 3)) + Vector((0, 0, 1.25 + 0.48 * (i // 3) + 0.12 * (i % 3)))
+        start = cpos + d * (0.8 + 0.3 * i) - side * 0.9 + Vector((0, 0, 0.05))
+        p = start.lerp(slot, u) + Vector((0, 0, math.sin(u * math.pi) * 0.35 + 0.03 * math.sin(t * 2 + i)))
+        o.location = p
+        v = camp - p
+        o.rotation_euler = (0, 0, math.atan2(v.x, -v.y))
+        o.hide_render = u <= 0.0
+        for c in o.children:
+            c.hide_render = u <= 0.0
+    for i, o in enumerate(trophies):  # the cups appear on top of two book columns as he passes them
+        c = 1 + 2 * i
+        u = 2.0 + c * 1.3
+        pos = d * u + side * (0.95 if c % 2 else -0.95)
+        g = ease((s - u + 0.2) / 0.5)
+        o.location = pos + Vector((0, 0, 0.03 + 9 * 0.062))
+        o.scale = (g, g, g) if g > 0 else (0.001, 0.001, 0.001)
     L.offstage(claude)
     L.aim(cam, cpos + d * 3.4 + side * 1.7 + Vector((0, 0, 1.25)), cpos + Vector((0, 0, 1.0)) + d * 0.6, lens=30)
 

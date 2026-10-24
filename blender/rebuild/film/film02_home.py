@@ -79,6 +79,8 @@ def drive(f, n):
     d = F.DIMS["huan"]
     L.place(huan, seat.x, seat.y, yaw - math.pi / 2, seat.z - d["hip"] + 0.03)
     L.sit(huan, 0.0)
+    for part in ("leg L", "leg R", "knee L", "knee R"):  # only his upper body shows through the windscreen
+        huan.parts[part].hide_render = True
     for side in ("L", "R"):
         huan.parts[f"arm {side}"].rotation_euler = (1.1, 0.2 if side == "L" else -0.2, 0)
         huan.parts[f"forearm {side}"].rotation_euler = (0.4, 0, 0)

@@ -12,12 +12,13 @@ Beat 6, the hard years
   6G  one lamp over the family table: father, mother, the sister, 欢哥 and the little one; heads down; then 欢哥 pushes
       an envelope across the table to his brother
   6H  memory space, dusk: the new house with a red 已售 (sold) sign; its windows go dark one by one
-  6I  the covid year: the same stage, grey and empty, chairs stacked, one bare bulb; he sits on the edge of the stage
-      and a letter with a red stamp falls beside him
+  6L  that year: the street locked down, every shop shuttered, a barrier and cones, a notice on the door, nobody
+  6I  the covid year: the same stage, grey and empty, chairs stacked, one bare bulb; masked, he sits on the edge of the
+      stage and a letter with a red stamp falls beside him
   (6J, the van driving home, is on the village road: film02_home.py)
-  6K  the print shop: the printer runs, paper spills out, he squares the sheets and stacks them, wipes his brow, goes on
+  6K  the print shop: a hand on the printer's panel, paper coming out; he lifts a fresh sheet to check it, wipes his brow
 Beat 7, now
-  7A  a plane window above the clouds: the little brother, grown, looks out and lays his hand on the glass
+  7A  a plane window above the clouds: the little brother, grown, turns to look out
   7B  the street before the print shop: 欢哥 with his son and daughter, his wife in the doorway; a plane crosses the sky;
       he looks up, smiles and points
 
@@ -365,16 +366,16 @@ PR.box("seat back", PLANE + Vector((0.62, 0.62, 0.95)), (0.12, 0.55, 0.9), T("se
 PR.box("seat", PLANE + Vector((0.35, 0.62, 0.45)), (0.55, 0.5, 0.12), T("seat blue", (0.18, 0.28, 0.5)), "7A")
 
 # 7B the street before the print shop
-PR.box("street", STREET + Vector((0, -2, -0.01)), (30, 14, 0.02), T("street", (0.5, 0.5, 0.5)), "7B")
-PR.box("pavement", STREET + Vector((0, 1.5, 0.05)), (30, 3, 0.1), T("pavement", (0.72, 0.7, 0.66)), "7B")
-PR.box("shop facade", STREET + Vector((0, 3.4, 3.0)), (6, 0.4, 6), T("facade", (0.92, 0.88, 0.8)), "7B")
+PR.box("street", STREET + Vector((0, -2, -0.01)), (30, 14, 0.02), T("street", (0.5, 0.5, 0.5)), "7B 6L")
+PR.box("pavement", STREET + Vector((0, 1.5, 0.05)), (30, 3, 0.1), T("pavement", (0.72, 0.7, 0.66)), "7B 6L")
+PR.box("shop facade", STREET + Vector((0, 3.4, 3.0)), (6, 0.4, 6), T("facade", (0.92, 0.88, 0.8)), "7B 6L")
 PR.box("shop door", STREET + Vector((0, 3.18, 1.25)), (2.4, 0.06, 2.5), T("shop dark", (0.25, 0.27, 0.3)), "7B")
 PR.box("shop sign", STREET + Vector((0, 3.12, 3.1)), (5.0, 0.08, 0.8), T("sign blue", (0.15, 0.3, 0.6)), "7B")
 text("图文 · 印刷", 0.5, T("sign letters", (1, 1, 0.95)), STREET + Vector((0, 3.05, 2.9)), (math.pi / 2, 0, 0), "7B")
 for k, dx in enumerate((-6.5, 6.5, -12.5, 12.5)):
     c = [(0.85, 0.75, 0.6), (0.75, 0.82, 0.86), (0.9, 0.82, 0.78), (0.8, 0.85, 0.75)][k]
-    PR.box(f"neighbour {k}", STREET + Vector((dx, 3.6, 3.5 + k * 0.3)), (5.8, 0.6, 7 + k * 0.6), T(f"neighbour {k}", c), "7B")
-card("town sky", STREET + Vector((0, 40, 15)), (120, 0.2, 50), (0.98, 0.9, 0.78), (0.45, 0.62, 0.9), "7B")
+    PR.box(f"neighbour {k}", STREET + Vector((dx, 3.6, 3.5 + k * 0.3)), (5.8, 0.6, 7 + k * 0.6), T(f"neighbour {k}", c), "7B 6L")
+card("town sky", STREET + Vector((0, 40, 15)), (120, 0.2, 50), (0.98, 0.9, 0.78), (0.45, 0.62, 0.9), "7B 6L")
 plane_m = T("plane", (0.96, 0.96, 0.97))
 jet = bpy.data.objects.new("film:jet", None)
 sc.collection.objects.link(jet)
@@ -382,6 +383,27 @@ PR.add("jet", jet, "7B")
 for nm, loc, size in (("fuselage", (0, 0, 0), (5.4, 0.75, 0.75)), ("wings", (0.3, 0, 0), (1.3, 6.3, 0.12)), ("tail", (-2.4, 0, 0.68), (0.9, 0.12, 1.2)), ("stab", (-2.4, 0, 0.15), (0.6, 2.1, 0.09))):
     PR.box(f"jet {nm}", loc, size, plane_m, "7B").parent = jet
 trail = PR.stick("contrail", 0.12, T("trail", (1, 1, 1), var=0.0), "7B")
+# 6L that year: every shop shuttered, a barrier across the street, cones, a notice; nobody
+shutter_m, rib_m = T("shutter", (0.62, 0.64, 0.66)), T("shutter rib", (0.48, 0.5, 0.52))
+for k, dx in enumerate((0.0, -6.5, 6.5, -12.5, 12.5)):
+    y = 3.17 if k == 0 else 3.27
+    PR.box(f"shutter {k}", STREET + Vector((dx, y, 1.3)), (2.6 if k == 0 else 3.2, 0.05, 2.6), shutter_m, "6L")
+    for j in range(9):
+        PR.box(f"shutter rib {k} {j}", STREET + Vector((dx, y - 0.03, 0.2 + j * 0.28)), (2.6 if k == 0 else 3.2, 0.02, 0.03), rib_m, "6L")
+stripe_r, stripe_w = T("barrier red", (0.82, 0.12, 0.1)), T("barrier white", (0.96, 0.96, 0.94))
+for i in range(10):
+    PR.box(f"barrier {i}", STREET + Vector((-4.5 + i * 1.0, -2.8, 0.9)), (1.0, 0.08, 0.16), stripe_r if i % 2 else stripe_w, "6L")
+for dx in (-4.9, 4.9):
+    PR.box("barrier leg", STREET + Vector((dx, -2.8, 0.45)), (0.08, 0.5, 0.9), stripe_w, "6L")
+for k, dx in enumerate((-3.0, 0.6, 3.6)):
+    bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=0.18, radius2=0.03, depth=0.55, location=STREET + Vector((dx, -1.9 + k * 0.2, 0.28)))
+    PR.add(f"cone {k}", bpy.context.object, "6L").data.materials.append(T("cone orange", (0.95, 0.45, 0.1)))
+PR.box("notice", STREET + Vector((-0.3, 3.12, 1.55)), (0.5, 0.02, 0.7), T("notice paper", (0.97, 0.96, 0.92)), "6L")
+PR.box("notice stamp", STREET + Vector((-0.2, 3.105, 1.35)), (0.12, 0.01, 0.12), T("notice red", (0.8, 0.1, 0.08)), "6L")
+leaf_m = T("dry leaf", (0.6, 0.45, 0.25))
+leaves = [PR.box(f"blown leaf {k}", (0, 0, 0), (0.08, 0.05, 0.005), leaf_m, "6L") for k in range(6)]
+# 6I his mask
+mask = PR.box("mask", (0, 0, 0), (0.15, 0.03, 0.085), T("mask blue", (0.65, 0.82, 0.92)), "6I")
 
 # ---------------------------------------------------------------- the cast
 people = bpy.data.collections.new("film people")
@@ -590,38 +612,61 @@ def s6i(f, n):
     letter.hide_render = t < 2.2
     if t > 4.5:
         L.head_turn(h, -0.5 * ease((t - 4.5) / 0.6))
-    L.aim(cam, STAGE + Vector((2.2, -2.4, 1.5)), STAGE + Vector((-1.4, 1.3, 1.05)), lens=26)
+    bpy.context.view_layer.update()
+    hr = F.DIMS["huan"]["hr"]
+    mask.matrix_world = h.parts["head"].matrix_world @ __import__("mathutils").Matrix.Translation((0, hr * 0.92, hr * 0.78))
+    mask.scale = (0.15, 0.03, 0.085)
+    L.aim(cam, STAGE + Vector((3.4, -4.4, 1.7)), STAGE + Vector((-2.4, 0.6, 1.0)), lens=24)
 
 
 def s6k(f, n):
     t, k = f / F.FPS, f / n
     h = P_["huan"]
     only("huan", claude_on=True)
-    L.place(h, SHOP.x + 0.6, 0.15, 0.0, 0.0)
+    # at the side of the printer: a hand on its panel; paper comes out; he lifts a fresh sheet to check it, sets it
+    # down, and wipes his brow
+    L.place(h, SHOP.x + 1.45, 0.45, yaw_to(-0.6, 1), 0.0)
     F.biped(h, t, 0, 0)
-    cyc = (t % 2.4) / 2.4
-    reach = math.sin(cyc * math.pi)
-    for s, kk in (("L", -1), ("R", 1)):
-        h.parts[f"arm {s}"].rotation_euler = (lerp(0.6, 1.2, reach), kk * 0.3, 0)
-        h.parts[f"forearm {s}"].rotation_euler = (lerp(0.9, 0.4, reach), kk * 0.4, 0)
-    h.parts["torso"].rotation_euler.x = -0.2 * reach
-    if 3.2 < t < 4.4:  # wiping his brow
-        u = math.sin((t - 3.2) / 1.2 * math.pi)
-        h.parts["arm R"].rotation_euler = (lerp(0.6, 2.4, u), -0.2, 0)
-        h.parts["forearm R"].rotation_euler = (lerp(0.9, 1.9, u), 0.4 * u, 0)
+    P = h.parts
+    P["arm R"].rotation_euler = (1.15, -0.1, 0)
+    P["forearm R"].rotation_euler = (0.35, 0, 0)
+    look = math.sin(min(1, max(0, (t - 1.4) / 2.2)) * math.pi)  # the sheet up before his eyes, then down
+    P["arm L"].rotation_euler = (lerp(0.15, 1.25, look), lerp(0.1, -0.35, look), 0)
+    P["forearm L"].rotation_euler = (lerp(0.2, 1.35, look), 0, 0)
+    P["head"].rotation_euler.x = -0.15 - 0.1 * look
+    if t > 4.0:  # wiping his brow with the back of his hand
+        u = math.sin(min(1, (t - 4.0) / 1.4) * math.pi)
+        P["arm R"].rotation_euler = (lerp(1.15, 2.4, u), lerp(-0.1, -0.2, u), 0)
+        P["forearm R"].rotation_euler = (lerp(0.35, 1.9, u), 0.4 * u, 0)
     out = int(t * 3.2)
     for i, o in enumerate(prints):
-        if i < out:
+        if 0 < i < out:
             a = min(1.0, t * 3.2 - i)
             o.location = SHOP + Vector((0.6, lerp(1.05, 0.72, a), 0.64 + min(i, 25) * 0.003))
             o.rotation_euler = (0, 0, (i % 3 - 1) * 0.03)
             o.hide_render = False
         else:
             o.hide_render = True
+    sheet = prints[0]  # the one in his hand
+    sheet.hide_render = look < 0.05
+    bpy.context.view_layer.update()
+    hl = L.hand(h, "L")
+    sheet.location = hl + Vector((0, 0.04, 0.12))
+    sheet.rotation_euler = (math.radians(80) * look, 0, h.root.rotation_euler.z)
     L.place(claude, SHOP.x - 1.5, 0.3, math.pi - 0.3, 0.84)
     claude.root.scale = (0.6, 0.6, 0.6)
     F.creature(claude, t, 0, 0, blink=1.0 if 80 <= f <= 83 else 0)
-    L.aim(cam, SHOP + Vector((2.3, -0.9 + k * 0.3, 1.5)), SHOP + Vector((0.2, 0.8, 1.0)), lens=28)
+    L.aim(cam, SHOP + Vector((-0.9 + k * 0.3, -1.7, 1.5)), SHOP + Vector((0.9, 0.9, 1.0)), lens=28)
+
+
+def s6l(f, n):
+    t, k = f / F.FPS, f / n
+    only()
+    for i, o in enumerate(leaves):  # a few dry leaves blown along the empty street
+        a = (t * 0.35 + i / 6) % 1
+        o.location = STREET + Vector((-7 + a * 14, -1.2 + (i % 3) * 0.5, 0.03 + abs(math.sin(a * 9 + i)) * 0.25))
+        o.rotation_euler = (a * 7, a * 5 + i, i)
+    L.aim(cam, STREET + Vector((1.2 - k * 1.2, -7.6 + k * 1.0, 1.6)), STREET + Vector((0, 1.0, 1.6)), lens=24)
 
 
 def s7a(f, n):
@@ -630,11 +675,9 @@ def s7a(f, n):
     only("me", claude_on=True)
     seat(m, PLANE + Vector((0.3, 0.62, 0)), yaw_to(-1, 0), 0.5)
     m.parts["head"].rotation_euler = (0.05, 0, -0.9 * ease((t - 0.3) / 0.6))  # turning to the window on his right
-    touch = ease((t - 1.6) / 0.6)
-    m.parts["arm R"].rotation_euler = (lerp(0.9, 0.35, touch), lerp(-0.2, -1.5, touch), 0)  # his hand up to the glass
-    m.parts["forearm R"].rotation_euler = (lerp(0.6, 1.0, touch), 0, 0)
-    m.parts["arm L"].rotation_euler = (0.9, 0.2, 0)
-    m.parts["forearm L"].rotation_euler = (0.7, 0.3, 0)
+    for side, kk in (("L", 1), ("R", -1)):  # hands resting in his lap; only his eyes go to the window
+        m.parts[f"arm {side}"].rotation_euler = (0.3, kk * 0.12, 0)
+        m.parts[f"forearm {side}"].rotation_euler = (0.9, kk * 0.3, 0)
     for o, p in sky_clouds:
         o.location = PLANE + p + Vector((-((t * 3.0 + p.x + 25) % 50) + 25 - p.x, 0, 0))
     L.place(claude, PLANE.x + 0.35, 0.05, yaw_to(-1, 0.3), 0.5)
@@ -694,6 +737,7 @@ SHOTS = [
     ("6F", 120, setup("6F", (0.55, 0.58, 0.66), 1.0, (0.85, 0.88, 0.95), (0.38, 0.4, 0.5), (0.8, 0.85, 1.0), 1.6), s6f),
     ("6G", 120, setup("6G", (0.1, 0.08, 0.06), 1.0, (1.0, 0.9, 0.75), (0.32, 0.28, 0.35), (1.0, 0.85, 0.7), 0.15), s6g),
     ("6H", 72, setup("6H", (0.62, 0.55, 0.68), 1.0, (0.95, 0.85, 0.9), (0.45, 0.4, 0.55), (1.0, 0.75, 0.7), 1.4, (12, 0, 200)), s6h),
+    ("6L", 96, setup("6L", (0.62, 0.64, 0.68), 1.0, (0.85, 0.86, 0.9), (0.5, 0.52, 0.58), (0.85, 0.87, 0.92), 1.0, (40, 0, 200)), s6l),
     ("6I", 144, setup("6I", (0.2, 0.2, 0.22), 1.0, (0.85, 0.85, 0.88), (0.34, 0.34, 0.38), (0.8, 0.8, 0.85), 0.5), s6i),
     ("6K", 144, setup("6K", *WARM), s6k),
     ("7A", 96, setup("7A", (0.8, 0.85, 0.95), 1.0, (1.05, 1.0, 0.95), (0.6, 0.62, 0.72), (1.0, 0.95, 0.85), 2.4, (35, 0, 170)), s7a),

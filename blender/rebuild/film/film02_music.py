@@ -1,12 +1,12 @@
 """Music for Chapter 02 (欢哥 · My Brother), synthesised like Chapter 01's (nothing recorded or borrowed). The series'
 calm music-box theme opens and closes it; a new, slower "brother" theme in D pentatonic carries the chapter and comes
-back changed. Timed to film02_edit.py (seconds):
-    0-15 the study (the series theme) . 15-21 the swirl . 21-50 following him (the brother theme, light, with taps)
-  . 50.5 the swing: everything stops; 53-57 a held low note . 57-89 the hiding (the theme slow on the music box)
-  . 89-110 school (the theme brighter, a pedalling pulse) . 110-127 two roads (two lines that part, high and low)
-  . 127-147 the city years (B minor, a steady pulse) . 147-160 the debt and the house (low pads, few notes)
-  . 160-166 that year (near silence, single notes) . 166-189 home and now (the brother theme returns, growing)
-  . 189-201 the ending (the series theme, a last chord)
+back changed. Timed from film02_timeline.py, which the edit shares (the seconds below are approximate):
+    0-15 the study (the series theme) . 15-21 the swirl . 21-47.5 following him and the play fight (the brother
+  theme, light, with taps) . 47.5 the swing: everything stops; 50.5 a held low note . 53.5-75.5 the hiding (the theme
+  slow on the music box) . 75.5-96.5 school (brighter, a pedalling pulse) . 96.5-113.5 two roads (two lines that part)
+  . 113.5-133.5 the city years (B minor, a steady pulse) . 133.5-146.5 the debt and the house (low pads, few notes)
+  . 146.5-156.5 that year (near silence) . 156.5-179.5 home and now (the brother theme returns, growing)
+  . 179.5-190.5 the ending (the series theme, a last chord)
 
   python blender/rebuild/film/film02_music.py   ->  renders/film/ch02/music.wav
 """
@@ -15,8 +15,10 @@ import wave
 
 import numpy as np
 
+import film02_timeline as TL
+
 SR = 44100
-LEN = 201.5
+LEN = TL.sec(TL.END) + 0.5
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.path.dirname(HERE), "renders", "film", "ch02")
 rng = np.random.default_rng(5)
@@ -139,12 +141,17 @@ def band(start, end, beat, chords, bass_gain=0.28, taps=True, pad_gain=0.05):
         b += 1
 
 
-# ---- 0-15 the study: the series theme
+# section starts in seconds, from the shared timeline
+FIGHT, SWING, FREEZE, HIDEs = TL.sec(TL.FIGHT), TL.sec(TL.SWING), TL.sec(TL.FREEZE), TL.sec(TL.HIDE)
+SCHOOL, ROADS, CITY, DEBT = TL.sec(TL.SCHOOL), TL.sec(TL.ROADS), TL.sec(TL.CITY), TL.sec(TL.DEBT)
+YEAR, HOME, ENDING, END = TL.sec(TL.YEAR), TL.sec(TL.HOME), TL.sec(TL.ENDING), TL.sec(TL.END)
+
+# ---- the study: the series theme
 beat = 0.78
 add(pad(CH[0], 8), 0.0, 0, 0.1)
 add(pad(CH[1], 8), 7.5, 0, 0.1)
 melody(CALM, 1.2, beat)
-# ---- 15-21 the swirl
+# ---- the swirl
 t = 14.6
 step = 0.22
 for k in range(24):
@@ -155,63 +162,67 @@ add(whoosh(5.5, 0.85), 14.8, 0, 0.12)
 add(pad((D4, A4, D5, Fs5), 5.5, 2.5, 1.2), 15.0, 0, 0.1)
 for k, m in enumerate((D5, A5, Fs5, D5 + 12)):
     add(bell(m), 19.6 + k * 0.12, 0.3 - k * 0.2, 0.2)
-# ---- 21-50 following him: the brother theme, light, with taps and bass
+# ---- following him and the play fight: the brother theme, light, with taps and bass, up to the swing
 beat = 0.6
-band(21.5, 50.3, beat, CH)
+band(21.5, SWING - 0.2, beat, CH)
 t = melody(BRO, 21.6, beat, gain=0.26)
-melody(BRO, t, beat, gain=0.22, octave=12, pan=0.25, stop=50.2)
-# ---- 50.5 the swing, then the freeze: one low held note
-add(bell(D4 - 12, 4.0), 50.6, 0, 0.18)
-add(pad((D4 - 24, A4 - 24), 4.5, 0.8, 2.0), 53.0, 0, 0.12)
-# ---- 57-89 the hiding: the theme slow on the music box over pads
+melody(BRO, t, beat, gain=0.22, octave=12, pan=0.25, stop=SWING - 0.3)
+# ---- the swing: everything stops; the freeze: one low held note
+add(bell(D4 - 12, 4.0), SWING + 0.1, 0, 0.18)
+add(pad((D4 - 24, A4 - 24), HIDEs - FREEZE + 1.0, 0.8, 2.0), FREEZE, 0, 0.12)
+# ---- the hiding: the theme slow on the music box over pads
 beat = 0.95
-for k in range(8):
-    add(pad(CH[k % 4], 4.6, 1.0, 1.0), 57.2 + k * 3.8, 0, 0.08)
-t = melody(BRO, 57.6, beat, gain=0.3)
-melody(BRO[:9], t + 0.4, beat * 1.05, gain=0.26, octave=12, pan=-0.2, stop=88.5)
-# ---- 89-110 school: brighter, the pedalling pulse
+k = 0
+while HIDEs + 0.2 + k * 3.8 < SCHOOL - 1:
+    add(pad(CH[k % 4], 4.6, 1.0, 1.0), HIDEs + 0.2 + k * 3.8, 0, 0.08)
+    k += 1
+t = melody(BRO, HIDEs + 0.6, beat, gain=0.3, stop=SCHOOL - 0.8)
+melody(BRO[:9], t + 0.4, beat * 1.05, gain=0.26, octave=12, pan=-0.2, stop=SCHOOL - 0.8)
+# ---- school: brighter, the pedalling pulse
 beat = 0.5
-band(89.2, 110.0, beat, CH, bass_gain=0.3)
-t = melody(BRO, 89.4, beat, gain=0.24, octave=12)
-melody(BRO, t, beat, gain=0.22, pan=-0.2, stop=109.6)
-# ---- 110-127 two roads: two lines that start together and part, one climbing, one falling
-add(pad((D4 - 12, A4 - 12, D4), 17.0, 2.0, 3.0), 110.0, 0, 0.1)
+band(SCHOOL + 0.2, ROADS, beat, CH, bass_gain=0.3)
+t = melody(BRO, SCHOOL + 0.4, beat, gain=0.24, octave=12)
+melody(BRO, t, beat, gain=0.22, pan=-0.2, stop=ROADS - 0.4)
+# ---- two roads: two lines that start together and part, one climbing, one falling
+add(pad((D4 - 12, A4 - 12, D4), CITY - ROADS, 2.0, 3.0), ROADS, 0, 0.1)
 up = [D4, E4, Fs4, A4, B4, D5, E5, Fs5, A5]
 down = [D4, B4 - 12, A4 - 12, Fs4 - 12, E4 - 12, D4 - 12, B4 - 24, A4 - 24, Fs4 - 24]
 for k in range(9):
-    add(pluck(up[k] + 12, 2.2, 0.9), 111.0 + k * 1.7, -0.5, 0.2)
-    add(keys(down[k] + 12, 2.6, 1.2), 111.0 + k * 1.7 + 0.85, 0.5, 0.2)
-# ---- 127-147 the city years: B minor, a steady pulse on soft keys
+    add(pluck(up[k] + 12, 2.2, 0.9), ROADS + 1.0 + k * 1.7, -0.5, 0.2)
+    add(keys(down[k] + 12, 2.6, 1.2), ROADS + 1.0 + k * 1.7 + 0.85, 0.5, 0.2)
+# ---- the city years: B minor, a steady pulse on soft keys
 beat = 0.55
-band(127.0, 147.0, beat, MINOR, bass_gain=0.26, pad_gain=0.06)
+band(CITY, DEBT, beat, MINOR, bass_gain=0.26, pad_gain=0.06)
 riff = [(B4 - 12, 1), (D4, 0.5), (Fs4, 0.5), (E4, 1), (D4, 1)]
-t = 127.2
-while t < 146.5:
-    t = melody(riff, t, beat, gain=0.18, voice=keys, pan=0.2, stop=146.5)
-# ---- 147-160 the debt, the family table, the house: low pads, a few notes
+t = CITY + 0.2
+while t < DEBT - 0.5:
+    t = melody(riff, t, beat, gain=0.18, voice=keys, pan=0.2, stop=DEBT - 0.5)
+# ---- the debt, the family table, the house: low pads, a few notes
 for k, c in enumerate(MINOR[:3]):
-    add(pad(c, 5.5, 1.5, 2.0), 147.0 + k * 4.4, 0, 0.12)
+    add(pad(c, 5.5, 1.5, 2.0), DEBT + k * 4.4, 0, 0.12)
 for k, m in enumerate((Fs4, E4, D4, B4 - 12, D4, E4)):
-    add(keys(m, 3.0, 1.5), 148.0 + k * 2.0, 0.1, 0.18)
-# ---- 160-166 that year: almost nothing; a few single high notes
-for k, m in enumerate((B4, A4, Fs4)):
-    add(bell(m + 12, 3.0), 160.6 + k * 1.8, 0.2 - k * 0.2, 0.08)
-add(pad((B4 - 36, Fs4 - 24), 6.0, 2.0, 2.0), 160.0, 0, 0.07)
-# ---- 166-189 home and now: the brother theme returns, slow at first, then full
+    add(keys(m, 3.0, 1.5), DEBT + 1.0 + k * 2.0, 0.1, 0.18)
+# ---- that year: almost nothing; a few single high notes over the empty street and the empty stage
+for k, m in enumerate((B4, A4, Fs4, E4)):
+    add(bell(m + 12, 3.0), YEAR + 0.6 + k * 2.3, 0.2 - k * 0.15, 0.08)
+add(pad((B4 - 36, Fs4 - 24), HOME - YEAR, 2.0, 2.0), YEAR, 0, 0.07)
+# ---- home and now: the brother theme returns, slow at first, then full
 beat = 0.8
-for k in range(6):
-    add(pad(CH[k % 4], 4.0, 1.0, 1.0), 166.0 + k * 3.8, 0, 0.09)
-t = melody(BRO[:9], 166.4, beat, gain=0.26, voice=keys)
+k = 0
+while HOME + k * 3.8 < ENDING - 1:
+    add(pad(CH[k % 4], 4.0, 1.0, 1.0), HOME + k * 3.8, 0, 0.09)
+    k += 1
+t = melody(BRO[:9], HOME + 0.4, beat, gain=0.26, voice=keys)
 beat = 0.62
-band(t, 189.0, beat, CH, bass_gain=0.22, taps=False, pad_gain=0.06)
-t = melody(BRO, t + 0.1, beat, gain=0.28)
-add(pluck(A5, 3.0, 1.2), min(t, 187.0), 0.2, 0.2)
-# ---- 189-201 the ending: the series theme and a last chord
+band(t, ENDING, beat, CH, bass_gain=0.22, taps=False, pad_gain=0.06)
+t = melody(BRO, t + 0.1, beat, gain=0.28, stop=ENDING - 0.4)
+add(pluck(A5, 3.0, 1.2), min(t, ENDING - 2.0), 0.2, 0.2)
+# ---- the ending: the series theme and a last chord
 beat = 0.85
-add(pad(CH[0], 12.0, 2.0, 5.0), 189.0, 0, 0.11)
-end = melody(CALM[:8], 189.4, beat, gain=0.3)
+add(pad(CH[0], END - ENDING, 2.0, 5.0), ENDING, 0, 0.11)
+end = melody(CALM[:8], ENDING + 0.4, beat, gain=0.3)
 for k, m in enumerate((D4, Fs4, A4, D5)):
-    add(pluck(m, 5.0, 1.8), end + k * 0.09, 0.0, 0.22)
+    add(pluck(m, 5.0, 1.8), min(end, END - 4.0) + k * 0.09, 0.0, 0.22)
 
 peak = np.max(np.abs(mix))
 mix = np.tanh(mix / peak * 1.2) * 0.8

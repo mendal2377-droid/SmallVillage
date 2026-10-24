@@ -101,6 +101,9 @@ def melon(name, groups, r=0.13):
 
 
 melons = [melon(f"melon {k}", "4D", r) for k, r in enumerate((0.13, 0.1))]
+door_stool = PR.box("doorstep stool", (0, 0, 0), (0.34, 0.3, 0.3), T("stool wood", (0.5, 0.33, 0.18)), "4D")
+plate = PR.ball("plate", (0, 0, 0), 0.13, T("plate", (0.95, 0.95, 0.93)), "4D")
+plate.scale = (1, 1, 0.08)
 
 # ---------------------------------------------------------------- the cast
 people = bpy.data.collections.new("film people")
@@ -250,31 +253,36 @@ DOOR = Vector((-31.2, -107.25, 0))
 
 def melon_time(f, n):
     t = f / F.FPS
-    # the little one on the doorstep, a slice in both hands, swinging his feet; Claude beside him with its own slice
-    L.place(me, DOOR.x, DOOR.y, math.pi)
+    # the little one on a stool by the door, a slice in his right hand, a bite now and then, swinging his feet;
+    # Claude beside him with its own slice on a plate
+    z0 = L.floor(DOOR.x, DOOR.y)
+    door_stool.location = (DOOR.x, DOOR.y, z0 + 0.15)
+    L.place(me, DOOR.x, DOOR.y, math.pi, z0 + 0.3 - F.DIMS["teen_me"]["hip"] + 0.03)
     me.reset()
-    L.sit(me, 0.56)
+    L.sit(me, 0.0)
     Q = me.parts
-    bite = 0.5 + 0.5 * math.sin(t * 2.2)
-    for s, k in (("L", -1), ("R", 1)):
-        Q[f"arm {s}"].rotation_euler = (1.3 + 0.25 * bite, k * 0.3, 0)
-        Q[f"forearm {s}"].rotation_euler = (0.9 + 0.5 * bite, k * 0.25, 0)
+    bite = max(0.0, math.sin(t * 2.0 - 1.0)) ** 2  # up to the mouth, then down to the lap
+    Q["arm R"].rotation_euler = (0.75 + 0.4 * bite, -0.15, 0)
+    Q["forearm R"].rotation_euler = (1.0 + 0.55 * bite, 0.25, 0)
+    Q["arm L"].rotation_euler = (0.55, 0.1, 0)
+    Q["forearm L"].rotation_euler = (0.6, 0, 0)
+    for s in ("L", "R"):
         Q[f"knee {s}"].rotation_euler.x = -1.4 + 0.25 * math.sin(t * 4 + (0 if s == "L" else math.pi))
-    Q["head"].rotation_euler.x = -0.05 * bite
-    h = (L.hand(me, "L") + L.hand(me, "R")) / 2
-    melons[0].location = h + Vector((0, -0.05, -0.09))
-    melons[0].rotation_euler = (0.25, 0, 0)
-    L.place(claude, DOOR.x + 0.55, DOOR.y - 0.25, math.pi + 0.3)
+    Q["head"].rotation_euler.x = -0.12 * bite
+    h = L.hand(me, "R")
+    melons[0].location = h + Vector((0.02, -0.03, 0.08))
+    melons[0].rotation_euler = (0.2, math.pi, -0.6)  # rind down, the red flesh up, its face towards the camera
+    L.place(claude, DOOR.x + 0.62, DOOR.y - 0.2, math.pi + 0.3)
     claude.root.scale = (1, 1, 1)
-    F.creature(claude, t, 0, 0, blink=1.0 if 50 <= f <= 53 else 0)
-    bpy.context.view_layer.update()
-    cb = claude.parts["body"].matrix_world.translation
-    melons[1].location = cb + Vector((-0.02, -0.28, 0.02))
-    melons[1].rotation_euler = (0.1, 0, 0.3)
+    F.creature(claude, t, 0, 0, blink=1.0 if 50 <= f <= 53 else 0, lean=-0.12)
+    pz = L.floor(DOOR.x + 0.55, DOOR.y - 0.62)
+    plate.location = (DOOR.x + 0.5, DOOR.y - 0.62, pz + 0.012)
+    melons[1].location = (DOOR.x + 0.5, DOOR.y - 0.62, pz + 0.03)
+    melons[1].rotation_euler = (math.pi / 2, 0, 0.4)  # lying on the plate
     L.place(dog, DOOR.x - 0.7, DOOR.y - 0.5, math.pi - 0.6)
     F.quad(dog, t, 0, 0, sit=1.0, wag=0.5)
     L.offstage(huan, work, bully)
-    L.aim(cam, Vector((DOOR.x - 0.6, DOOR.y - 3.0, 0.95)), Vector((DOOR.x + 0.1, DOOR.y, 0.6)), lens=32)
+    L.aim(cam, Vector((DOOR.x - 1.5, DOOR.y - 2.7, 1.0)), Vector((DOOR.x + 0.15, DOOR.y - 0.1, 0.55)), lens=32)
 
 
 def setup(group, season, preset, el=None, az=None):
