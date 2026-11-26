@@ -18,6 +18,9 @@ import {prepareLamps, createNightLights} from './nightlights.js';
 import {createAmbience} from './ambience.js';
 import {sounds} from './sounds.js';
 import {nearestPond} from './acts/common.js';
+import {loadVillagers, createPeople} from './people.js';
+import {createStory} from './story.js';
+import {createPhoto} from './photo.js';
 import './v2.css';
 
 // ---------------------------------------------------------------- quality tiers
@@ -146,7 +149,7 @@ personBtn.addEventListener('click', () => setFirstPerson(!life.firstPerson));
 addEventListener('keydown', (e) => { if (e.code === 'KeyV' && walk.enabled && !fishing?.active && !acts?.ownsCamera) setFirstPerson(!life.firstPerson); });
 
 // ---------------------------------------------------------------- load and UI
-let village, sky, crops, flora, life, fishing, acts, climate, ambience, nightLights;
+let village, sky, crops, flora, life, fishing, acts, climate, ambience, nightLights, people, story, photo;
 const t0 = performance.now();
 status.textContent = 'Opening the village…';
 try {
@@ -181,6 +184,13 @@ presetSel.add(new Option('（日历 calendar）', ''), 0);
 climate = createClimate({scene, camera, village, sky, quality: () => Q, sounds,
   onMonth: (m) => { monthSel.value = String(m); applyMonth(); landing?.setSeason(village.data.seasonOfMonth[String(m)]); }});
 monthSel.value = String(climate.month);
+// Phase 10: the villagers, the little open world (money, shop, errands, old things, supper) and the old camera
+const hourNow = () => climate.state.hour, monthNow = () => Number(monthSel.value), skyNow = () => climate.skyName();
+people = createPeople({scene, templates: await loadVillagers(village.kitMatDry), walk, player, village, getHour: hourNow, getMonth: monthNow, getSky: skyNow});
+story = createStory({scene, camera, walk, player, life, village, people, acts, sounds, getHour: hourNow, getMonth: monthNow, getSky: skyNow, creatureTemplates: templates});
+photo = createPhoto({renderer, scene, camera, getMonth: monthNow, getHour: hourNow, sounds, isWalking: () => walk.enabled && !glider.active});
+acts.addJournal(story.journalHtml);
+acts.addJournal(photo.journalHtml);
 presetSel.value = params.get('sky') || '';
 let pondNear = 999, pondT = 0;
 ambience = createAmbience({button: climate.soundBtn, getState: () => {
@@ -302,6 +312,7 @@ window.__sv2 = {
   setHour: (h) => climate.setHour(h),
   setWeather: (w) => climate.setWeather(w),
   climate: () => climate, ambience: () => ambience, nightLights: () => nightLights,
+  people: () => people, story: () => story, photo: () => photo,
   setQuality: (q) => { qualitySel.value = q; applyQuality(); },
   step(dt = 1 / 60) {
     fishing.update(dt);
@@ -311,6 +322,8 @@ window.__sv2 = {
     const sdt = dt * fishing.timeScale * acts.timeScale;
     if (glider.active) glider.update(dt); else { walk.update(dt); viewCamera(dt); }
     life.update(sdt, performance.now() / 1000);
+    people.update(sdt, performance.now() / 1000, camera);
+    story.update(dt, performance.now() / 1000);
   },
   frame() {
     renderer.info.reset();
@@ -349,6 +362,9 @@ renderer.setAnimationLoop(() => {
   else if (walk.enabled) { walk.update(dt); viewCamera(dt); }
   else controls.update();
   life.update(sdt, timer.getElapsed());
+  people.update(sdt, timer.getElapsed(), camera);
+  story.update(dt, timer.getElapsed());
+  photo.update();
   landing.updatePins3d();
   sky.follow(camera);
   lodTimer -= dt;

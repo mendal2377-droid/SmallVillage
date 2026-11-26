@@ -73,7 +73,8 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, so
     month: Number(params.get('month')) || new Date().getMonth() + 1,
     hour: params.has('hour') ? Number(params.get('hour')) : 15,
     choice: params.get('weather') || 'auto',  // 'auto' lets the calendar choose
-    weather: 'clear', runs: false, override: params.get('sky') || null,
+    weather: 'clear', runs: !params.has('hour'),  // the village day runs unless a test pins the hour
+    override: params.get('sky') || null,
     wet: 0, snow: 0, rain: 0, wind: 0.3, gust: 0, flash: 0, flashT: 6, thunder: [],
     sun: {el: 40, az: 200}, cloudsFor: '', clouds: null,
   };
@@ -313,6 +314,7 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, so
   chip.addEventListener('click', () => { body.hidden = !body.hidden; chip.setAttribute('aria-expanded', String(!body.hidden)); });
   card.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => setMonth(((S.month - 1 + Number(b.dataset.m) + 12) % 12) + 1)));
   hourIn.addEventListener('input', () => { S.hour = Number(hourIn.value); S.override = null; refresh(false); });
+  runIn.checked = S.runs;
   runIn.addEventListener('change', () => { S.runs = runIn.checked; });
 
   const hh = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;

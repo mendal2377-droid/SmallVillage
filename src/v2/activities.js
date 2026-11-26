@@ -92,6 +92,7 @@ export function createActivities(ctx) {
 
   const all = [createKite, createBugs, createRoast, createGlean, createIce, createFirecrackers, createTricycle].map((f) => f(api));
   let current = null, offers = [], offerT = 0;
+  const moreJournal = [];  // pages from the story and the camera
 
   function start(a) {
     if (current || !a) return;
@@ -132,16 +133,16 @@ export function createActivities(ctx) {
 
   function refreshOffers() {
     const busy = ctx.fishing?.active || !walk.enabled;
-    offers = busy ? [] : all.filter((a) => { try { return a.available(); } catch { return false; } });
-    const ids = offers.map((a) => a.id).join();
+    offers = busy ? [] : all.filter((a) => { try { return a.available(); } catch { return false; } }).sort((a, b) => (b.priority || 0) - (a.priority || 0));
+    const ids = offers.map((a) => a.id + a.zh).join();
     if (offersEl.dataset.ids !== ids) {
       offersEl.dataset.ids = ids;
       for (const b of offersEl.querySelectorAll('.v2-offer')) b.remove();
-      offers.forEach((a, i) => {
+      offers.slice().reverse().forEach((a, i, list) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'v2-offer';
-        b.textContent = `${a.icon} ${a.zh} ${a.en}${i === 0 ? ' · E' : ''}`;
+        b.textContent = `${a.icon} ${a.zh} ${a.en}${i === list.length - 1 ? ' · E' : ''}`;
         b.addEventListener('click', () => start(a));
         offersEl.prepend(b);
       });
@@ -203,7 +204,7 @@ export function createActivities(ctx) {
       const txt = diary[id] ? fmt(diary[id]) : '';
       return `<li class="${txt ? '' : 'v2-journal-unknown'}"><span class="v2-diary-icon">${icon}</span><b>${name}</b><small>${txt || '还没玩过 not yet'}</small></li>`;
     }).join('');
-    return `<h3 class="v2-diary-title">童年小事 · Little things</h3><ul class="v2-journal-grid v2-diary">${items}</ul>`;
+    return `<h3 class="v2-diary-title">童年小事 · Little things</h3><ul class="v2-journal-grid v2-diary">${items}</ul>${moreJournal.map((f) => f()).join('')}`;
   });
 
   // ---------------------------------------------------------------- per frame
@@ -215,6 +216,7 @@ export function createActivities(ctx) {
     /** true while the running activity frames its own shots */
     get ownsCamera() { return Boolean(current?.camera); },
     all, api, start, stop, press, release,
+    addJournal(fn) { moreJournal.push(fn); },
     byId: (id) => all.find((a) => a.id === id),
     clearDiary() { diary = {}; try { localStorage.removeItem(DIARY_KEY); } catch { /* ignore */ } },
     update(dt) {

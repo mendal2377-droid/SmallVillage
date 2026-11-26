@@ -446,3 +446,25 @@ The second film of the Old Memory Series, about the owner's older brother (three
 - The owner's feedback on cut v2.
 - Beat 6, the hard years (new sets: the office, the stage, the print shop), beat 7 (now) and the ending (`film_ending.py` with the grown photo).
 - Captions and music in the edit.
+
+## Phase 10, a living village — done locally (26 Nov 2026, not pushed)
+
+The owner asked for a more interesting, unforgettable village, with open-world (GTA-style) interaction in a gentle key.
+
+- **Villagers** (`kit/build_villagers.py` → `public/models/v2/villagers.glb`, `src/v2/people.js`): grandpa with a palm-leaf
+  fan, granny, a farmer in a straw hat with a hoe, an aunt, the shopkeeper, the green-uniformed postman, two village
+  children. Bodies come from the film's person builder. Daily routines follow the calendar hour and the weather
+  (indoors in rain; the children stay out in snow). They turn their heads to the child, greet him with speech
+  bubbles and can be talked to (E), with lines for season, hour and weather. Nobody is a portrait.
+- **Little open world** (`src/v2/story.js`): pocket money (零花钱), the 小卖部 counter on the lane west of home with
+  seasonal snacks and 12 zodiac picture cards, five errands (soy sauce and water for the farmer from Mum at home,
+  Granny's runaway hen that flees a running child, the postman's letter for Grandpa, ice lollies for the kids in
+  summer) with a yellow marker, an objective line and a radar blip, 24 old things (旧物) hidden around the village,
+  and Mum's call home at 18:30 with her patience in hearts. A round radar shows lanes, ponds, home, the shop,
+  villagers and the goal. The journal (now "日记 Journal") gains old things, cards, errands and the album.
+- **Old camera** (`src/v2/photo.js`): P or 📷 develops the view as a faded '98 print with the orange date stamp; the last
+  12 go in the album.
+- **Time runs by default** (one village hour per 40 s) unless `?hour=` pins it.
+- **Models and draw calls**: `bakeRig` (creatures.js) merges each part rig into one rigidly skinned mesh whose bones
+  are the hidden parts, so poses work as before. Villagers 95 → 13 draw calls; the child and dog are baked too.
+  At the shop: 337 → 234 calls.

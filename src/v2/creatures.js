@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const nameOf = (o) => o.userData.name || o.name;
 
@@ -25,6 +26,40 @@ export function makeRig(template) {
   root.position.set(0, 0, 0);
   root.rotation.set(0, 0, 0);
   return wrap(root);
+}
+/**
+ * One draw call per rig: the part meshes are merged into a single SkinnedMesh whose bones are the (now hidden)
+ * part objects themselves, each vertex bound rigidly to its part. Poses keep working on rig.parts as before.
+ */
+export function bakeRig(rig) {
+  const {root} = rig;
+  const keep = root.matrix.clone();
+  root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.set(1, 1, 1);
+  root.updateMatrixWorld(true);
+  const bones = [], geos = [];
+  let material = null;
+  for (const part of Object.values(rig.parts)) {
+    if (!part.isMesh) continue;
+    const g = part.geometry.clone().applyMatrix4(part.matrixWorld);
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    const n = g.attributes.position.count, idx = new Uint16Array(n * 4), w = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) { idx[i * 4] = bones.length; w[i * 4] = 1; }
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx, 4));
+    g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w, 4));
+    geos.push(g.index ? g.toNonIndexed() : g);
+    bones.push(part);
+    material = part.material;
+  }
+  const mesh = new THREE.SkinnedMesh(mergeGeometries(geos), material);
+  mesh.name = 'baked body';
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.frustumCulled = false;  // the bind-pose bounds do not follow the pose; rigs are few and near
+  root.add(mesh);
+  mesh.bind(new THREE.Skeleton(bones), mesh.matrixWorld);
+  for (const b of bones) { b.material = b.material.clone(); b.material.visible = false; b.castShadow = false; }  // posed, not drawn
+  root.matrix.copy(keep); root.matrix.decompose(root.position, root.quaternion, root.scale);
+  rig.baked = mesh;
+  return rig;
 }
 function wrap(root) {
   const parts = {}, rest = {};
@@ -137,13 +172,13 @@ export function createLife({scene, templates, walk, player, data, getMonth}) {
   const rnd = Math.random;
 
   // ---- the child avatar
-  const child = makeRig(templates.child);
+  const child = bakeRig(makeRig(templates.child));
   child.root.visible = false;
   scene.add(child.root);
   const kid = {pos: new THREE.Vector3(), last: new THREE.Vector3(), speed: 0, phase: 0};
 
   // ---- the dog companion
-  const dogRig = makeRig(templates.dog);
+  const dogRig = bakeRig(makeRig(templates.dog));
   dogRig.root.visible = false;
   scene.add(dogRig.root);
   const dog = {pos: new THREE.Vector3(), yaw: 0, speed: 0, phase: 0, sit: 0, idle: 0, sniff: 0, goal: null, active: false, ride: null};

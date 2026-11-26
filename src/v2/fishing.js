@@ -348,7 +348,7 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
   const ui = document.createElement('div');
   ui.innerHTML = `
     <button id="v2-fish-go" class="v2-fish-go" type="button" hidden>🎣 钓鱼 Fish · F</button>
-    <button id="v2-journal-btn" class="v2-journal-btn" type="button" hidden title="Fishing journal (J)">📖 鱼谱</button>
+    <button id="v2-journal-btn" class="v2-journal-btn" type="button" hidden title="Journal (J)">📖 日记 Journal</button>
     <section id="v2-fish" class="v2-fish" hidden aria-label="Fishing">
       <p class="v2-fish-msg"><b></b><span></span></p>
       <div class="v2-fish-meter" hidden><div class="v2-fish-bar"><i></i></div><small></small></div>
