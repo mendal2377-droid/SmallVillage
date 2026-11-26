@@ -486,3 +486,8 @@ The owner asked for more detailed houses, river and ponds, plants, fields and tr
   - new 二八 bicycle (parked at home) and motorbike
   - `src/v2/traffic.js` sends five riders (new villager looks: driver, woman, young man, jacket, teen) up and down the roads by day; they stop for the child and beep or ring
 - Rebuilt: kit → layout (`--export --month 8`) → `export_web.py`. Collisions and places are unchanged. At the shop corner: 231 calls and 2.5 M triangles.
+- Follow-up (26 Nov 2026):
+  - Reeds now grow along the village ditches and the south canal as well as the ponds (flora 'bank' sites on each kit channel module within 800 m of home).
+  - The grass strip north of the home row became a concrete lane: kit lane modules are laid at run time in `main.js` and registered as `roads['lane home north']`, so the layout and houses are untouched.
+  - Traffic wheels are split off the kit meshes (`WHEELS` in `traffic.js`) and turn as the vehicles roll.
+  - At the shop corner: about 250 draw calls.

@@ -159,6 +159,20 @@ try {
   status.textContent = 'The village could not be loaded: ' + err.message;
   throw err;
 }
+// the concrete lane along the north side of the home row (the satellite trace left it as grass): kit lane
+// modules, and a road entry so crops, flowers, the radar and the villagers' paths all know it
+{
+  const g = village.geometryByName('KIT road lane L0'), z = 93.5, x0 = -250, x1 = 10;
+  if (g) {
+    const n = Math.ceil((x1 - x0) / 5), lane = new THREE.InstancedMesh(g, village.kitMat, n);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2);
+    for (let i = 0; i < n; i++) lane.setMatrixAt(i, m4.compose(new THREE.Vector3(x0 + i * 5, 0.003, z), q, new THREE.Vector3(1, 1, 1)));
+    lane.receiveShadow = true;
+    lane.name = 'lane home north';
+    scene.add(lane);
+    village.data.roads['lane home north'] = {width: 3, pts: [[x0, z], [x1, z]]};
+  }
+}
 sky = createSky(scene, village.data);
 nightLights = createNightLights(scene, village);
 crops = createCrops(scene, village);

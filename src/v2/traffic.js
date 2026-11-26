@@ -6,6 +6,42 @@ import * as THREE from 'three';
 import {makeRig, bakeRig, POSE} from './creatures.js';
 
 // routes along data.roads (three.js x, z); each vehicle goes back and forth along one road
+// wheels (Blender kit coordinates x, y forward, z up, radius, half width), split off the kit mesh to turn
+const WHEELS = {
+  'walking tractor': [[-0.42, 1.05, 0.42, 0.42, 0.11], [0.42, 1.05, 0.42, 0.42, 0.11], [-0.75, -1.5, 0.32, 0.32, 0.08], [0.75, -1.5, 0.32, 0.32, 0.08]],
+  'electric tricycle': [[-0.56, -0.55, 0.26, 0.26, 0.08], [0.56, -0.55, 0.26, 0.26, 0.08], [0, 1.5, 0.26, 0.26, 0.08]],
+  'e-scooter': [[0, -0.48, 0.24, 0.24, 0.07], [0, 0.6, 0.24, 0.24, 0.07]],
+  'motorbike': [[0, -0.62, 0.3, 0.3, 0.07], [0, 0.66, 0.3, 0.3, 0.07]],
+  'bicycle': [[0, -0.55, 0.34, 0.34, 0.06], [0, 0.55, 0.34, 0.34, 0.06]],
+};
+/** split a vehicle geometry into the body and one geometry per wheel (centred on its axle) */
+function splitWheels(geo, specs) {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  const P = g.attributes.position, names = Object.keys(g.attributes);
+  const parts = specs.map(() => []), body = [];
+  const inWheel = (i, s) => {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);  // three.js: Blender (x, y, z) -> (x, z, -y)
+    return Math.abs(x - s[0]) <= s[4] + 0.03 && Math.hypot(y - s[2], -z - s[1]) <= s[3] + 0.035;
+  };
+  for (let t = 0; t < P.count; t += 3) {
+    const w = specs.findIndex((s) => inWheel(t, s) && inWheel(t + 1, s) && inWheel(t + 2, s));
+    (w >= 0 ? parts[w] : body).push(t);
+  }
+  const build = (tris, s) => {
+    const out = new THREE.BufferGeometry();
+    for (const n of names) {
+      const A = g.attributes[n], arr = new Float32Array(tris.length * 3 * A.itemSize);
+      let k = 0;
+      for (const t of tris) for (let v = 0; v < 3; v++) for (let c = 0; c < A.itemSize; c++) arr[k++] = A.array[(t + v) * A.itemSize + c];
+      out.setAttribute(n, new THREE.BufferAttribute(arr, A.itemSize));
+    }
+    if (s) out.translate(-s[0], -s[2], s[1]);
+    out.computeBoundingSphere();
+    return out;
+  };
+  return {body: build(body), wheels: parts.map((tris, i) => ({geo: build(tris, specs[i]), at: new THREE.Vector3(specs[i][0], specs[i][2], -specs[i][1]), r: specs[i][3]}))};
+}
+
 const FLEET = [
   {kit: 'walking tractor', road: 'main road', speed: 3.2, rider: 'driver', seat: [0, 0.86, 0.25], lean: 0, offset: 0.1, hours: [6, 18.5]},
   {kit: 'electric tricycle', road: 'east road', speed: 5.5, rider: 'woman', seat: [0, 0.98, -0.82], offset: 0.45, hours: [7, 20]},
@@ -24,10 +60,18 @@ export function createTraffic({scene, village, walk, player, villagerTemplates, 
     const geo = village.geometryByName(`KIT ${f.kit} L0`);
     const road = data.roads[f.road];
     if (!geo || !road) continue;
-    const body = new THREE.Mesh(geo, village.kitMatDry);
+    const split = WHEELS[f.kit] ? splitWheels(geo, WHEELS[f.kit]) : {body: geo, wheels: []};
+    const body = new THREE.Mesh(split.body, village.kitMatDry);
     body.castShadow = body.receiveShadow = true;
     const g = new THREE.Group();
     g.add(body);
+    const wheels = split.wheels.map((w) => {
+      const m = new THREE.Mesh(w.geo, village.kitMatDry);
+      m.position.copy(w.at);
+      m.castShadow = true;
+      g.add(m);
+      return {m, r: w.r};
+    });
     let rider = null;
     if (villagerTemplates[f.rider]) {
       rider = bakeRig(makeRig(villagerTemplates[f.rider]));
@@ -38,7 +82,7 @@ export function createTraffic({scene, village, walk, player, villagerTemplates, 
     const pts = road.pts, seg = [];
     let total = 0;
     for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); total += l; }
-    list.push({...f, g, body, rider, pts, seg, total, d: f.offset * total * 2, v: f.speed, wait: 0, honkT: 0, x: 0, z: 0, yaw: 0});
+    list.push({...f, g, body, wheels, rider, pts, seg, total, d: f.offset * total * 2, v: f.speed, wait: 0, honkT: 0, x: 0, z: 0, yaw: 0});
   }
 
   function at(c, d) {
@@ -87,6 +131,7 @@ export function createTraffic({scene, village, walk, player, villagerTemplates, 
         c.g.position.set(c.x, y, c.z);
         c.g.rotation.y = c.yaw;  // kit vehicles face +Y in Blender, -Z in three.js, like the rigs
         // the walking tractor shakes; everything bobs a little over the joints in the concrete
+        for (const w of c.wheels) w.m.rotation.x = -c.d / w.r;  // rolling forward (-Z)
         c.body.position.y = (c.kit === 'walking tractor' ? Math.sin(t * 40) * 0.012 : 0) + Math.sin(c.d * 1.7) * 0.004 * Math.min(1, c.v);
         if (c.rider) {
           const R = c.rider, P = R.parts;

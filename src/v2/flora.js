@@ -430,6 +430,20 @@ export function createFlora(scene, village, crops) {
       }
     }
   }
+  // reeds along the village ditches and the south canal, on the bank slopes of each kit channel module
+  for (const [key, len, hw, lo, hi, y0, y1] of [['ditch wet', 5, 0.62, 0.0, 0.7, -0.48, -0.2], ['river', 10, 3.7, 0.4, 1.4, -0.9, -0.2]]) {
+    for (const [x, iy, z, rot] of data.instances[key] || []) {
+      if (Math.hypot(x + 40, z - 110) > 800) continue;
+      const dx = -Math.sin(rot), dz = -Math.cos(rot), nx = dz, nz = -dx;
+      for (let t = 0.4; t < len; t += 1.0) for (const side of [-1, 1]) {
+        const h = hash(Math.round((x + dx * t) * 3), Math.round((z + dz * t) * 3), side + 31);
+        const off = hw + lo + h * (hi - lo);
+        const px = x + dx * t + nx * off * side, pz = z + dz * t + nz * off * side;
+        if (crops.onRoad(px, pz, 0.3)) continue;
+        addSite(px, pz, 0, 'bank', iy + y0 + h * (y1 - y0));
+      }
+    }
+  }
   // field ridges along the west and south edge of each parcel near the village (3 m segments), and at their ends
   // now and then a straw stack or a scarecrow
   for (const f of data.fields) {
