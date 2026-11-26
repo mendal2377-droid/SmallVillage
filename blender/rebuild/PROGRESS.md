@@ -468,3 +468,21 @@ The owner asked for a more interesting, unforgettable village, with open-world (
 - **Models and draw calls**: `bakeRig` (creatures.js) merges each part rig into one rigidly skinned mesh whose bones
   are the hidden parts, so poses work as before. Villagers 95 → 13 draw calls; the child and dog are baked too.
   At the shop: 337 → 234 calls.
+
+## Phase 10b, model detail pass (26 Nov 2026, not pushed)
+
+The owner asked for more detailed houses, river and ponds, plants, fields and transport, in that order, after looking at their own photos.
+
+- **Houses** (`kit_buildings.py`):
+  - mortar courses on brick, the uneven lime-washed band at the foot of brick walls, rain streaks on plaster and grey render
+  - concrete window hoods and more grilles, two windows per floor with downpipes on the backs facing the open ground
+  - a stair house and solar water heaters on flat roofs, chimneys on tiled roofs, red lanterns and a step at the gates
+  - every plot stays under 3.6k triangles
+- **Ponds** (`flora.js` 'bank' and 'water' sites): reeds (plumes in autumn, dry in winter), cattails and washing stones on the bank slopes, lotus pads and flowers on the south and west ponds.
+- **Plants**: darker grey-brown bark and thicker poplar trunks with 1.25 m whitewash; vegetable beds by the walls (scallions, cabbages, beans on poles, chillies).
+- **Fields**: earth ridges with grass along parcel edges within 750 m of home, straw stacks after the wheat harvest, scarecrows in spring.
+- **Transport** (`kit_props.py`):
+  - tricycle, e-scooter, walking tractor, tractor and combine redone with lamps, mirrors, plates, mudguards, tyre lugs, grille slots and the combine's ladder and tines
+  - new 二八 bicycle (parked at home) and motorbike
+  - `src/v2/traffic.js` sends five riders (new villager looks: driver, woman, young man, jacket, teen) up and down the roads by day; they stop for the child and beep or ring
+- Rebuilt: kit → layout (`--export --month 8`) → `export_web.py`. Collisions and places are unchanged. At the shop corner: 231 calls and 2.5 M triangles.

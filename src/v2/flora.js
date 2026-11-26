@@ -194,6 +194,94 @@ const build = {
   },
 };
 
+// ---- by the water, in the fields and the kitchen gardens (Phase 10 detail pass)
+const SOIL = 0x7a5a3e, SOIL_D = 0x5e4430;
+function bed(b, w = 1.3, d = 0.8) { b.add(new THREE.BoxGeometry(w, 0.1, d).translate(0, 0.05, d / 2 + 0.1), mat4(0, 0, 0), SOIL); }
+Object.assign(build, {
+  reed: (color, plume) => (b, bloom) => {
+    for (let k = 0; k < 16; k++) {
+      const x = (b.rnd() - 0.5) * 0.7, z = (b.rnd() - 0.5) * 0.7, h = 1.5 + b.rnd() * 0.9, d = b.rnd() * 6;
+      stem(b, x, z, h, color, 0.08 + b.rnd() * 0.12, d, 0.008);
+      for (let i = 0; i < 2; i++) leaf(b, x, h * (0.3 + i * 0.25), z, 0.45, 0.035, color, b.rnd() * 6, 0.9 + b.rnd() * 0.4);
+      if (bloom) b.add(new THREE.CapsuleGeometry(0.05, 0.22, 2, 5).translate(0, h + 0.1, 0), mat4(x, 0, z, 0.35 * Math.cos(d), 0, 0.35 * Math.sin(d)), plume);
+    }
+  },
+  cattail: (b, bloom) => {
+    for (let i = 0; i < 12; i++) leaf(b, (b.rnd() - 0.5) * 0.4, 0, (b.rnd() - 0.5) * 0.4, 1.1 + b.rnd() * 0.5, 0.045, i % 2 ? GREEN : DARK, b.rnd() * 6, 0.08 + b.rnd() * 0.15);
+    if (bloom) for (let k = 0; k < 4; k++) {
+      const x = (b.rnd() - 0.5) * 0.3, z = (b.rnd() - 0.5) * 0.3, h = 1.2 + b.rnd() * 0.4;
+      stem(b, x, z, h + 0.15, GREEN, 0.05, b.rnd() * 6, 0.007);
+      b.add(new THREE.CapsuleGeometry(0.03, 0.2, 2, 6).translate(0, h, 0), mat4(x, 0, z), 0x6a4020);
+    }
+  },
+  lotus: (b, bloom) => {
+    // round pads floating and a few raised on stalks, a pink flower or a seed head in summer
+    for (let k = 0; k < 6; k++) {
+      const x = (b.rnd() - 0.5) * 2.2, z = (b.rnd() - 0.5) * 2.2, r = 0.22 + b.rnd() * 0.18;
+      const up = k < 2 ? 0.35 + b.rnd() * 0.4 : 0;
+      if (up) stem(b, x, z, up, 0x5a8a34, 0.1, b.rnd() * 6, 0.008);
+      b.add(new THREE.CylinderGeometry(r, r * (up ? 0.5 : 1), up ? 0.08 : 0.012, 12).translate(0, up + 0.01, 0), mat4(x, 0, z, (b.rnd() - 0.5) * 0.3, 0, (b.rnd() - 0.5) * 0.3), k % 2 ? 0x4f8a3a : 0x3f7a30);
+    }
+    if (bloom) for (let k = 0; k < 2; k++) {
+      const x = (b.rnd() - 0.5) * 1.4, z = (b.rnd() - 0.5) * 1.4, h = 0.55 + b.rnd() * 0.3;
+      stem(b, x, z, h, 0x5a8a34, 0.05, b.rnd() * 6, 0.008);
+      for (let i = 0; i < 8; i++) leaf(b, x, h, z, 0.13, 0.07, i % 2 ? 0xf2a6c4 : 0xe8829e, i * 0.785, 0.45 + (i % 2) * 0.25);
+      blob(b, x, h + 0.04, z, 0.035, 0xe8d050, 1.2, 0.6, 1.2);
+    }
+  },
+  washStone: (b) => {
+    b.add(new THREE.BoxGeometry(0.9, 0.12, 0.55).translate(0, 0.06, 0), mat4(0, 0, 0, 0, 0.1, 0), 0x9a9890);
+    b.add(new THREE.BoxGeometry(0.75, 0.1, 0.5).translate(0, -0.1, 0.45), mat4(0, 0, 0, 0, -0.08, 0), 0x8a8880);
+  },
+  ridge: (soil, grass) => (b) => {
+    // a field ridge (田埂): a low earth bank along the parcel edge with grass on its crown
+    b.add(new THREE.CylinderGeometry(0.3, 0.3, 3.05, 6, 1).rotateZ(Math.PI / 2).scale(1, 0.42, 1).translate(0, 0.0, 0), mat4(0, 0, 0), soil);
+    for (let i = 0; i < 9; i++) leaf(b, (b.rnd() - 0.5) * 2.9, 0.12, (b.rnd() - 0.5) * 0.15, 0.12 + b.rnd() * 0.1, 0.05, grass, b.rnd() * 6, 0.9 + b.rnd() * 0.5);
+  },
+  strawStack: (b) => {
+    b.add(new THREE.CylinderGeometry(1.5, 1.7, 1.6, 12).translate(0, 0.8, 0), mat4(0, 0, 0), 0xcfae62);
+    b.add(new THREE.SphereGeometry(1.5, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.75, 1).translate(0, 1.6, 0), mat4(0, 0, 0), 0xd8ba70);
+    b.add(new THREE.CylinderGeometry(1.52, 1.52, 0.12, 12).translate(0, 1.0, 0), mat4(0, 0, 0), 0xa88a48);
+    b.add(new THREE.ConeGeometry(0.4, 0.5, 8).translate(0, 2.85, 0), mat4(0, 0, 0), 0xa88a48);
+  },
+  scarecrow: (b) => {
+    stem(b, 0, 0, 1.8, 0x6a4a30, 0, 0, 0.03);
+    b.add(new THREE.CylinderGeometry(0.02, 0.02, 1.3, 4).rotateZ(Math.PI / 2).translate(0, 1.35, 0), mat4(0, 0, 0), 0x6a4a30);
+    b.add(new THREE.BoxGeometry(0.5, 0.55, 0.22).translate(0, 1.2, 0), mat4(0, 0, 0), 0x3a5a8a);
+    blob(b, 0, 1.65, 0, 0.14, 0xd8c08a);
+    b.add(new THREE.ConeGeometry(0.32, 0.18, 10).translate(0, 1.8, 0), mat4(0, 0, 0), 0xc8a050);
+    for (const s_ of [-1, 1]) leaf(b, s_ * 0.6, 1.0, 0, 0.35, 0.12, 0xb03030, 0, 0.1);
+  },
+  scallions: (b) => {
+    bed(b);
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) stem(b, -0.55 + i * 0.14, 0.25 + r * 0.18, 0.3 + b.rnd() * 0.15, 0x4f9a3a, 0.08, b.rnd() * 6, 0.012);
+  },
+  cabbages: (b) => {
+    bed(b);
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) {
+      const x = -0.45 + i * 0.3, z = 0.35 + r * 0.32;
+      blob(b, x, 0.18, z, 0.15, 0xb8d080, 0.9, 1.3, 0.9);
+      for (let k = 0; k < 4; k++) leaf(b, x, 0.1, z, 0.16, 0.14, 0x6a9a40, k * 1.57 + b.rnd(), 1.1);
+    }
+  },
+  beans: (b, bloom) => {
+    bed(b);
+    for (const [x, z] of [[-0.45, 0.35], [-0.45, 0.75], [0.45, 0.35], [0.45, 0.75]]) {
+      b.add(new THREE.CylinderGeometry(0.01, 0.014, 1.9, 4).translate(0, 0.95, 0), mat4(x, 0, z, (0.55 - z) * 0.3, 0, -x * 0.25), 0x8a7050);
+      for (let y = 0.2; y < 1.6; y += 0.14) leaf(b, x * (1 - y / 4) + (b.rnd() - 0.5) * 0.1, y, z + (0.55 - z) * y / 5, 0.1, 0.09, b.rnd() < 0.5 ? GREEN : DARK, b.rnd() * 6, 1.0);
+      if (bloom) for (let y = 0.5; y < 1.4; y += 0.3) leaf(b, x * 0.9, y, z, 0.16, 0.02, 0x6a8a3a, b.rnd() * 6, 0.2);
+    }
+  },
+  chillies: (b, bloom) => {
+    bed(b);
+    for (let i = 0; i < 6; i++) {
+      const x = -0.45 + (i % 3) * 0.45, z = 0.35 + Math.floor(i / 3) * 0.38;
+      blob(b, x, 0.28, z, 0.17, DARK, 1, 0.9, 1);
+      if (bloom) for (let k = 0; k < 6; k++) b.add(new THREE.ConeGeometry(0.018, 0.08, 5).rotateX(Math.PI), mat4(x + (b.rnd() - 0.5) * 0.25, 0.25 + b.rnd() * 0.15, z + (b.rnd() - 0.5) * 0.25), 0xd82020);
+    }
+  },
+});
+
 // sites: wall (by walls and gates), yard (the home courtyard), shoulder (road edges), under (under the poplar rows), tree
 const SPECIES = [
   {id: 'hollyhock pink', zh: '蜀葵', at: {wall: 2}, present: [4, 10], bloom: [5, 7], make: build.hollyhock(0xe9779e)},
@@ -223,10 +311,23 @@ const SPECIES = [
   {id: 'wintersweet', zh: '腊梅', at: {yard: 1}, present: [1, 12], bloom: [12, 2], make: build.wintersweet},
   {id: 'paulownia', zh: '泡桐', tree: true, scale: 2.6, at: {tree: 3}, present: [1, 12], bloom: [4, 4], leaf: [5, 10], make: build.tree(0xa98ad8, null)},
   {id: 'peach', zh: '桃花', tree: true, scale: 1.2, at: {tree: 2}, present: [1, 12], bloom: [3, 4], leaf: [5, 10], make: build.tree(0xf2a2c0, 0x6a9a3a)},
+  {id: 'reed', zh: '芦苇', at: {bank: 6}, present: [4, 11], bloom: [8, 11], make: build.reed(0x6a9a40, 0xd8c8a8)},
+  {id: 'reed dry', zh: '芦苇', at: {bank: 6}, present: [12, 3], bloom: [12, 3], make: build.reed(0xb8a070, 0xe0d4b8)},
+  {id: 'cattail', zh: '香蒲', at: {bank: 3}, present: [4, 10], bloom: [6, 9], make: build.cattail},
+  {id: 'wash stone', zh: '洗衣石', at: {bank: 0.35}, present: [1, 12], bloom: [1, 12], make: build.washStone},
+  {id: 'lotus', zh: '荷花', at: {water: 1}, present: [5, 10], bloom: [6, 8], make: build.lotus},
+  {id: 'ridge', zh: '田埂', facing: true, at: {ridge: 100}, present: [3, 11], bloom: [3, 11], make: build.ridge(0x7e6040, 0x6a9a40)},
+  {id: 'ridge dry', zh: '田埂', facing: true, at: {ridge: 100}, present: [12, 2], bloom: [12, 2], make: build.ridge(0x7a5c40, 0xb0a070)},
+  {id: 'straw stack', zh: '麦秸垛', at: {ridge: 0.5}, present: [6, 3], bloom: [6, 3], make: build.strawStack},
+  {id: 'scarecrow', zh: '稻草人', at: {ridge: 0.25}, present: [3, 6], bloom: [3, 6], make: build.scarecrow},
+  {id: 'scallions', zh: '大葱', facing: true, at: {wall: 0.5}, present: [1, 12], bloom: [1, 12], make: build.scallions},
+  {id: 'cabbages', zh: '白菜', facing: true, at: {wall: 0.5}, present: [9, 1], bloom: [9, 1], make: build.cabbages},
+  {id: 'beans', zh: '豆角', facing: true, at: {wall: 0.5}, present: [5, 9], bloom: [6, 9], make: build.beans},
+  {id: 'chillies', zh: '辣椒', facing: true, at: {wall: 0.35}, present: [6, 10], bloom: [7, 10], make: build.chillies},
   {id: 'pear', zh: '梨花', tree: true, scale: 1.4, at: {tree: 2}, present: [1, 12], bloom: [3, 4], leaf: [5, 10], make: build.tree(0xf8f6ee, 0x5f8a34)},
 ];
 // how often a site carries a plant at all
-const DENSITY = {wall: 0.42, yard: 0.75, shoulder: 0.3, under: 0.4, tree: 1};
+const DENSITY = {wall: 0.42, yard: 0.75, shoulder: 0.3, under: 0.4, tree: 1, bank: 0.75, water: 0.5, ridge: 1};
 
 export function createFlora(scene, village, crops) {
   const data = village.data, ground = data.nav.ground;
@@ -253,13 +354,13 @@ export function createFlora(scene, village, crops) {
   const wet = (x, z) => ponds.some((o) => inside([x, z], o));
 
   // ---- sites: [x, z, yaw, type] in a grid
-  const TYPES = ['wall', 'yard', 'shoulder', 'under', 'tree'];
+  const TYPES = ['wall', 'yard', 'shoulder', 'under', 'tree', 'bank', 'water', 'ridge'];
   const sites = new Map();
   let nSites = 0;
-  function addSite(x, z, yaw, type) {
+  function addSite(x, z, yaw, type, y = ground + 0.01) {
     const k = Math.floor(x / CELL) * 100003 + Math.floor(z / CELL);
     if (!sites.has(k)) sites.set(k, []);
-    sites.get(k).push(x, z, yaw, TYPES.indexOf(type));
+    sites.get(k).push(x, z, yaw, TYPES.indexOf(type), y);
     nSites++;
   }
   // by the walls: every face of the boxes that stand on the ground (courtyard walls, house walls, gatehouses)
@@ -304,6 +405,47 @@ export function createFlora(scene, village, crops) {
     }
   }
 
+  // pond banks (reeds, cattails, washing stones on the slope down to the water) and the open water (lotus)
+  for (const [name, P] of Object.entries(data.pondShapes || {})) {
+    const o = P.outline, water = P.water ?? -0.7;
+    let area = 0;
+    for (let i = 0; i < o.length; i++) { const [ax, az] = o[i], [bx, bz] = o[(i + 1) % o.length]; area += ax * bz - bx * az; }
+    const out = area > 0 ? 1 : -1;  // which side of the edge is outside
+    const lotus = name !== 'north pond';
+    for (let i = 0; i < o.length; i++) {
+      const [ax, az] = o[i], [bx, bz] = o[(i + 1) % o.length];
+      const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L;
+      const nx = dz * out, nz = -dx * out;  // outward normal
+      for (let t = 0.3; t < L; t += 0.9) {
+        const h = hash(Math.round(ax + t * 5), Math.round(az + t * 3), 21);
+        const off = 0.1 + h * 1.5;
+        const x = ax + dx * t + nx * off, z = az + dz * t + nz * off;
+        if (crops.onRoad(x, z, 0.4)) continue;  // (the pond's own water boxes would reject every bank site)
+        addSite(x, z, Math.atan2(nx, nz), 'bank', water + Math.min(1, off / 4) * (ground - water) - 0.03);
+        if (lotus && t % 1.8 < 0.9) {
+          const w = 1.5 + hash(Math.round(ax + t), Math.round(az - t), 22) * 6;
+          const lx = ax + dx * t - nx * w, lz = az + dz * t - nz * w;
+          if (inside([lx, lz], o)) addSite(lx, lz, 0, 'water', water + 0.02);
+        }
+      }
+    }
+  }
+  // field ridges along the west and south edge of each parcel near the village (3 m segments), and at their ends
+  // now and then a straw stack or a scarecrow
+  for (const f of data.fields) {
+    const [x0, z0, x1, z1] = f;
+    if (Math.hypot((x0 + x1) / 2 + 40, (z0 + z1) / 2 - 110) > 750) continue;
+    for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x0, z0, x0, z1]]) {
+      const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L;
+      const yaw = Math.atan2(-dz, dx);
+      for (let t = 1.5; t < L - 1; t += 3) {
+        const x = ax + dx * t, z = az + dz * t;
+        if (crops.onRoad(x, z, 0.8) || wet(x, z)) continue;
+        addSite(x, z, yaw, 'ridge');
+      }
+    }
+  }
+
   // ---- geometry per species and state, one InstancedMesh each
   const mat = makeToon({kind: 'color', sway: true});
   mat.vertexColors = true;
@@ -328,7 +470,7 @@ export function createFlora(scene, village, crops) {
     m.name = key;
     m.frustumCulled = false;
     m.receiveShadow = true;
-    m.castShadow = key.startsWith('paulownia') || key.startsWith('peach') || key.startsWith('pear') || key.startsWith('sunflower') || key.startsWith('hollyhock');
+    m.castShadow = key.startsWith('straw stack') || key.startsWith('reed') || key.startsWith('paulownia') || key.startsWith('peach') || key.startsWith('pear') || key.startsWith('sunflower') || key.startsWith('hollyhock');
     pools.set(key, m);
     root.add(m);
     return m;
@@ -352,13 +494,13 @@ export function createFlora(scene, village, crops) {
       for (let gz = Math.floor((cz - r) / CELL); gz <= Math.floor((cz + r) / CELL); gz++) {
         const list = sites.get(gx * 100003 + gz);
         if (!list) continue;
-        for (let i = 0; i < list.length; i += 4) {
+        for (let i = 0; i < list.length; i += 5) {
           const x = list[i], z = list[i + 1], ti = list[i + 3];
-          if (Math.hypot(x - cx, z - cz) > (TYPES[ti] === 'tree' ? r * 2 : r)) continue;
+          if (Math.hypot(x - cx, z - cz) > (TYPES[ti] === 'tree' ? r * 2 : TYPES[ti] === 'ridge' ? r * 1.6 : r)) continue;
           // plants grow in patches: some stretches of wall are lush, others bare
           const patch = hash(Math.floor(x / 5), Math.floor(z / 5), 11);
           const h = hash(Math.round(x * 10), Math.round(z * 10), 3);
-          if (h > DENSITY[TYPES[ti]] * (TYPES[ti] === 'tree' ? 1 : 0.25 + 1.3 * patch) || !totals[ti]) continue;
+          if (h > DENSITY[TYPES[ti]] * (['tree', 'ridge', 'water'].includes(TYPES[ti]) ? 1 : 0.25 + 1.3 * patch) || !totals[ti]) continue;
           // pick the species from the site's own hash, so it stays the same plant all year
           let w = hash(Math.round(x * 10), Math.round(z * 10), 7) * totals[ti];
           let pick = null;
@@ -368,17 +510,18 @@ export function createFlora(scene, village, crops) {
           const key = `${sp.id}|${st}`;
           if (!buckets.has(key)) buckets.set(key, [sp, st, []]);
           const yaw = sp.facing ? list[i + 2] : hash(Math.round(x * 10), Math.round(z * 10), 5) * 6.283;
-          buckets.get(key)[2].push(x, z, yaw, (sp.scale ?? 1) * (0.8 + hash(Math.round(x * 10), Math.round(z * 10), 6) * 0.45));
+          const sc = TYPES[ti] === 'ridge' && !sp.id.startsWith('ridge') ? 1 : (sp.scale ?? 1) * (0.8 + hash(Math.round(x * 10), Math.round(z * 10), 6) * 0.45);
+          buckets.get(key)[2].push(x, z, yaw, sc, list[i + 4]);
         }
       }
     for (const m of pools.values()) { m.count = 0; m.visible = false; }
     for (const [key, [sp, st, arr]] of buckets) {
       const g = geomFor(sp, st);
       if (!g) continue;
-      const m = pool(key, g, arr.length / 4);
+      const m = pool(key, g, arr.length / 5);
       let k = 0;
-      for (let n = 0; n < arr.length; n += 4) {
-        p.set(arr[n], ground + 0.01, arr[n + 1]);
+      for (let n = 0; n < arr.length; n += 5) {
+        p.set(arr[n], arr[n + 4], arr[n + 1]);
         q.setFromAxisAngle(up, arr[n + 2]);
         s.setScalar(arr[n + 3]);
         m.setMatrixAt(k++, m4.compose(p, q, s));

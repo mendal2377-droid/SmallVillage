@@ -163,7 +163,7 @@ def build():
     row += [KS.poplar_clump(sk, leafy=lf, variant=v) for lf in (True, False) for v in range(2)]
     row += [KS.distant_village(sk, variant=v) for v in range(3)] + [KS.distant_village(sk, variant=0, leafy=False)]
     rows["sky"] = row
-    rows["vehicles"] = [f(vh, lod) for f in (KP.tricycle, KP.scooter, KP.walking_tractor, KP.tractor, KP.combine, KP.handcart) for lod in (0, 1)]
+    rows["vehicles"] = [f(vh, lod) for f in (KP.tricycle, KP.scooter, KP.walking_tractor, KP.tractor, KP.combine, KP.handcart, KP.bicycle, KP.motorbike) for lod in (0, 1)]
 
     # ---- lay out, mark as assets
     y = 0.0

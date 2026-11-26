@@ -170,8 +170,10 @@ def poplar(coll, variant, state="leafy", lod=0, nest=False):
     S = ["bark", "whitewash", "leaf_l", "leaf_d", "nest"]
     lean = Vector((rng.uniform(-0.25, 0.25), rng.uniform(-0.25, 0.25), 0))
     segs = {0: 8, 1: 6, 2: 4}[lod]
-    add_cyl(bm, (0, 0, 0), Vector((0, 0, H)) + lean, 0.15, 0.03, segs=segs, mat_index=0)
-    add_cyl(bm, (0, 0, -0.05), (lean.x * 0.07, lean.y * 0.07, 1.1), 0.162, 0.155, segs=segs, mat_index=1)
+    add_cyl(bm, (0, 0, 0), Vector((0, 0, H * 0.45)) + lean * 0.45, 0.2, 0.13, segs=segs, mat_index=0)
+    add_cyl(bm, Vector((0, 0, H * 0.45)) + lean * 0.45, Vector((0, 0, H)) + lean, 0.13, 0.03, segs=segs, mat_index=0)
+    # the lime-washed foot of the trunk (against insects), about 1.2 m high as along the avenue
+    add_cyl(bm, (0, 0, -0.05), (lean.x * 0.08, lean.y * 0.08, 1.25), 0.215, 0.2, segs=segs, mat_index=1)
     tips = []
     nprim = {0: (34 if state == "bare" else 22), 1: (16 if state == "bare" else 12), 2: 5}[lod]
     depth = {0: (2 if state == "bare" else 1), 1: (1 if state == "bare" else 0), 2: 0}[lod]

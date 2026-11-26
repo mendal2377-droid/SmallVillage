@@ -2,115 +2,115 @@
  "assets": [
   {
    "asset": "KIT poplar 0 leafy L0",
-   "tris": 11696,
+   "tris": 11724,
    "budget": 12000,
    "ok": true
   },
   {
    "asset": "KIT poplar 0 leafy L1",
-   "tris": 704,
+   "tris": 724,
    "budget": 2000,
    "ok": true
   },
   {
    "asset": "KIT poplar 0 leafy L2",
-   "tris": 164,
+   "tris": 176,
    "budget": 300,
    "ok": true
   },
   {
    "asset": "KIT poplar 1 leafy L0",
-   "tris": 11720,
+   "tris": 11748,
    "budget": 12000,
    "ok": true
   },
   {
    "asset": "KIT poplar 1 leafy L1",
-   "tris": 704,
+   "tris": 724,
    "budget": 2000,
    "ok": true
   },
   {
    "asset": "KIT poplar 1 leafy L2",
-   "tris": 164,
+   "tris": 176,
    "budget": 300,
    "ok": true
   },
   {
    "asset": "KIT poplar 2 leafy L0",
-   "tris": 11732,
+   "tris": 11760,
    "budget": 12000,
    "ok": true
   },
   {
    "asset": "KIT poplar 2 leafy L1",
-   "tris": 704,
+   "tris": 724,
    "budget": 2000,
    "ok": true
   },
   {
    "asset": "KIT poplar 2 leafy L2",
-   "tris": 164,
+   "tris": 176,
    "budget": 300,
    "ok": true
   },
   {
    "asset": "KIT poplar 0 bare L0",
-   "tris": 3168,
+   "tris": 3196,
    "budget": 8000,
    "ok": true
   },
   {
    "asset": "KIT poplar 0 bare L1",
-   "tris": 544,
+   "tris": 564,
    "budget": 1500,
    "ok": true
   },
   {
    "asset": "KIT poplar 0 bare L2",
-   "tris": 64,
+   "tris": 76,
    "budget": 200,
    "ok": true
   },
   {
    "asset": "KIT poplar 1 bare L0",
-   "tris": 3396,
+   "tris": 3424,
    "budget": 8000,
    "ok": true
   },
   {
    "asset": "KIT poplar 1 bare L1",
-   "tris": 576,
+   "tris": 596,
    "budget": 1500,
    "ok": true
   },
   {
    "asset": "KIT poplar 1 bare L2",
-   "tris": 64,
+   "tris": 76,
    "budget": 200,
    "ok": true
   },
   {
    "asset": "KIT poplar 2 bare L0",
-   "tris": 3216,
+   "tris": 3244,
    "budget": 8000,
    "ok": true
   },
   {
    "asset": "KIT poplar 2 bare L1",
-   "tris": 552,
+   "tris": 572,
    "budget": 1500,
    "ok": true
   },
   {
    "asset": "KIT poplar 2 bare L2",
-   "tris": 64,
+   "tris": 76,
    "budget": 200,
    "ok": true
   },
   {
    "asset": "KIT poplar 1 bare nest L0",
-   "tris": 3416,
+   "tris": 3444,
    "budget": 8000,
    "ok": true
   },
@@ -662,13 +662,13 @@
   },
   {
    "asset": "KIT plot home_like L0",
-   "tris": 2214,
+   "tris": 3426,
    "budget": 8000,
    "ok": true
   },
   {
    "asset": "KIT plot home_like L1",
-   "tris": 622,
+   "tris": 680,
    "budget": 1500,
    "ok": true
   },
@@ -680,13 +680,13 @@
   },
   {
    "asset": "KIT plot grey_two L0",
-   "tris": 1392,
+   "tris": 3180,
    "budget": 8000,
    "ok": true
   },
   {
    "asset": "KIT plot grey_two L1",
-   "tris": 460,
+   "tris": 518,
    "budget": 1500,
    "ok": true
   },
@@ -698,13 +698,13 @@
   },
   {
    "asset": "KIT plot white_three L0",
-   "tris": 1854,
+   "tris": 4110,
    "budget": 8000,
    "ok": true
   },
   {
    "asset": "KIT plot white_three L1",
-   "tris": 538,
+   "tris": 956,
    "budget": 1500,
    "ok": true
   },
@@ -716,13 +716,13 @@
   },
   {
    "asset": "KIT plot old_brick L0",
-   "tris": 1280,
+   "tris": 2576,
    "budget": 8000,
    "ok": true
   },
   {
    "asset": "KIT plot old_brick L1",
-   "tris": 388,
+   "tris": 784,
    "budget": 1500,
    "ok": true
   },
@@ -734,13 +734,13 @@
   },
   {
    "asset": "KIT plot pink_pitched L0",
-   "tris": 1300,
+   "tris": 2284,
    "budget": 8000,
    "ok": true
   },
   {
    "asset": "KIT plot pink_pitched L1",
-   "tris": 496,
+   "tris": 532,
    "budget": 1500,
    "ok": true
   },
@@ -752,13 +752,13 @@
   },
   {
    "asset": "KIT plot cream_two L0",
-   "tris": 1836,
+   "tris": 4056,
    "budget": 8000,
    "ok": true
   },
   {
    "asset": "KIT plot cream_two L1",
-   "tris": 508,
+   "tris": 1010,
    "budget": 1500,
    "ok": true
   },
@@ -770,13 +770,13 @@
   },
   {
    "asset": "KIT plot brick_two L0",
-   "tris": 1542,
+   "tris": 3522,
    "budget": 8000,
    "ok": true
   },
   {
    "asset": "KIT plot brick_two L1",
-   "tris": 442,
+   "tris": 812,
    "budget": 1500,
    "ok": true
   },
@@ -788,13 +788,13 @@
   },
   {
    "asset": "KIT plot grey_pitched L0",
-   "tris": 1030,
+   "tris": 1954,
    "budget": 8000,
    "ok": true
   },
   {
    "asset": "KIT plot grey_pitched L1",
-   "tris": 370,
+   "tris": 406,
    "budget": 1500,
    "ok": true
   },
@@ -806,7 +806,7 @@
   },
   {
    "asset": "KIT school L0",
-   "tris": 1664,
+   "tris": 2384,
    "budget": 8000,
    "ok": true
   },
@@ -824,37 +824,37 @@
   },
   {
    "asset": "KIT gate tiled L0",
-   "tris": 388,
+   "tris": 632,
    "budget": 3000,
    "ok": true
   },
   {
    "asset": "KIT gate brick L0",
-   "tris": 388,
+   "tris": 632,
    "budget": 3000,
    "ok": true
   },
   {
    "asset": "KIT wall brick 4m L0",
-   "tris": 24,
+   "tris": 132,
    "budget": 3000,
    "ok": true
   },
   {
    "asset": "KIT wall plaster 4m L0",
-   "tris": 36,
+   "tris": 60,
    "budget": 3000,
    "ok": true
   },
   {
    "asset": "KIT wall grey 4m L0",
-   "tris": 24,
+   "tris": 48,
    "budget": 3000,
    "ok": true
   },
   {
    "asset": "KIT wall old 4m L0",
-   "tris": 24,
+   "tris": 120,
    "budget": 3000,
    "ok": true
   },
@@ -872,61 +872,61 @@
   },
   {
    "asset": "KIT wing tiled L0",
-   "tris": 214,
+   "tris": 238,
    "budget": 3000,
    "ok": true
   },
   {
    "asset": "KIT house white_tile 2F flat L0",
-   "tris": 1088,
+   "tris": 1492,
    "budget": 3000,
    "ok": true
   },
   {
    "asset": "KIT house grey 2F flat L0",
-   "tris": 944,
+   "tris": 2092,
    "budget": 3000,
    "ok": true
   },
   {
    "asset": "KIT house white 3F flat L0",
-   "tris": 1232,
+   "tris": 2284,
    "budget": 3000,
    "ok": true
   },
   {
    "asset": "KIT house brick 1F tile L0",
-   "tris": 510,
+   "tris": 974,
    "budget": 3000,
    "ok": true
   },
   {
    "asset": "KIT house pink 1F tile L0",
-   "tris": 390,
+   "tris": 914,
    "budget": 3000,
    "ok": true
   },
   {
    "asset": "KIT house cream 2F flat L0",
-   "tris": 992,
+   "tris": 2140,
    "budget": 3000,
    "ok": true
   },
   {
    "asset": "KIT gate tiled L1",
-   "tris": 88,
+   "tris": 100,
    "budget": 600,
    "ok": true
   },
   {
    "asset": "KIT gate brick L1",
-   "tris": 88,
+   "tris": 100,
    "budget": 600,
    "ok": true
   },
   {
    "asset": "KIT wall brick 4m L1",
-   "tris": 24,
+   "tris": 84,
    "budget": 600,
    "ok": true
   },
@@ -944,7 +944,7 @@
   },
   {
    "asset": "KIT wall old 4m L1",
-   "tris": 24,
+   "tris": 72,
    "budget": 600,
    "ok": true
   },
@@ -962,43 +962,43 @@
   },
   {
    "asset": "KIT wing tiled L1",
-   "tris": 90,
+   "tris": 114,
    "budget": 600,
    "ok": true
   },
   {
    "asset": "KIT house white_tile 2F flat L1",
-   "tris": 204,
+   "tris": 250,
    "budget": 600,
    "ok": true
   },
   {
    "asset": "KIT house grey 2F flat L1",
-   "tris": 180,
+   "tris": 226,
    "budget": 600,
    "ok": true
   },
   {
    "asset": "KIT house white 3F flat L1",
-   "tris": 240,
+   "tris": 286,
    "budget": 600,
    "ok": true
   },
   {
    "asset": "KIT house brick 1F tile L1",
-   "tris": 102,
+   "tris": 126,
    "budget": 600,
    "ok": true
   },
   {
    "asset": "KIT house pink 1F tile L1",
-   "tris": 102,
+   "tris": 126,
    "budget": 600,
    "ok": true
   },
   {
    "asset": "KIT house cream 2F flat L1",
-   "tris": 204,
+   "tris": 250,
    "budget": 600,
    "ok": true
   },
@@ -1754,7 +1754,7 @@
   },
   {
    "asset": "KIT electric tricycle L0",
-   "tris": 480,
+   "tris": 1012,
    "budget": 2000,
    "ok": true
   },
@@ -1766,7 +1766,7 @@
   },
   {
    "asset": "KIT e-scooter L0",
-   "tris": 280,
+   "tris": 572,
    "budget": 2000,
    "ok": true
   },
@@ -1778,7 +1778,7 @@
   },
   {
    "asset": "KIT walking tractor L0",
-   "tris": 560,
+   "tris": 1432,
    "budget": 2000,
    "ok": true
   },
@@ -1790,7 +1790,7 @@
   },
   {
    "asset": "KIT tractor L0",
-   "tris": 568,
+   "tris": 1232,
    "budget": 2000,
    "ok": true
   },
@@ -1802,7 +1802,7 @@
   },
   {
    "asset": "KIT combine harvester L0",
-   "tris": 588,
+   "tris": 952,
    "budget": 4000,
    "ok": true
   },
@@ -1821,6 +1821,30 @@
   {
    "asset": "KIT handcart L1",
    "tris": 108,
+   "budget": 400,
+   "ok": true
+  },
+  {
+   "asset": "KIT bicycle L0",
+   "tris": 1012,
+   "budget": 2000,
+   "ok": true
+  },
+  {
+   "asset": "KIT bicycle L1",
+   "tris": 348,
+   "budget": 400,
+   "ok": true
+  },
+  {
+   "asset": "KIT motorbike L0",
+   "tris": 548,
+   "budget": 2000,
+   "ok": true
+  },
+  {
+   "asset": "KIT motorbike L1",
+   "tris": 160,
    "budget": 400,
    "ok": true
   }

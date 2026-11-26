@@ -105,7 +105,7 @@ def _slab(m, center, normal, w, h, depth, slot):
     m.box(Vector(center) + n * depth / 2, size, slot)
 
 
-def window(m, center, normal, w=1.5, h=1.4, frame="frame_dark", glass="glass", grille=False, mullions=1):
+def window(m, center, normal, w=1.5, h=1.4, frame="frame_dark", glass="glass", grille=False, mullions=1, hood=False):
     n, a = _face(normal)
     c = Vector(center)
     if m.lod >= 2:
@@ -119,6 +119,10 @@ def window(m, center, normal, w=1.5, h=1.4, frame="frame_dark", glass="glass", g
         _slab(m, c + a * (w * (k / (mullions + 1) - 0.5)) + n * 0.02, n, 0.05, h, 0.04, frame)
     _slab(m, c + Vector((0, 0, h * 0.18)) + n * 0.02, n, w, 0.05, 0.04, frame)
     _slab(m, c - Vector((0, 0, h / 2 + 0.08)) + n * 0.02, n, w + 0.3, 0.08, 0.12, "plaster_white")  # sill
+    if hood:  # the small concrete rain hood over a window, streaked below its ends
+        _slab(m, c + Vector((0, 0, h / 2 + 0.2)), n, w + 0.4, 0.08, 0.28, "render_grey")
+        for s_ in (-1, 1):
+            _slab(m, c + a * s_ * (w / 2 + 0.12) + Vector((0, 0, h / 2 - 0.1)), n, 0.08, 0.5, 0.005, "render_streak")
     if grille:
         for k in range(5):
             _slab(m, c + a * (w * (k / 4 - 0.5) * 0.9) + n * 0.06, n, 0.025, h, 0.025, "rail_steel")
@@ -164,6 +168,66 @@ def ac_unit(m, base, normal):
     _slab(m, c + n * 0.15, n, 0.42, 0.42, 0.01, "frame_bronze")
 
 
+def courses(m, x0, x1, z0, z1, y, outward=-1, step=0.45, slot="tile_joint"):
+    """Mortar courses on a brick face (y is the face plane, outward its normal sign along Y): thin raised lines."""
+    if m.lod > 0:
+        return
+    z = z0 + step
+    while z < z1 - 0.1:
+        m.box(((x0 + x1) / 2, y + outward * 0.006, z), (x1 - x0, 0.012, 0.018), slot)
+        z += step
+
+
+def streaks(m, x0, x1, ztop, y, rng, outward=-1, n=4, slot="render_streak"):
+    """Rain and damp streaks running down a plastered face from under its top."""
+    if m.lod > 0:
+        return
+    for _ in range(n):
+        x = rng.uniform(x0 + 0.3, x1 - 0.3)
+        L = rng.uniform(0.4, 1.6)
+        m.box((x, y + outward * 0.007, ztop - L / 2), (rng.uniform(0.15, 0.5), 0.012, L), slot)
+
+
+def solar_heater(m, x, y, z, rot=0.0):
+    """The rooftop solar water heater: a steel frame, a long white tank and a tilted rack of glass tubes."""
+    if m.lod > 1:
+        return
+    m.push((x, y, z), rot)
+    L = 2.0
+    m.cyl((-L / 2, 0.5, 1.25), (L / 2, 0.5, 1.25), 0.2, 0.2, "ac_white", segs=10 if m.lod == 0 else 6)
+    if m.lod == 0:
+        n = 12
+        for k in range(n):
+            xx = -L / 2 + (k + 0.5) * L / n
+            m.cyl((xx, 0.42, 1.1), (xx, -0.75, 0.12), 0.035, 0.035, "glass_light", segs=5)
+        for xx in (-L / 2, L / 2):
+            m.cyl((xx, 0.5, 0.0), (xx, 0.5, 1.1), 0.02, 0.02, "rail_steel", segs=4)
+            m.cyl((xx, -0.8, 0.0), (xx, -0.8, 0.15), 0.02, 0.02, "rail_steel", segs=4)
+            m.cyl((xx, 0.5, 0.05), (xx, -0.8, 0.05), 0.02, 0.02, "rail_steel", segs=4)
+    else:
+        m.poly([(-L / 2, 0.42, 1.1), (L / 2, 0.42, 1.1), (L / 2, -0.75, 0.12), (-L / 2, -0.75, 0.12)], "glass_light")
+    m.pop()
+
+
+def stair_hut(m, x, y, z, wall="render_grey"):
+    """The little stair house on a flat roof, with its door to the roof."""
+    m.box((x, y, z + 1.3), (2.8, 3.0, 2.6), wall)
+    m.box((x, y, z + 2.65), (3.0, 3.2, 0.12), "roof_concrete")
+    if m.lod == 0:
+        door(m, (x, y - 1.5, z), (0, -1, 0), w=0.9, h=2.0, slot="door_maroon", couplets=False, fu=False)
+
+
+def lantern(m, x, y, z):
+    """A red lantern hanging under a gate cap."""
+    if m.lod > 0:
+        return
+    m.cyl((x, y, z + 0.25), (x, y, z + 0.4), 0.01, 0.01, "frame_dark", segs=4)
+    m.cyl((x, y, z - 0.2), (x, y, z + 0.25), 0.2, 0.2, "sign_red", segs=10)
+    m.cyl((x, y, z + 0.18), (x, y, z + 0.27), 0.12, 0.12, "fu_gold", segs=8)
+    m.cyl((x, y, z - 0.27), (x, y, z - 0.18), 0.12, 0.12, "fu_gold", segs=8)
+    m.cyl((x, y, z - 0.5), (x, y, z - 0.27), 0.03, 0.01, "fu_gold", segs=4)
+
+
 # ---------------------------------------------------------------- house blocks
 
 FACADES = {
@@ -196,6 +260,10 @@ def house_block(m, w, d, floors, facade="white", roof="flat", glazed=False, rail
         # plinth / whitewashed band
         ph = 1.0 if facade in ("brick", "old_brick") else 0.85
         m.box((w / 2, -0.03, ph / 2), (w + 0.04, 0.06, ph), plinth)
+        if facade in ("brick", "old_brick"):
+            courses(m, 0.02, w - 0.02, ph, H, 0.0)
+        elif facade in ("grey", "white", "pink", "cream"):
+            streaks(m, 0, w, H, 0.0, rng, n=3 + floors)
     # front: doors and windows per floor
     bays = max(2, int(round(w / 3.2)))
     bw = w / bays
@@ -225,10 +293,17 @@ def house_block(m, w, d, floors, facade="white", roof="flat", glazed=False, rail
                 door(m, (x, 0, 0.12), (0, -1, 0), w=1.25, screen=screen_door)
                 continue
             window(m, (x, 0, z0 + 1.65), (0, -1, 0), w=min(1.6, bw - 0.6), h=1.4,
-                   frame="frame_bronze" if facade == "white_tile" else "frame_dark", grille=(f == 0 and facade in ("brick", "old_brick")))
+                   frame="frame_bronze" if facade == "white_tile" else "frame_dark",
+                   grille=(f == 0 and (facade in ("brick", "old_brick") or rng.random() < 0.5)), hood=facade != "white_tile")
     if windows_back and m.lod == 0:
         for f in range(floors):
-            window(m, (w * 0.3, d, f * FLOOR_H + 1.8), (0, 1, 0), w=1.0, h=1.0)
+            for fx in ((0.3, 0.72) if w > 7 else (0.3,)):
+                window(m, (w * fx, d, f * FLOOR_H + 1.8), (0, 1, 0), w=1.0, h=1.0, hood=facade != "white_tile", grille=f == 0)
+        if wall in ("render_grey", "plaster_white", "plaster_pink", "plaster_cream", "tile_white"):
+            streaks(m, 0, w, H, d, rng, outward=1, n=3 + floors)
+        elif facade in ("brick", "old_brick"):
+            courses(m, 0.02, w - 0.02, 1.0, H, d, outward=1)
+        downpipe(m, (0.3, d + 0.16, 0), (0, 1, 0), H)
     # trims under the eave
     if trims and m.lod <= 1:
         for k, (slot, dz) in enumerate((("trim_gold", 0.0), ("trim_ochre", -0.14), ("plinth", -0.26))):
@@ -250,6 +325,11 @@ def house_block(m, w, d, floors, facade="white", roof="flat", glazed=False, rail
                     m.box((w / 2, -0.05, H + 0.75), (w, 0.03, 0.03), "rail_steel")
                 else:
                     m.box((w / 2, -0.05, H + 1.0), (w, 0.04, 0.6), "rail_steel")
+        # roof clutter: the stair house on taller houses, and a solar water heater on most
+        if m.lod <= 1 and floors >= 2:
+            stair_hut(m, w - 2.0, d - 1.8, H + 0.1, wall="render_grey" if facade != "white_tile" else "tile_white")
+        if rng.random() < 0.75:
+            solar_heater(m, w * 0.3 + rng.uniform(-0.5, 0.5), d - 1.4, H + 0.11)
         top = H + 0.65
     else:
         top = pitched_roof(m, w, d, H, slot_a="roof_tile" if roof == "tile" else "roof_grey",
@@ -284,6 +364,9 @@ def pitched_roof(m, w, d, H, slot_a="roof_tile", slot_b="roof_tile_d", gable="br
     for x, flip in ((0.0, True), (w, False)):
         pts = [(x, 0, H), (x, d, H), (x, d / 2, H + rh - 0.05)]
         m.poly(pts[::-1] if flip else pts, gable)
+    if m.lod <= 1:  # the kitchen chimney, sooty at the top
+        m.box((w * 0.78, d * 0.62, H + rh * 0.8), (0.45, 0.45, rh * 0.9 + 0.6), "brick_old")
+        m.box((w * 0.78, d * 0.62, H + rh * 1.25 + 0.3), (0.55, 0.55, 0.1), "steel_dark")
     return H + rh
 
 
@@ -335,6 +418,21 @@ def shed(m, w=4.0, d=3.2, h=2.6):
 def wall_run(m, length, h=2.4, material="brick", coping=True):
     slot = {"brick": "brick_red", "plaster": "plaster_white", "grey": "render_grey", "old": "brick_old"}[material]
     m.box((length / 2, 0, h / 2), (length, 0.24, h), slot)
+    rng = random.Random(int(length * 100) + len(material))
+    if material in ("brick", "old") and m.lod <= 1:
+        # the lime-washed band at the foot of brick walls (both faces), its top uneven where it was brushed
+        for side in (-1, 1):
+            x = 0.0
+            while x < length - 0.05:
+                seg = min(length - x, rng.uniform(1.2, 3.0))
+                bh = rng.uniform(0.75, 1.0)
+                m.box((x + seg / 2, side * 0.125, bh / 2), (seg, 0.012, bh), "plaster_white")
+                x += seg
+            courses(m, 0.02, length - 0.02, 1.0, h, side * 0.12, outward=side)
+    if material in ("plaster", "grey") and m.lod == 0:
+        for side in (-1, 1):
+            streaks(m, 0, length, h, side * 0.12, rng, outward=side, n=max(1, int(length / 2.5)),
+                    slot="render_streak" if material == "grey" else "concrete")
     if coping and m.lod <= 1:
         m.box((length / 2, 0, h + 0.06), (length + 0.04, 0.34, 0.12), "roof_tile_d" if material in ("brick", "old") else "render_grey")
     if material == "plaster" and m.lod <= 1:
@@ -360,6 +458,11 @@ def gate(m, w=3.2, h=2.6, style="tiled"):
             y0, y1 = side * 0.6, 0
             pts = [(-pw - 0.25, y0, h + 0.7), (w + pw + 0.25, y0, h + 0.7), (w + pw + 0.25, y1, h + 1.05), (-pw - 0.25, y1, h + 1.05)]
             m.poly(pts if side < 0 else pts[::-1], "roof_tile")
+    if m.lod == 0:
+        for s in (0.2, w - 0.2):
+            lantern(m, s, -0.45, h + 0.05)
+    if m.lod <= 1:
+        m.box((w / 2, -0.6, 0.06), (w + 0.4, 0.7, 0.12), "concrete")  # the step at the gate
     # the two red leaves (one open a little in the photos; kept closed in the kit)
     _slab(m, (w / 2, -0.25, h / 2), (0, -1, 0), w, h, 0.06, "door_red")
     if m.lod == 0:

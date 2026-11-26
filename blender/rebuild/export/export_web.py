@@ -274,6 +274,7 @@ def kit_prop(src, prop, default=None):
 SOLID = {  # family -> (local centre x, local centre y, half x, half y, height) for single-footprint colliders
     "school": (17.0, 12.0, 19.0, 12.0, 8.0),
     "electric tricycle": (0.0, 0.4, 0.6, 1.1, 2.0), "walking tractor": (0.0, -0.4, 0.7, 2.0, 1.6),
+    "bicycle": (0.0, 0.0, 0.12, 0.85, 1.1), "motorbike": (0.0, 0.0, 0.2, 0.9, 1.1), "e-scooter": (0.0, 0.0, 0.2, 0.75, 1.1),
     "tractor": (0.0, 0.2, 0.75, 1.3, 2.3), "combine harvester": (0.0, -0.8, 2.4, 3.6, 4.0), "handcart": (0.0, 0.9, 0.6, 1.9, 1.0),
     "transformer": (0.0, 0.0, 1.8, 0.5, 9.0), "well hut": (0.0, 0.0, 0.62, 0.62, 2.0), "wellhead": (0.0, 0.0, 0.35, 0.35, 0.7),
     "washing machine": (0.0, 0.0, 0.4, 0.25, 0.9), "laundry line": (0.0, 0.0, 1.85, 0.08, 1.9),

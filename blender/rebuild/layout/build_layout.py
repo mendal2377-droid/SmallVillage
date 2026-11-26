@@ -766,6 +766,7 @@ HOME_PROPS = [
     ("KIT stalk pile 0", -29.1, -116.3, 0.3, None, 2.6),
     ("KIT electric tricycle L0", -26.5, -110.6, 1.5708, None, 2.6),
     ("KIT e-scooter L0", -38.9, -115.6, 0.05, None, 2.6),
+    ("KIT bicycle L0", -36.9, -111.2, 0.0, None, 2.6),
     ("KIT corn drying", -31.2, -112.0, 0.0, (9, 10), 2.6),
     ("KIT corn cob pile", -29.3, -115.6, 0.0, (9, 10, 11), 2.6),
     ("KIT urns", -35.8, -109.8, 0.0, None, 6.5),

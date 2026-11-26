@@ -35,6 +35,17 @@ L["postman"] = dict(base, top="plastic_green", accent="plastic_green", bottom="p
                     cuff="plastic_green")
 L["kid girl"] = dict(base, top="plastic_red", accent="plastic_red", bottom="cloth_blue", style="pigtails")
 L["kid boy"] = dict(base, top="plastic_green", accent="ac_white", bottom="child_bottom", style="short")
+# riders for the traffic on the roads (nobody here is also walking about the village)
+L["driver"] = dict(base, top="ac_white", accent="ac_white", bottom="frame_dark", style="crew", face="adult")        # white vest
+L["woman"] = dict(base, top="cloth_blue", accent="cloth_cream", bottom="steel_dark", style="ponytail", face="adult", sleeve=True, cuff="cloth_blue")
+L["young man"] = dict(base, top="plastic_orange", accent="ac_white", bottom="cloth_blue", style="crew", face="adult")
+L["jacket"] = dict(base, top="frame_dark", accent="frame_dark", bottom="steel_dark", hair="steel_dark", style="crew", face="adult", sleeve=True, cuff="frame_dark")
+L["teen"] = dict(base, top="ac_white", accent="plastic_blue", bottom="plastic_blue", style="short")
+D["driver"] = D["father"]
+D["woman"] = D["mother"]
+D["young man"] = D["huan"]
+D["jacket"] = F._scaled(D["claude"], 0.98, chest=0.17, sh=0.21, hipw=0.093)
+D["teen"] = F._scaled(D["brother"], 1.05, hr=0.12, chest=0.135, sh=0.18)
 D["grandpa"] = F._scaled(D["claude"], 0.92, chest=0.16, hr=0.104, sh=0.2, hipw=0.09)
 D["farmer"] = D["father"]
 D["aunt"] = D["mother"]
@@ -94,7 +105,7 @@ def apron(R, d):
 
 
 EXTRAS = {"farmer": (hat, hoe), "grandpa": (fan,), "postman": (satchel,), "shopkeeper": (apron,)}
-NAMES = ["grandpa", "granny", "farmer", "aunt", "shopkeeper", "postman", "kid girl", "kid boy"]
+NAMES = ["grandpa", "granny", "farmer", "aunt", "shopkeeper", "postman", "kid girl", "kid boy", "driver", "woman", "young man", "jacket", "teen"]
 
 
 def build():

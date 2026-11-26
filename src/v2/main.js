@@ -21,6 +21,7 @@ import {nearestPond} from './acts/common.js';
 import {loadVillagers, createPeople} from './people.js';
 import {createStory} from './story.js';
 import {createPhoto} from './photo.js';
+import {createTraffic} from './traffic.js';
 import './v2.css';
 
 // ---------------------------------------------------------------- quality tiers
@@ -186,9 +187,11 @@ climate = createClimate({scene, camera, village, sky, quality: () => Q, sounds,
 monthSel.value = String(climate.month);
 // Phase 10: the villagers, the little open world (money, shop, errands, old things, supper) and the old camera
 const hourNow = () => climate.state.hour, monthNow = () => Number(monthSel.value), skyNow = () => climate.skyName();
-people = createPeople({scene, templates: await loadVillagers(village.kitMatDry), walk, player, village, getHour: hourNow, getMonth: monthNow, getSky: skyNow});
+const villagerTemplates = await loadVillagers(village.kitMatDry);
+people = createPeople({scene, templates: villagerTemplates, walk, player, village, getHour: hourNow, getMonth: monthNow, getSky: skyNow});
 story = createStory({scene, camera, walk, player, life, village, people, acts, sounds, getHour: hourNow, getMonth: monthNow, getSky: skyNow, creatureTemplates: templates});
 photo = createPhoto({renderer, scene, camera, getMonth: monthNow, getHour: hourNow, sounds, isWalking: () => walk.enabled && !glider.active});
+const traffic = createTraffic({scene, village, walk, player, villagerTemplates, sounds, getHour: hourNow, getSky: skyNow});
 acts.addJournal(story.journalHtml);
 acts.addJournal(photo.journalHtml);
 presetSel.value = params.get('sky') || '';
@@ -312,7 +315,7 @@ window.__sv2 = {
   setHour: (h) => climate.setHour(h),
   setWeather: (w) => climate.setWeather(w),
   climate: () => climate, ambience: () => ambience, nightLights: () => nightLights,
-  people: () => people, story: () => story, photo: () => photo,
+  people: () => people, story: () => story, photo: () => photo, traffic: () => traffic,
   setQuality: (q) => { qualitySel.value = q; applyQuality(); },
   step(dt = 1 / 60) {
     fishing.update(dt);
@@ -324,6 +327,7 @@ window.__sv2 = {
     life.update(sdt, performance.now() / 1000);
     people.update(sdt, performance.now() / 1000, camera);
     story.update(dt, performance.now() / 1000);
+    traffic.update(dt, performance.now() / 1000);
   },
   frame() {
     renderer.info.reset();
@@ -364,6 +368,7 @@ renderer.setAnimationLoop(() => {
   life.update(sdt, timer.getElapsed());
   people.update(sdt, timer.getElapsed(), camera);
   story.update(dt, timer.getElapsed());
+  traffic.update(dt, timer.getElapsed());
   photo.update();
   landing.updatePins3d();
   sky.follow(camera);

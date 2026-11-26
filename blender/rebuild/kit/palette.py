@@ -10,7 +10,7 @@ GRID = 16
 
 _S = {  # name: constant colour or {season: colour}
     # bark and trunks
-    "bark": (0.30, 0.29, 0.24),
+    "bark": (0.21, 0.19, 0.155),  # grey-brown poplar bark, as in the avenue photos
     "bark_dark": (0.16, 0.13, 0.11),
     "whitewash": (0.86, 0.86, 0.82),
     "nest": (0.20, 0.14, 0.09),
