@@ -26,16 +26,17 @@ RED, RED_D, GOLD, INK = (204, 30, 36), (184, 22, 40), (226, 180, 72), (32, 12, 8
 rng = random.Random(1998)
 
 
-def paper(w, h):
-    """Red paper, a little uneven in tone, with a thin gold border."""
+def paper(w, h, border=True):
+    """Red paper, a little uneven in tone, with a thin gold border (the 横批 has none)."""
     im = Image.new("RGBA", (w, h), RED + (255,))
     d = ImageDraw.Draw(im)
     for _ in range(int(w * h / 900)):
         x, y = rng.randrange(w), rng.randrange(h)
         c = tuple(max(0, min(255, v + rng.randint(-10, 8))) for v in RED)
         d.ellipse((x - 6, y - 6, x + 6, y + 6), fill=c + (255,))
-    m = max(3, w // 32)
-    d.rectangle((m, m, w - 1 - m, h - 1 - m), outline=GOLD + (255,), width=max(2, w // 48))
+    if border:
+        m = max(3, w // 32)
+        d.rectangle((m, m, w - 1 - m, h - 1 - m), outline=GOLD + (255,), width=max(2, w // 48))
     return im, d
 
 
@@ -62,7 +63,7 @@ def vertical(text, w, h):
 
 
 def horizontal(text, w, h):
-    im, _ = paper(w, h)
+    im, _ = paper(w, h, border=False)
     chars = list(text)[::-1]  # right to left
     step = min(h * 1.0, (w - h * 0.5) / len(chars))
     size = int(min(step * 0.95, h * 0.8))

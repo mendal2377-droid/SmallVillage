@@ -8,8 +8,9 @@ import {MODELS_V} from './village.js';
 import COUPLET_DATA from './couplets.json';
 
 // courtyard plot variants: width and whether a side wing pushes the gate to 0.3 W (kit_buildings.PLOTS)
-const PLOTS = {home_like: [13.5, 1], grey_two: [12, 1], white_three: [12.5, 0], old_brick: [12, 1], pink_pitched: [11.5, 1],
-  cream_two: [13, 1], brick_two: [11, 0], grey_pitched: [11, 1]};
+// and the gate style (white tile or red brick: the cap and the sign board behind the 横批)
+const PLOTS = {home_like: [13.5, 1, 'tile'], grey_two: [12, 1, 'tile'], white_three: [12.5, 0, 'brick'], old_brick: [12, 1, 'brick'],
+  pink_pitched: [11.5, 1, 'tile'], cream_two: [13, 1, 'tile'], brick_two: [11, 0, 'brick'], grey_pitched: [11, 1, 'brick']};
 const GATE_W = 3.2, GATE_H = 2.6;
 // Classic folk couplets, as pasted on village gates, in couplets.json: [上联, 下联, 横批]. The 上联 ends on a falling
 // (仄) tone and hangs on the right as you face the gate, the 下联 ends on a level (平) tone and hangs on the left, and
@@ -62,14 +63,14 @@ export function createFestival({scene, camera, village, walk, player, climate, v
   for (const [key, list] of Object.entries(data.instances)) {
     const v = key.startsWith('plot ') && PLOTS[key.slice(5)];
     if (!v) continue;
-    const [W, wing] = v, gx = wing ? W * 0.3 : W * 0.5;
+    const [W, wing, style] = v, gx = wing ? W * 0.3 : W * 0.5;
     for (const r of list) {
       if (!(r[4] || r[5] || r[6])) continue;  // hidden instances
       // plot local (Blender x, y) -> three.js: (x * sx, 0, -y * sy), rotated about Y, then moved
       const m = new THREE.Matrix4().compose(new THREE.Vector3(r[0], r[1], r[2]), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r[3], 0)),
         new THREE.Vector3(1, 1, 1));
       const local = new THREE.Vector3(gx * r[4], 0, 0.36);
-      gates.push({m, local, flip: r[4] < 0});
+      gates.push({m, local, flip: r[4] < 0, style});
     }
   }
   // standalone house blocks (11 m wide, front door in the middle bay): couplets round the door too
@@ -126,6 +127,10 @@ export function createFestival({scene, camera, village, walk, player, climate, v
     mesh.frustumCulled = false;
     mesh.receiveShadow = true;
     root.add(mesh);
+  }
+  // the kit's red sign board behind the 横批: painted over in the gate cap's own tile or brick, so only the new 横批 shows
+  for (const [style, slotName] of [['tile', 'tile_white'], ['brick', 'brick_red']]) {
+    patch(slotName, GATE_W * 0.8 + 0.06, 0.5, [[0, GATE_H + 0.35, -0.014]], gates.filter((g) => g.style === style));
   }
   patch('door_red', 0.56, 0.76, [[-GATE_W / 4, GATE_H * 0.75, -0.012], [GATE_W / 4, GATE_H * 0.75, -0.012]], gates);
   decal(fuMat, 0.66, 0.66, [[-GATE_W / 4, GATE_H * 0.75], [GATE_W / 4, GATE_H * 0.75]]);
