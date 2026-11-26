@@ -505,3 +505,6 @@ The owner asked for more detailed houses, river and ponds, plants, fields and tr
   - The pairs come from texture atlases, one draw call each; `customProgramCacheKey` keeps the strip and banner atlases on separate shader programs.
   - The old home's gate, at the inner end of its entrance passage (x −38.6, z 105.6), has 忠厚传家久 · 诗书继世长 · 家和万事兴.
   - Fixed: `?festival` no longer breaks start-up (it now waits until the page is set up).
+- **Home gate and sky lanterns (27 Nov 2026):**
+  - Corrected the old home's gate: it is in the west face of the west wing, opening onto the side alley (frame x −37.3, opening z 111.2–113.6, found by casting rays at the home model), not the alley's inner end. The couplets are flanking it, with the 横批 over the lintel and two lanterns.
+  - Added 36 孔明灯 sky lanterns at night during the festival. They are let go from courtyards near the viewer, rise at 0.7–1.5 m/s, drift with the wind and flicker, and are reused above 190 m.

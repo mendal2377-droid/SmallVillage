@@ -35,7 +35,9 @@ const COUPLETS = [
 ];
 // the old home: the classic of an old farming family
 const HOME_COUPLET = ['忠厚传家久', '诗书继世长', '家和万事兴'];
-const HOME_GATE = {x: -38.6, z: 105.62, w: 2.96};  // the gate at the inner end of the home's entrance passage, facing the lane
+// the old home's gate: in the west face of the west wing, opening onto the side alley (found by casting rays at
+// the home quarter model): door frame face at x -37.27, opening z 111.2-113.6, the wall beside it at x -37.11
+const HOME_GATE = {x: -37.11, frame: -37.3, z0: 111.2, z1: 113.6, top: 2.45};
 
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas');
@@ -154,15 +156,15 @@ export function createFestival({scene, camera, village, walk, player, climate, v
   decal(fuMat, 0.45, 0.45, [[0, 1.55]], doors);
   // the old home's gate, in the home quarter's own model (not a kit plot): its couplets on the frame posts
   {
-    const hg = HOME_GATE, z = hg.z - 0.05;
+    const hg = HOME_GATE;
     const right = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 1.95), new THREE.MeshBasicMaterial({map: verticalCouplet(HOME_COUPLET[0]), side: THREE.DoubleSide}));
     const left = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 1.95), new THREE.MeshBasicMaterial({map: verticalCouplet(HOME_COUPLET[1]), side: THREE.DoubleSide}));
     const top = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.36), new THREE.MeshBasicMaterial({map: horizontal(HOME_COUPLET[2]), side: THREE.DoubleSide}));
-    // seen from the lane (looking +z) the viewer's right is -x
-    right.position.set(hg.x - hg.w / 2 + 0.14, ground + 1.3, z);
-    left.position.set(hg.x + hg.w / 2 - 0.14, ground + 1.3, z);
-    top.position.set(hg.x, ground + 2.62, z);
-    for (const o of [right, left, top]) { o.rotation.y = Math.PI; root.add(o); }  // facing the lane (-z)
+    // the gate faces west (-x); standing in the alley looking east, the viewer's right is +z
+    right.position.set(hg.x - 0.03, ground + 1.3, hg.z1 + 0.2);
+    left.position.set(hg.x - 0.03, ground + 1.3, hg.z0 - 0.2);
+    top.position.set(hg.frame - 0.04, ground + hg.top + 0.22, (hg.z0 + hg.z1) / 2);
+    for (const o of [right, left, top]) { o.rotation.y = -Math.PI / 2; root.add(o); }  // facing the alley (-x)
   }
   // lanterns: red bodies and gold caps that glow at night, two to a gate
   const lanternGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.42, 12);
@@ -185,6 +187,39 @@ export function createFestival({scene, camera, village, walk, player, climate, v
   for (let i = 0; i < 60; i++) { const s = new THREE.Sprite(haloMat); s.scale.setScalar(1.6); s.visible = false; root.add(s); halos.push(s); }
   const lanternPos = [];
   { const m4 = new THREE.Matrix4(), v = new THREE.Vector3(); for (let i = 0; i < lanterns.count; i++) { lanterns.getMatrixAt(i, m4); lanternPos.push(v.setFromMatrixPosition(m4).clone()); } }
+  for (const z of [HOME_GATE.z0 - 0.15, HOME_GATE.z1 + 0.15]) {
+    const l = new THREE.Mesh(lanternGeo, lanternMat);
+    l.position.set(HOME_GATE.frame - 0.35, ground + HOME_GATE.top + 0.05, z);
+    root.add(l);
+    lanternPos.push(l.position.clone());
+  }
+
+  // ---------------------------------------------------------------- 孔明灯: sky lanterns rising over the village at night
+  const SKY_N = 36;
+  const skyGeo = new THREE.CylinderGeometry(0.42, 0.3, 0.95, 8, 1, true).translate(0, 0.48, 0);
+  const skyMat = new THREE.MeshBasicMaterial({color: 0xffb060, side: THREE.DoubleSide, transparent: true, opacity: 0.95});
+  const sky = new THREE.InstancedMesh(skyGeo, skyMat, SKY_N);
+  sky.frustumCulled = false;
+  root.add(sky);
+  const skyHaloMat = new THREE.SpriteMaterial({map: dot, color: 0xff9a40, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});
+  const skyHalos = [], lamps = [];
+  for (let i = 0; i < SKY_N; i++) {
+    const h = new THREE.Sprite(skyHaloMat);
+    h.scale.setScalar(2.6);
+    root.add(h);
+    skyHalos.push(h);
+    lamps.push({x: 0, y: -999, z: 0, vy: 0, ph: Math.random() * 6, spin: Math.random() * 6, life: 0});
+  }
+  function releaseLamp(L, scatter) {
+    // let go from a courtyard near the viewer; on switching on, some are already high in the sky
+    const g = lanternPos[Math.floor(Math.random() * lanternPos.length)];
+    const a = Math.random() * Math.PI * 2, r = 20 + Math.random() * 160;
+    const base = g && Math.hypot(g.x - camera.position.x, g.z - camera.position.z) < 220 ? g : {x: camera.position.x + Math.cos(a) * r, z: camera.position.z + Math.sin(a) * r};
+    L.x = base.x + (Math.random() - 0.5) * 4; L.z = base.z + (Math.random() - 0.5) * 4;
+    L.y = ground + 2 + (scatter ? Math.random() * 140 : 0);
+    L.vy = 0.7 + Math.random() * 0.8;
+    L.life = 1;
+  }
 
   // ---------------------------------------------------------------- fireworks: shells with their own colours
   const N = 6000;
@@ -317,6 +352,28 @@ export function createFestival({scene, camera, village, walk, player, climate, v
       sparks.visible = alive;
       geo.attributes.position.needsUpdate = true;
       geo.attributes.color.needsUpdate = true;
+      // sky lanterns: released through the evening, rising and drifting with the wind, flickering
+      const w = climate.state?.wind ?? 0.3, m4s = new THREE.Matrix4(), qs = new THREE.Quaternion(), ss = new THREE.Vector3(1, 1, 1);
+      sky.visible = night;
+      for (let i = 0; i < SKY_N; i++) {
+        const L = lamps[i], hlo = skyHalos[i];
+        if (!night) { hlo.visible = false; L.y = -999; continue; }
+        if (L.y < -900 || L.y > ground + 190 || Math.hypot(L.x - camera.position.x, L.z - camera.position.z) > 420) {
+          if (Math.random() < dt * (L.y < -900 ? 3 : 0.4)) releaseLamp(L, L.y < -900 && !L.seen);
+          L.seen = true;
+          if (L.y < -900) { hlo.visible = false; sky.setMatrixAt(i, m4s.makeTranslation(0, -999, 0)); continue; }
+        }
+        L.y += L.vy * dt;
+        L.x += (0.6 + w * 2.2) * dt + Math.sin(t * 0.3 + L.ph) * 0.3 * dt;
+        L.z += Math.cos(t * 0.23 + L.ph) * 0.4 * dt;
+        qs.setFromAxisAngle(up.set(0, 1, 0), L.spin + t * 0.1);
+        sky.setMatrixAt(i, m4s.compose(new THREE.Vector3(L.x, L.y, L.z), qs, ss));
+        hlo.visible = true;
+        hlo.position.set(L.x, L.y + 0.4, L.z);
+        hlo.material.opacity = 0.5;
+        hlo.scale.setScalar(2.4 + Math.sin(t * 9 + L.ph) * 0.25);  // the flame flickers
+      }
+      sky.instanceMatrix.needsUpdate = true;
       // lantern halos near the camera at night
       if ((haloT -= dt) <= 0) {
         haloT = 0.5;
