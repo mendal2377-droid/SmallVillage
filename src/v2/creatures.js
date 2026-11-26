@@ -5,12 +5,13 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {MODELS_V} from './village.js';
 
 const nameOf = (o) => o.userData.name || o.name;
 
 export async function loadCreatures(material) {
   const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('/draco/'));
-  const gltf = await loader.loadAsync('/models/v2/creatures.glb');
+  const gltf = await loader.loadAsync('/models/v2/creatures.glb?v=' + MODELS_V);
   const templates = {};
   gltf.scene.traverse((o) => {
     const n = nameOf(o);

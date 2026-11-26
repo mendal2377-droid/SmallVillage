@@ -9,6 +9,8 @@ import {makeToon, toonUniforms} from './toon.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const BASE = '/models/v2/';
+/** bump when the exported models change: browsers keep /models for a day, so the query makes them fetch the new files */
+export const MODELS_V = '10b';
 const TILE = 300;
 // distance from the camera to the nearest edge of a tile: inside/next to the tile LOD0, < 450 m LOD1, beyond LOD2
 let LOD_DIST = [40, 450];
@@ -51,9 +53,9 @@ export async function loadVillage(scene, {onProgress = () => {}, prepare = null}
   const draco = new DRACOLoader().setDecoderPath('/draco/');
   const loader = new GLTFLoader().setDRACOLoader(draco);
   const [data, assetsGltf, staticGltf] = await Promise.all([
-    fetch(BASE + 'village.json').then(r => r.json()).then(d => { onProgress('layout'); return d; }),
-    loader.loadAsync(BASE + 'assets.glb').then(g => { onProgress('assets'); return g; }),
-    loader.loadAsync(BASE + 'static.glb').then(g => { onProgress('static'); return g; }),
+    fetch(BASE + 'village.json?v=' + MODELS_V).then(r => r.json()).then(d => { onProgress('layout'); return d; }),
+    loader.loadAsync(BASE + 'assets.glb?v=' + MODELS_V).then(g => { onProgress('assets'); return g; }),
+    loader.loadAsync(BASE + 'static.glb?v=' + MODELS_V).then(g => { onProgress('static'); return g; }),
   ]);
   const pal = data.palette;
   const textures = Object.fromEntries(Object.keys(pal.seasons).map(s => [s, paletteTexture(pal, s)]));

@@ -8,13 +8,14 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {makeRig, bakeRig, POSE} from './creatures.js';
+import {MODELS_V} from './village.js';
 
 const nameOf = (o) => o.userData.name || o.name;
 const SECS_PER_HOUR = 40;  // the calendar runs one village hour every 40 seconds
 
 export async function loadVillagers(material) {
   const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('/draco/'));
-  const gltf = await loader.loadAsync('/models/v2/villagers.glb');
+  const gltf = await loader.loadAsync('/models/v2/villagers.glb?v=' + MODELS_V);
   const templates = {};
   gltf.scene.traverse((o) => {
     const n = nameOf(o);
