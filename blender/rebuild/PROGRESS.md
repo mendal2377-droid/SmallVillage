@@ -469,7 +469,7 @@ The owner asked for a more interesting, unforgettable village, with open-world (
   are the hidden parts, so poses work as before. Villagers 95 → 13 draw calls; the child and dog are baked too.
   At the shop: 337 → 234 calls.
 
-## Phase 10b, model detail pass (26 Nov 2026, not pushed)
+## Phase 10b, model detail pass — live (26 Nov 2026, main 3b9a66c; bump MODELS_V in village.js when models change)
 
 The owner asked for more detailed houses, river and ponds, plants, fields and transport, in that order, after looking at their own photos.
 
