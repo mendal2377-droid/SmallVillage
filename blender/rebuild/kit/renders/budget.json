@@ -1754,56 +1754,56 @@
   },
   {
    "asset": "KIT electric tricycle L0",
-   "tris": 1012,
-   "budget": 2000,
+   "tris": 2404,
+   "budget": 6000,
    "ok": true
   },
   {
    "asset": "KIT electric tricycle L1",
    "tris": 232,
-   "budget": 400,
+   "budget": 600,
    "ok": true
   },
   {
    "asset": "KIT e-scooter L0",
-   "tris": 572,
-   "budget": 2000,
+   "tris": 1700,
+   "budget": 6000,
    "ok": true
   },
   {
    "asset": "KIT e-scooter L1",
    "tris": 136,
-   "budget": 400,
+   "budget": 600,
    "ok": true
   },
   {
    "asset": "KIT walking tractor L0",
-   "tris": 1432,
-   "budget": 2000,
+   "tris": 2920,
+   "budget": 6000,
    "ok": true
   },
   {
    "asset": "KIT walking tractor L1",
    "tris": 240,
-   "budget": 400,
+   "budget": 600,
    "ok": true
   },
   {
    "asset": "KIT tractor L0",
-   "tris": 1232,
-   "budget": 2000,
+   "tris": 2816,
+   "budget": 6000,
    "ok": true
   },
   {
    "asset": "KIT tractor L1",
    "tris": 248,
-   "budget": 400,
+   "budget": 600,
    "ok": true
   },
   {
    "asset": "KIT combine harvester L0",
-   "tris": 952,
-   "budget": 4000,
+   "tris": 2728,
+   "budget": 9000,
    "ok": true
   },
   {
@@ -1814,38 +1814,38 @@
   },
   {
    "asset": "KIT handcart L0",
-   "tris": 264,
-   "budget": 2000,
+   "tris": 912,
+   "budget": 6000,
    "ok": true
   },
   {
    "asset": "KIT handcart L1",
    "tris": 108,
-   "budget": 400,
+   "budget": 600,
    "ok": true
   },
   {
    "asset": "KIT bicycle L0",
    "tris": 1012,
-   "budget": 2000,
+   "budget": 6000,
    "ok": true
   },
   {
    "asset": "KIT bicycle L1",
    "tris": 348,
-   "budget": 400,
+   "budget": 600,
    "ok": true
   },
   {
    "asset": "KIT motorbike L0",
-   "tris": 548,
-   "budget": 2000,
+   "tris": 1484,
+   "budget": 6000,
    "ok": true
   },
   {
    "asset": "KIT motorbike L1",
    "tris": 160,
-   "budget": 400,
+   "budget": 600,
    "ok": true
   }
  ],

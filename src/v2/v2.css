@@ -166,3 +166,6 @@ body[data-mode="flying"] .v2-panel { display: none; }
   .v2-money { right: auto; left: 16px; top: 110px; }
   .v2-photo-btn { bottom: 160px; }
 }
+
+.v2-festival-btn { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 10px; border: 0; background: #f3ead2; cursor: pointer; }
+.v2-festival-btn.on { background: #c8202a; color: #fff3c4; }

@@ -41,8 +41,8 @@ BUDGET = {  # (kind/family, state-group, lod) -> max triangles
     ("infra", None, 0): 1500, ("infra", None, 1): 300, ("infra", None, 2): 60,
     ("bridge", None, 0): 3000, ("bridge", None, 1): 600, ("bridge", None, 2): 120,
     ("prop", None, 0): 2000,
-    ("vehicle", None, 0): 2000, ("vehicle", None, 1): 400,
-    ("large vehicle", None, 0): 4000, ("large vehicle", None, 1): 800,
+    ("vehicle", None, 0): 6000, ("vehicle", None, 1): 600,
+    ("large vehicle", None, 0): 9000, ("large vehicle", None, 1): 800,
     ("sky", None, 0): 6000,
 }
 FARM_PROPS = ("straw stack", "stalk pile", "firewood", "brick stack", "basket", "corn cob pile", "corn drying")

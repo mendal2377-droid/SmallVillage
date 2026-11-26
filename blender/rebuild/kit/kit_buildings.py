@@ -49,6 +49,18 @@ class MeshWriter:
 
     # -- primitives (local coordinates)
     def box(self, center, size, slot):
+        r = getattr(self, "round", 0.0)
+        if r and self.lod == 0 and min(size) > 2.2 * r:
+            # rounded panel: bevel the box edges (vehicles set m.round so their bodies are not sharp blocks)
+            verts = SL.add_box(self.bm, center, size, mat_index=self.i(slot))
+            vs = set(verts)
+            edges = [e for e in self.bm.edges if e.verts[0] in vs and e.verts[1] in vs]
+            res = bmesh.ops.bevel(self.bm, geom=list(vs) + edges, offset=r, segments=2, profile=0.5, affect="EDGES", clamp_overlap=True)
+            faces = set(res.get("faces", [])) | {f for v in verts if v.is_valid for f in v.link_faces}
+            for f in faces:
+                f.material_index = self.i(slot)
+            allv = list({v for f in faces for v in f.verts})
+            return self._xf(allv)
         return self._xf(SL.add_box(self.bm, center, size, mat_index=self.i(slot)))
 
     def cyl(self, p0, p1, r0, r1, slot, segs=6):

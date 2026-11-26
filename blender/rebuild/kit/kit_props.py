@@ -29,9 +29,21 @@ def _ring_y(m, center, r_out, width, slot, segs=12):
 
 
 def wheel(m, center, r, width, lod, hub=True):
-    vs = m.tag(_ring_y(m, center, r, width, "tyre", segs={0: 14, 1: 8}.get(lod, 6)), "wheels")
-    if hub and lod == 0:
-        m.tag(_ring_y(m, center, r * 0.55, width + 0.02, "hub", segs=10), "wheels")
+    """A tyre with a rounded profile (tread and two shoulders), a chrome rim and a hub cap with bolts."""
+    segs = {0: 18, 1: 8}.get(lod, 6)
+    vs = m.tag(_ring_y(m, center, r, width * 0.8, "tyre", segs=segs), "wheels")
+    if lod == 0:
+        c = Vector(center)
+        for s_ in (-1, 1):  # shoulders: the tyre rounds off towards the rim
+            m.tag(m.cyl(c + Vector((s_ * width * 0.38, 0, 0)), c + Vector((s_ * width * 0.5, 0, 0)), r * 0.96, r * 0.86, "tyre", segs=segs), "wheels")
+        if hub:
+            m.tag(_ring_y(m, center, r * 0.62, width + 0.012, "rail_steel", segs=14), "wheels")  # rim
+            m.tag(_ring_y(m, center, r * 0.34, width + 0.03, "hub", segs=10), "wheels")        # hub cap
+            for k in range(5):
+                a = k / 5 * math.tau
+                p = c + Vector((0, math.cos(a) * r * 0.2, math.sin(a) * r * 0.2))
+                for s_ in (-1, 1):
+                    m.tag(m.cyl(p + Vector((s_ * (width / 2 + 0.012), 0, 0)), p + Vector((s_ * (width / 2 + 0.03), 0, 0)), 0.012, 0.012, "steel_dark", segs=4), "wheels")
     return vs
 
 
@@ -348,6 +360,7 @@ def tricycle(coll, lod=0):
     """Electric cargo tricycle with a green canopy: ribbed cargo bed, rear lamps and plate, a rounded front
     fairing with headlamp and mirrors, mudguards, a padded seat and the canopy frame with its rolled side flaps."""
     m = MeshWriter(lod)
+    m.round = 0.03
     m.box((0, -0.25, 0.5), (1.05, 1.35, 0.08), "trike_teal")
     for x in (-0.52, 0.52):
         m.box((x, -0.25, 0.68), (0.04, 1.35, 0.32), "trike_teal")
@@ -394,6 +407,11 @@ def tricycle(coll, lod=0):
             m.box((x, 0.55, 1.55), (0.02, 1.6, 0.42), "canopy_green")
             m.cyl((x, -0.25, 1.36), (x, 1.35, 1.36), 0.04, 0.04, "canopy_green", segs=6)
         m.box((0, 1.38, 1.7), (1.15, 0.02, 0.16), "canopy_green")
+        m.poly([(-0.5, 1.3, 1.2), (0.5, 1.3, 1.2), (0.5, 1.24, 1.68), (-0.5, 1.24, 1.68)], "glass_light")
+        m.poly([(-0.5, 1.24, 1.68), (0.5, 1.24, 1.68), (0.5, 1.3, 1.2), (-0.5, 1.3, 1.2)], "glass_light")
+        for x in (-0.52, 0.52):
+            m.cyl((x, 1.31, 1.18), (x, 1.24, 1.72), 0.016, 0.016, "steel_dark", segs=4)
+        m.cyl((0.05, 1.32, 1.24), (0.4, 1.3, 1.5), 0.006, 0.006, "frame_dark", segs=3)  # wiper
     wheels = [(-0.56, -0.55, 0.26, 0.26), (0.56, -0.55, 0.26, 0.26), (0, 1.5, 0.26, 0.26)]
     for x, y, z, r in wheels:
         wheel(m, (x, y, z), r, 0.11, lod)
@@ -404,6 +422,7 @@ def scooter(coll, lod=0):
     """Green-and-white electric scooter: the front shield and apron, a round headlamp, mirrors, the long seat,
     the footboard, mudguards, the rear lamp, a plate and the blue basket on the rack."""
     m = MeshWriter(lod)
+    m.round = 0.035
     m.box((0, 0, 0.42), (0.3, 0.9, 0.14), "scooter_green")
     m.box((0, -0.25, 0.62), (0.32, 0.6, 0.28), "scooter_green")
     m.box((0, -0.25, 0.8), (0.3, 0.55, 0.08), "seat_black")
@@ -438,6 +457,7 @@ def walking_tractor(coll, lod=0):
     the round fuel tank, the big flywheel and the belt to the gearbox, the exhaust with its cap, a lamp, the
     long handlebars with grips and levers, a trailer of planks with mudguards and the hitch."""
     m = MeshWriter(lod)
+    m.round = 0.03
     m.box((0, 1.1, 0.7), (0.55, 0.9, 0.5), "tractor_red")
     m.box((0, 1.55, 0.85), (0.5, 0.25, 0.55), "engine_grey")
     if lod == 0:
@@ -493,6 +513,7 @@ def tractor(coll, lod=0):
     """Small four-wheel farm tractor: slotted grille and twin headlamps, front weights, the exhaust, curved rear
     fenders, steps, the seat on its spring, the steering column and the cab roof on its frame."""
     m = MeshWriter(lod)
+    m.round = 0.04
     m.box((0, 0.7, 0.85), (0.7, 1.5, 0.6), "tractor_red")
     m.box((0, 1.45, 0.8), (0.65, 0.08, 0.5), "engine_grey")
     m.box((0, -0.35, 0.75), (1.0, 0.9, 0.4), "tractor_red")
@@ -535,6 +556,7 @@ def combine(coll, lod=0):
     """Wheat combine harvester (late-May harvest): header with reel and tines, crop dividers, cab with frame and
     work lamps, grain tank with rails, a ladder, the unloading auger, side stripes."""
     m = MeshWriter(lod)
+    m.round = 0.08
     m.box((0, 0, 1.5), (2.6, 4.6, 1.9), "combine_red")
     m.box((0, 0.6, 2.85), (2.2, 2.0, 0.8), "combine_red")
     m.box((0, -1.55, 3.0), (1.6, 1.4, 1.3), "glass")
@@ -631,6 +653,7 @@ def bicycle(coll, lod=0):
 def motorbike(coll, lod=0):
     """A small red 125 motorbike: the teardrop tank, long seat, engine and exhaust, fenders, headlamp and mirrors."""
     m = MeshWriter(lod)
+    m.round = 0.035
     R = 0.3
     m.cyl((0, -0.35, 0.62), (0, 0.45, 0.72), 0.04, 0.04, "steel_dark", segs=5)  # frame spine
     m.box((0, 0.2, 0.85), (0.3, 0.45, 0.22), "tractor_red")  # tank

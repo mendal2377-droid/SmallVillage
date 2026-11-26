@@ -491,3 +491,12 @@ The owner asked for more detailed houses, river and ponds, plants, fields and tr
   - The grass strip north of the home row became a concrete lane: kit lane modules are laid at run time in `main.js` and registered as `roads['lane home north']`, so the layout and houses are untouched.
   - Traffic wheels are split off the kit meshes (`WHEELS` in `traffic.js`) and turn as the vehicles roll.
   - At the shop corner: about 250 draw calls.
+- Owner's notes (27 Nov 2026):
+  - **Plants:** none under roofs, upper floors, overhead beams or inside houses (`covered()` uses `nav.shelters`, upper `nav.surfaces` and overhead boxes). Each site type gets an "empty" share, so winter is sparse rather than all wintersweet. The wintersweet is a real twiggy shrub with small waxy flowers, and last summer's dry stalks stand by the walls in winter.
+  - **Field ridges:** both ends and the middle must be 2.6 m clear of any road, shoulder or tree line.
+  - **🧧 过年 Spring Festival** switch on the calendar card (`src/v2/festival.js`, `?festival` to test):
+    - couplets, 横批 and an upside-down 福 on all 432 courtyard gates and every standalone house door; red lanterns that glow at night
+    - fireworks 40–220 m away all evening (peony, ring, willow) with distant booms, firecrackers by day
+    - twelve relatives in holiday clothes walking the lanes and waving
+    - it sets the month to February if needed
+  - **Vehicles:** `MeshWriter.round` bevels the body panels; tyres have shoulders, chrome rims and hub caps with bolts; the tricycle has a windscreen and wiper. `MODELS_V` is now '10c'.

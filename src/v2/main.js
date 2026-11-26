@@ -22,6 +22,7 @@ import {loadVillagers, createPeople} from './people.js';
 import {createStory} from './story.js';
 import {createPhoto} from './photo.js';
 import {createTraffic} from './traffic.js';
+import {createFestival} from './festival.js';
 import './v2.css';
 
 // ---------------------------------------------------------------- quality tiers
@@ -206,6 +207,7 @@ people = createPeople({scene, templates: villagerTemplates, walk, player, villag
 story = createStory({scene, camera, walk, player, life, village, people, acts, sounds, getHour: hourNow, getMonth: monthNow, getSky: skyNow, creatureTemplates: templates});
 photo = createPhoto({renderer, scene, camera, getMonth: monthNow, getHour: hourNow, sounds, isWalking: () => walk.enabled && !glider.active});
 const traffic = createTraffic({scene, village, walk, player, villagerTemplates, sounds, getHour: hourNow, getSky: skyNow});
+const festival = createFestival({scene, camera, village, walk, player, climate, villagerTemplates, sounds, getHour: hourNow});
 acts.addJournal(story.journalHtml);
 acts.addJournal(photo.journalHtml);
 presetSel.value = params.get('sky') || '';
@@ -329,7 +331,7 @@ window.__sv2 = {
   setHour: (h) => climate.setHour(h),
   setWeather: (w) => climate.setWeather(w),
   climate: () => climate, ambience: () => ambience, nightLights: () => nightLights,
-  people: () => people, story: () => story, photo: () => photo, traffic: () => traffic,
+  people: () => people, story: () => story, photo: () => photo, traffic: () => traffic, festival: () => festival,
   setQuality: (q) => { qualitySel.value = q; applyQuality(); },
   step(dt = 1 / 60) {
     fishing.update(dt);
@@ -342,6 +344,7 @@ window.__sv2 = {
     people.update(sdt, performance.now() / 1000, camera);
     story.update(dt, performance.now() / 1000);
     traffic.update(dt, performance.now() / 1000);
+    festival.update(dt, performance.now() / 1000);
   },
   frame() {
     renderer.info.reset();
@@ -383,6 +386,7 @@ renderer.setAnimationLoop(() => {
   people.update(sdt, timer.getElapsed(), camera);
   story.update(dt, timer.getElapsed());
   traffic.update(dt, timer.getElapsed());
+  festival.update(dt, timer.getElapsed());
   photo.update();
   landing.updatePins3d();
   sky.follow(camera);

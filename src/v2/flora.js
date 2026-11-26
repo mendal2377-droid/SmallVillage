@@ -173,8 +173,37 @@ const build = {
     if (bloom) for (let i = 0; i < 10; i++) { const a = i * 0.63; blob(b, Math.cos(a) * 0.14, 0.4 + (i % 3) * 0.05, Math.sin(a) * 0.14, 0.04, petal); }
   },
   wintersweet: (b, bloom) => {
-    for (let k = 0; k < 6; k++) stem(b, (b.rnd() - 0.5) * 0.3, (b.rnd() - 0.5) * 0.3, 1.1 + b.rnd() * 0.5, 0x5a4630, 0.35, b.rnd() * 6, 0.014);
-    if (bloom) for (let i = 0; i < 26; i++) { const a = b.rnd() * 6.28, r = 0.15 + b.rnd() * 0.35; blob(b, Math.cos(a) * r, 0.5 + b.rnd() * 1.0, Math.sin(a) * r, 0.025, 0xf0d040); }
+    // 腊梅: a multi-stemmed shrub of grey-brown wands, side twigs angled up, small waxy pale-yellow cups along
+    // the bare wood in the coldest weeks (no leaves while it flowers)
+    const WOOD = 0x6a5a48, TWIG = 0x7a6a56, PETAL = 0xf3dc6a, HEART = 0x8a4a2a;
+    const flower = (x, y, z) => {
+      for (let i = 0; i < 5; i++) leaf(b, x, y, z, 0.022, 0.016, PETAL, i * 1.257 + b.rnd() * 0.3, 0.7 + b.rnd() * 0.3);
+      blob(b, x, y + 0.008, z, 0.006, HEART);
+    };
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * 6.283 + b.rnd() * 0.5, lean = 0.12 + b.rnd() * 0.22, h = 1.2 + b.rnd() * 0.6;
+      const bx = Math.cos(a) * 0.06, bz = Math.sin(a) * 0.06;
+      b.add(new THREE.CylinderGeometry(0.008, 0.016, h, 5).translate(0, h / 2, 0), mat4(bx, 0, bz, lean * Math.sin(a), 0, -lean * Math.cos(a)), WOOD);
+      const tip = (t) => [bx + Math.sin(lean) * Math.cos(a) * h * t, Math.cos(lean) * h * t, bz + Math.sin(lean) * Math.sin(a) * h * t];
+      for (let j = 0; j < 4; j++) {
+        const t = 0.35 + j * 0.17, [x, y, z] = tip(t), d = a + (b.rnd() - 0.5) * 2.2, L = 0.25 + b.rnd() * 0.25;
+        b.add(new THREE.CylinderGeometry(0.004, 0.007, L, 4).translate(0, L / 2, 0), mat4(x, y, z, 0.7 * Math.sin(d), 0, -0.7 * Math.cos(d)), TWIG);
+        if (bloom) for (let f = 0; f < 3; f++) {
+          const u = 0.3 + f * 0.3;
+          flower(x + Math.sin(0.7) * Math.cos(d) * L * u, y + Math.cos(0.7) * L * u, z + Math.sin(0.7) * Math.sin(d) * L * u);
+        }
+      }
+      if (bloom) for (let f = 0; f < 5; f++) { const [x, y, z] = tip(0.3 + f * 0.15); flower(x + 0.02, y, z); }
+    }
+  },
+  dryStalks: (b) => {
+    // last summer's hollyhock and sunflower stalks left standing by the wall: brown, bent, a few seed heads
+    for (let k = 0; k < 5; k++) {
+      const x = (b.rnd() - 0.5) * 0.5, z = (b.rnd() - 0.5) * 0.2, h = 0.9 + b.rnd() * 0.8, d = b.rnd() * 6;
+      stem(b, x, z, h, k % 2 ? 0x8a7258 : 0x6e5a44, 0.08 + b.rnd() * 0.25, d, 0.01);
+      for (let i = 0; i < 3; i++) leaf(b, x, h * (0.3 + i * 0.2), z, 0.12, 0.08, 0x9a8460, b.rnd() * 6, 1.6 + b.rnd() * 0.5);
+      if (b.rnd() < 0.5) blob(b, x, h, z, 0.035, 0x5a4632, 1, 0.6, 1);
+    }
   },
   tree: (bloomC, leafC, bareOK = true) => (b, state) => {
     // a small village tree: a crooked trunk, a few limbs and a rounded crown; state 'bloom' | 'leaf' | 'bare'
@@ -308,7 +337,8 @@ const SPECIES = [
   {id: 'foxtail', zh: '狗尾草', at: {shoulder: 4, under: 2}, present: [6, 10], bloom: [7, 10], make: build.foxtail},
   {id: 'chrysanthemum pot', zh: '菊花', at: {yard: 2}, present: [9, 12], bloom: [10, 11], make: build.pot(0xf0c030)},
   {id: 'chrysanthemum pot white', zh: '菊花', at: {yard: 1}, present: [9, 12], bloom: [10, 11], make: build.pot(0xf4efe4)},
-  {id: 'wintersweet', zh: '腊梅', at: {yard: 1}, present: [1, 12], bloom: [12, 2], make: build.wintersweet},
+  {id: 'dry stalks', zh: '枯秆', at: {wall: 1.2}, present: [11, 3], bloom: [11, 3], make: build.dryStalks},
+  {id: 'wintersweet', zh: '腊梅', at: {yard: 0.6, wall: 0.15}, present: [1, 12], bloom: [12, 2], make: build.wintersweet},
   {id: 'paulownia', zh: '泡桐', tree: true, scale: 2.6, at: {tree: 3}, present: [1, 12], bloom: [4, 4], leaf: [5, 10], make: build.tree(0xa98ad8, null)},
   {id: 'peach', zh: '桃花', tree: true, scale: 1.2, at: {tree: 2}, present: [1, 12], bloom: [3, 4], leaf: [5, 10], make: build.tree(0xf2a2c0, 0x6a9a3a)},
   {id: 'reed', zh: '芦苇', at: {bank: 6}, present: [4, 11], bloom: [8, 11], make: build.reed(0x6a9a40, 0xd8c8a8)},
@@ -327,6 +357,8 @@ const SPECIES = [
   {id: 'pear', zh: '梨花', tree: true, scale: 1.4, at: {tree: 2}, present: [1, 12], bloom: [3, 4], leaf: [5, 10], make: build.tree(0xf8f6ee, 0x5f8a34)},
 ];
 // how often a site carries a plant at all
+// a share of "nothing" in each kind of site, so a season with few plants is sparse rather than repetitive
+const EMPTY = {wall: 2, yard: 2.5, shoulder: 1, under: 1, tree: 0, bank: 0, water: 0, ridge: 0};
 const DENSITY = {wall: 0.42, yard: 0.75, shoulder: 0.3, under: 0.4, tree: 1, bank: 0.75, water: 0.5, ridge: 1};
 
 export function createFlora(scene, village, crops) {
@@ -352,12 +384,23 @@ export function createFlora(scene, village, crops) {
     return Math.abs(lx) < b[2] + pad && Math.abs(lz) < b[3] + pad;
   });
   const wet = (x, z) => ponds.some((o) => inside([x, z], o));
+  const inRect = (r, x, z, pad = 0.25) => x > r[0] - pad && x < r[2] + pad && z > r[1] - pad && z < r[3] + pad;
+  const covered = (x, z) =>
+    (data.nav.shelters || []).some((s) => inRect(s.rect, x, z)) ||
+    (data.nav.surfaces || []).some((s) => s.height > ground + 1.2 && inRect(s.rect, x, z)) ||
+    (bgrid.get(Math.floor(x / 10) * 100003 + Math.floor(z / 10)) || []).some((b) => {
+      if ((b[5] ?? -100) < ground + 1.2) return false;  // only beams, slabs and eaves overhead
+      const c = Math.cos(b[4]), s = Math.sin(b[4]);
+      const lx = c * (x - b[0]) - s * (z - b[1]), lz = s * (x - b[0]) + c * (z - b[1]);
+      return Math.abs(lx) < b[2] + 0.3 && Math.abs(lz) < b[3] + 0.3;
+    });
 
   // ---- sites: [x, z, yaw, type] in a grid
   const TYPES = ['wall', 'yard', 'shoulder', 'under', 'tree', 'bank', 'water', 'ridge'];
   const sites = new Map();
   let nSites = 0;
   function addSite(x, z, yaw, type, y = ground + 0.01) {
+    if (type !== 'water' && type !== 'ridge' && type !== 'bank' && covered(x, z)) return;
     const k = Math.floor(x / CELL) * 100003 + Math.floor(z / CELL);
     if (!sites.has(k)) sites.set(k, []);
     sites.get(k).push(x, z, yaw, TYPES.indexOf(type), y);
@@ -454,7 +497,7 @@ export function createFlora(scene, village, crops) {
       const yaw = Math.atan2(-dz, dx);
       for (let t = 1.5; t < L - 1; t += 3) {
         const x = ax + dx * t, z = az + dz * t;
-        if (crops.onRoad(x, z, 0.8) || wet(x, z)) continue;
+        if ([-1.6, 0, 1.6].some((u) => crops.onRoad(x + dx * u, z + dz * u, 2.6)) || wet(x, z)) continue;
         addSite(x, z, yaw, 'ridge');
       }
     }
@@ -502,7 +545,7 @@ export function createFlora(scene, village, crops) {
     const buckets = new Map();
     // which species can grow at each kind of site this month, with their weights
     const choice = TYPES.map((t) => SPECIES.map((sp) => [sp, stateOf(sp, month), sp.at[t] || 0]).filter(([, st, w]) => st && w > 0));
-    const totals = choice.map((list) => list.reduce((a, [, , w]) => a + w, 0));
+    const totals = choice.map((list, t) => (list.length ? list.reduce((a, [, , w]) => a + w, 0) + (EMPTY[TYPES[t]] || 0) : 0));
     const r = radius;
     for (let gx = Math.floor((cx - r) / CELL); gx <= Math.floor((cx + r) / CELL); gx++)
       for (let gz = Math.floor((cz - r) / CELL); gz <= Math.floor((cz + r) / CELL); gz++) {
