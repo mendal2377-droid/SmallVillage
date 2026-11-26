@@ -508,3 +508,7 @@ The owner asked for more detailed houses, river and ponds, plants, fields and tr
 - **Home gate and sky lanterns (27 Nov 2026):**
   - Corrected the old home's gate: it is in the west face of the west wing, opening onto the side alley (frame x −37.3, opening z 111.2–113.6, found by casting rays at the home model), not the alley's inner end. The couplets are flanking it, with the 横批 over the lintel and two lanterns.
   - Added 36 孔明灯 sky lanterns at night during the festival. They are let go from courtyards near the viewer, rise at 0.7–1.5 m/s, drift with the wind and flicker, and are reused above 190 m.
+- **Brush-script couplets and the home 福 (27 Nov 2026):**
+  - All couplets, 横批 and 福 are painted in brush script by `blender/rebuild/festival/paint_couplets.py` into `public/textures/festival/*.png` (about 1 MB in all). The font is Ma Shan Zheng 马善政毛笔楷书 (SIL OFL), kept in `blender/rebuild/fonts/` with its licence and not published. The couplet list lives in `src/v2/couplets.json`, shared by the painter and the page; re-run the script after editing it.
+  - The old home's gate leaves had faded pink squares. The festival code recolours those faces to the leaf red and pastes a 斗方 福 (after the owner's photo: deckled red diamond, gold fans and sprigs, gold-outlined upside-down 福) at each square's centre, along the face's own normal. That works on the open right leaf too.
+  - On kit gates and house doors, the faded squares are covered by patches in the leaf's own palette colour (kit material), with the 福 centred on them.

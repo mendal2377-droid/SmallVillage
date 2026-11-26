@@ -4,37 +4,18 @@
 // Gate positions come from the courtyard-plot instances (same frame as kit/kit_buildings.py courtyard_plot).
 import * as THREE from 'three';
 import {makeRig, bakeRig, POSE} from './creatures.js';
+import {MODELS_V} from './village.js';
+import COUPLET_DATA from './couplets.json';
 
 // courtyard plot variants: width and whether a side wing pushes the gate to 0.3 W (kit_buildings.PLOTS)
 const PLOTS = {home_like: [13.5, 1], grey_two: [12, 1], white_three: [12.5, 0], old_brick: [12, 1], pink_pitched: [11.5, 1],
   cream_two: [13, 1], brick_two: [11, 0], grey_pitched: [11, 1]};
 const GATE_W = 3.2, GATE_H = 2.6;
-// Classic folk couplets, as pasted on village gates: [上联, 下联, 横批]. The 上联 ends on a falling (仄) tone and
-// hangs on the right as you face the gate, the 下联 ends on a level (平) tone and hangs on the left, and the 横批
-// above reads right to left, in the traditional way.
-const COUPLETS = [
-  ['天增岁月人增寿', '春满乾坤福满门', '福满人间'],
-  ['春回大地千山秀', '日暖神州万物荣', '春意盎然'],
-  ['一帆风顺年年好', '万事如意步步高', '吉星高照'],
-  ['门迎百福福星照', '户纳千祥祥云开', '五福临门'],
-  ['和顺一门有百福', '平安二字值千金', '万象更新'],
-  ['春临大地百花艳', '节至人间万象新', '春回大地'],
-  ['五湖四海皆春色', '万水千山尽得辉', '万象更新'],
-  ['精耕细作丰收岁', '勤俭持家有余年', '五谷丰登'],
-  ['欢天喜地度佳节', '张灯结彩迎新春', '欢度春节'],
-  ['年年顺景财源广', '岁岁平安福寿多', '吉星高照'],
-  ['春风入喜财入户', '岁月更新福满门', '新春大吉'],
-  ['丹凤呈祥龙献瑞', '红桃贺岁杏迎春', '福满人间'],
-  ['绿竹别其三分景', '红梅正报万家春', '春回大地'],
-  ['冬去山明水秀', '春来鸟语花香', '春意盎然'],
-  ['一年四季行好运', '八方财宝进家门', '家和万事兴'],
-  ['迎新春江山锦绣', '辞旧岁事业辉煌', '春意盎然'],
-  ['百年天地回元气', '一统山河际太平', '国泰民安'],
-  ['瑞雪兆丰年', '红梅报新春', '辞旧迎新'],
-  ['人勤春来早', '家和福满门', '四季平安'],
-];
-// the old home: the classic of an old farming family
-const HOME_COUPLET = ['忠厚传家久', '诗书继世长', '家和万事兴'];
+// Classic folk couplets, as pasted on village gates, in couplets.json: [上联, 下联, 横批]. The 上联 ends on a falling
+// (仄) tone and hangs on the right as you face the gate, the 下联 ends on a level (平) tone and hangs on the left, and
+// the 横批 above reads right to left, in the traditional way. The old home has its own (忠厚传家久 · 诗书继世长).
+// They are painted in brush script (Ma Shan Zheng, OFL) by blender/rebuild/festival/paint_couplets.py.
+const COUPLETS = COUPLET_DATA.couplets;
 // the old home's gate: in the west face of the west wing, opening onto the side alley (found by casting rays at
 // the home quarter model): door frame face at x -37.27, opening z 111.2-113.6, the wall beside it at x -37.11
 const HOME_GATE = {x: -37.11, frame: -37.3, z0: 111.2, z1: 113.6, top: 2.45};
@@ -48,29 +29,15 @@ function canvasTex(w, h, draw) {
   t.anisotropy = 4;
   return t;
 }
-const RED = '#c8202a', GOLD = '#f4d06a', FONT = '"KaiTi", "STKaiti", "SimHei", serif';
-// painters: draw one couplet strip or 横批 into a tile of an atlas (x0, y0: the tile's corner)
-function paintVertical(g, x0, y0, w, h, text) {
-  g.fillStyle = RED; g.fillRect(x0, y0, w, h);
-  g.strokeStyle = GOLD; g.lineWidth = 2; g.strokeRect(x0 + 4, y0 + 4, w - 8, h - 8);
-  const ch = [...text], step = Math.min(60, (h - 24) / ch.length), top = y0 + (h - step * ch.length) / 2 + step / 2;
-  g.fillStyle = '#1a1208'; g.font = `bold ${Math.round(step * 0.8)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  ch.forEach((c, i) => g.fillText(c, x0 + w / 2, top + i * step));
+const loader = new THREE.TextureLoader();
+function image(name) {
+  const t = loader.load(`/textures/festival/${name}?v=${MODELS_V}`);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
 }
-function paintHorizontal(g, x0, y0, w, h, text) {
-  g.fillStyle = RED; g.fillRect(x0, y0, w, h);
-  g.strokeStyle = GOLD; g.lineWidth = 2; g.strokeRect(x0 + 4, y0 + 4, w - 8, h - 8);
-  const ch = [...text].reverse(), step = Math.min(70, (w - 24) / ch.length);  // read right to left
-  g.fillStyle = '#1a1208'; g.font = `bold ${Math.round(Math.min(step * 0.82, h * 0.7))}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  ch.forEach((c, i) => g.fillText(c, x0 + w / 2 + (i - (ch.length - 1) / 2) * step, y0 + h / 2 + 2));
-}
-const verticalCouplet = (text) => canvasTex(64, 448, (g, w, h) => paintVertical(g, 0, 0, w, h, text));
-const horizontal = (text) => canvasTex(320, 80, (g, w, h) => paintHorizontal(g, 0, 0, w, h, text));
 /** one texture holding many tiles (cols x rows), and a material whose instances pick their tile by `aSlot` */
-function atlasMaterial(tileW, tileH, cols, rows, paint) {
-  const tex = canvasTex(tileW * cols, tileH * rows, (g) => {
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) paint(g, c * tileW, r * tileH, tileW, tileH, r * cols + c);
-  });
+function atlasMaterial(tex, cols, rows) {
   const mat = new THREE.MeshBasicMaterial({map: tex, alphaTest: 0.5, side: THREE.DoubleSide});
   mat.customProgramCacheKey = () => `atlas ${cols}x${rows}`;  // the shader text differs per layout: no shared program
   mat.onBeforeCompile = (sh) => {
@@ -79,13 +46,9 @@ function atlasMaterial(tileW, tileH, cols, rows, paint) {
   };
   return mat;
 }
-const fuTex = () => canvasTex(128, 128, (g, w, h) => {
-  g.translate(w / 2, h / 2); g.rotate(Math.PI / 4);
-  g.fillStyle = RED; g.fillRect(-44, -44, 88, 88);
-  g.rotate(-Math.PI / 4 + Math.PI);  // 福倒了: the character upside down (福到了)
-  g.fillStyle = '#1a1208'; g.font = `bold 64px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('福', 0, 4);
-});
+/** paper pasted on a door: drawn just over the surface without fighting it */
+const pasted = (tex, extra = {}) => new THREE.MeshBasicMaterial({map: tex, alphaTest: 0.5, side: THREE.DoubleSide,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...extra});
 
 export function createFestival({scene, camera, village, walk, player, climate, villagerTemplates, sounds, getHour}) {
   const data = village.data, ground = data.nav.ground;
@@ -128,9 +91,9 @@ export function createFestival({scene, camera, village, walk, player, climate, v
   for (const g of [...gates, ...doors]) g.slot = pick(g);
   const n = COUPLETS.length;
   // atlases: the 上联 strips in one row, the 下联 strips in another, the 横批 stacked in one column
-  const stripMat = atlasMaterial(64, 448, n, 2, (g, x, y, w, h, i) => paintVertical(g, x, y, w, h, COUPLETS[i % n][i < n ? 0 : 1]));
-  const bannerMat = atlasMaterial(320, 80, 1, n, (g, x, y, w, h, i) => paintHorizontal(g, x, y, w, h, COUPLETS[i][2]));
-  const fuMat = new THREE.MeshBasicMaterial({map: fuTex(), alphaTest: 0.5, side: THREE.DoubleSide});
+  const stripMat = atlasMaterial(image('strips.png'), n, 2);
+  const bannerMat = atlasMaterial(image('banners.png'), 1, n);
+  const fuMat = pasted(image('fu.png'));
   function decal(mat, w, h, offsets, list = gates, slot = () => 0) {
     const geo = new THREE.PlaneGeometry(w, h);
     const count = list.length * offsets.length, slots = new Float32Array(count);
@@ -150,21 +113,79 @@ export function createFestival({scene, camera, village, walk, player, climate, v
   // facing the gate: 上联 on the right (+x), 下联 on the left
   decal(stripMat, 0.32, 2.0, [[GATE_W / 2 + 0.3, 1.35, 0], [-GATE_W / 2 - 0.3, 1.35, n]], gates, (g) => g.slot);
   decal(bannerMat, 1.9, 0.42, [[0, GATE_H + 0.35]], gates, (g) => g.slot);
-  decal(fuMat, 0.62, 0.62, [[-GATE_W / 4, GATE_H * 0.6], [GATE_W / 4, GATE_H * 0.6]]);
+  // the kit gates and doors carry last year's faded squares on their leaves: cover them in the leaf's own paint (the
+  // kit material, pointed at the palette cell, so it is lit like the door) and paste the new 福 squarely on top
+  function patch(slotName, w, h, offsets, list) {
+    const i = data.palette.slots.indexOf(slotName), G = data.palette.grid;
+    const geo = new THREE.PlaneGeometry(w, h), uv = geo.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, (i % G + 0.5) / G, 1 - (Math.floor(i / G) + 0.5) / G);
+    const mesh = new THREE.InstancedMesh(geo, village.kitMat, list.length * offsets.length);
+    const m4 = new THREE.Matrix4(), tmp = new THREE.Matrix4();
+    let k = 0;
+    for (const g of list) for (const [dx, y, dz = 0] of offsets) mesh.setMatrixAt(k++, m4.multiplyMatrices(g.m, tmp.makeTranslation(g.local.x + dx, y, g.local.z + dz)));
+    mesh.frustumCulled = false;
+    mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+  patch('door_red', 0.56, 0.76, [[-GATE_W / 4, GATE_H * 0.75, -0.012], [GATE_W / 4, GATE_H * 0.75, -0.012]], gates);
+  decal(fuMat, 0.66, 0.66, [[-GATE_W / 4, GATE_H * 0.75], [GATE_W / 4, GATE_H * 0.75]]);
   decal(stripMat, 0.26, 1.85, [[0.88, 1.2, 0], [-0.88, 1.2, n]], doors, (g) => g.slot);
   decal(bannerMat, 1.4, 0.3, [[0, 2.62]], doors, (g) => g.slot);
-  decal(fuMat, 0.45, 0.45, [[0, 1.55]], doors);
+  patch('door_maroon', 0.3, 0.3, [[-0.31, 1.47, -0.03], [0.31, 1.47, -0.03]], doors);
+  decal(fuMat, 0.36, 0.36, [[-0.31, 1.47], [0.31, 1.47]], doors);
   // the old home's gate, in the home quarter's own model (not a kit plot): its couplets on the frame posts
   {
     const hg = HOME_GATE;
-    const right = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 1.95), new THREE.MeshBasicMaterial({map: verticalCouplet(HOME_COUPLET[0]), side: THREE.DoubleSide}));
-    const left = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 1.95), new THREE.MeshBasicMaterial({map: verticalCouplet(HOME_COUPLET[1]), side: THREE.DoubleSide}));
-    const top = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.36), new THREE.MeshBasicMaterial({map: horizontal(HOME_COUPLET[2]), side: THREE.DoubleSide}));
+    const right = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 1.95), pasted(image('home_up.png')));
+    const left = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 1.95), pasted(image('home_down.png')));
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.36), pasted(image('home_banner.png')));
     // the gate faces west (-x); standing in the alley looking east, the viewer's right is +z
-    right.position.set(hg.x - 0.03, ground + 1.3, hg.z1 + 0.2);
-    left.position.set(hg.x - 0.03, ground + 1.3, hg.z0 - 0.2);
-    top.position.set(hg.frame - 0.04, ground + hg.top + 0.22, (hg.z0 + hg.z1) / 2);
+    right.position.set(hg.x - 0.01, ground + 1.3, hg.z1 + 0.2);
+    left.position.set(hg.x - 0.01, ground + 1.3, hg.z0 - 0.2);
+    top.position.set(hg.frame - 0.02, ground + hg.top + 0.22, (hg.z0 + hg.z1) / 2);
     for (const o of [right, left, top]) { o.rotation.y = -Math.PI / 2; root.add(o); }  // facing the alley (-x)
+  }
+  // The home model has a faded pink square on each gate leaf (last year's paper): paint them the leaves' own red, and
+  // paste this year's 斗方 福 squarely over where they were, flat on each leaf (one stands closed, one swung open).
+  {
+    const PINK = [0.8, 0.03, 0.13], DOOR = [0.37, 0.05, 0.07];
+    const near = (c, i, k) => Math.abs(c.getX(i) - k[0]) < 0.03 && Math.abs(c.getY(i) - k[1]) < 0.03 && Math.abs(c.getZ(i) - k[2]) < 0.03;
+    const squares = [];  // {sum: Vector3, n: normal, count}
+    scene.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || !/home quarter/.test(o.name)) return;
+      const P = o.geometry.attributes.position, C = o.geometry.attributes.color, N = o.geometry.attributes.normal;
+      if (!C) return;
+      o.updateMatrixWorld(true);
+      const v = new THREE.Vector3(), nv = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld);
+      let changed = false;
+      for (let i = 0; i < P.count; i += 3) {
+        if (!near(C, i, PINK)) continue;
+        v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
+        if (v.x < -37.6 || v.x > -35.6 || v.z < 110.8 || v.z > 114 || v.y < ground + 1.2) continue;  // only the home gate
+        for (let k = 0; k < 3; k++) C.setXYZ(i + k, ...DOOR);
+        changed = true;
+        nv.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
+        const c = new THREE.Vector3();
+        for (let k = 0; k < 3; k++) c.add(v.fromBufferAttribute(P, i + k).applyMatrix4(o.matrixWorld));
+        c.divideScalar(3);
+        // group the triangles by leaf (the closed one faces -x; the open one is turned towards -z)
+        // only the front faces of each square (its edges and back are recoloured, nothing pasted there)
+        const key = nv.x < -0.95 ? 0 : nv.x * -0.536 + nv.z * -0.844 > 0.95 ? 1 : -1;
+        if (key < 0) continue;
+        (squares[key] ||= {sum: new THREE.Vector3(), n: new THREE.Vector3(), count: 0});
+        squares[key].sum.add(c); squares[key].n.add(nv); squares[key].count++;
+      }
+      if (changed) C.needsUpdate = true;
+    });
+    const fuMatHome = pasted(image('home_fu.png'));
+    for (const sq of squares) {
+      if (!sq?.count) continue;
+      const c = sq.sum.divideScalar(sq.count), nrm = sq.n.normalize();
+      const fu = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), fuMatHome);
+      fu.position.copy(c).addScaledVector(nrm, 0.004);
+      fu.rotation.y = Math.atan2(nrm.x, nrm.z);  // the plane's +z turned along the leaf's outward normal
+      root.add(fu);
+    }
   }
   // lanterns: red bodies and gold caps that glow at night, two to a gate
   const lanternGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.42, 12);
