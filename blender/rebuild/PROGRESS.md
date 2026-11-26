@@ -500,3 +500,8 @@ The owner asked for more detailed houses, river and ponds, plants, fields and tr
     - twelve relatives in holiday clothes walking the lanes and waving
     - it sets the month to February if needed
   - **Vehicles:** `MeshWriter.round` bevels the body panels; tyres have shoulders, chrome rims and hub caps with bolts; the tricycle has a windscreen and wiper. `MODELS_V` is now '10c'.
+- **Couplets (27 Nov 2026):**
+  - Each gate and house door now shows one of 19 classic pairs (`COUPLETS` in `festival.js`), chosen by its position. Traditional layout: facing the gate, the 上联 (ending 仄) is on the right, the 下联 (ending 平) on the left, and the 横批 reads right to left.
+  - The pairs come from texture atlases, one draw call each; `customProgramCacheKey` keeps the strip and banner atlases on separate shader programs.
+  - The old home's gate, at the inner end of its entrance passage (x −38.6, z 105.6), has 忠厚传家久 · 诗书继世长 · 家和万事兴.
+  - Fixed: `?festival` no longer breaks start-up (it now waits until the page is set up).

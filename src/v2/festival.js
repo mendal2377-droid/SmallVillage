@@ -9,8 +9,33 @@ import {makeRig, bakeRig, POSE} from './creatures.js';
 const PLOTS = {home_like: [13.5, 1], grey_two: [12, 1], white_three: [12.5, 0], old_brick: [12, 1], pink_pitched: [11.5, 1],
   cream_two: [13, 1], brick_two: [11, 0], grey_pitched: [11, 1]};
 const GATE_W = 3.2, GATE_H = 2.6;
-const LINES = [['春回大地千山秀', '日暖神州万物荣', '万象更新'], ['天增岁月人增寿', '春满乾坤福满门', '四季平安'],
-  ['一年四季行好运', '八方财宝进家门', '家和万事兴']];
+// Classic folk couplets, as pasted on village gates: [上联, 下联, 横批]. The 上联 ends on a falling (仄) tone and
+// hangs on the right as you face the gate, the 下联 ends on a level (平) tone and hangs on the left, and the 横批
+// above reads right to left, in the traditional way.
+const COUPLETS = [
+  ['天增岁月人增寿', '春满乾坤福满门', '福满人间'],
+  ['春回大地千山秀', '日暖神州万物荣', '春意盎然'],
+  ['一帆风顺年年好', '万事如意步步高', '吉星高照'],
+  ['门迎百福福星照', '户纳千祥祥云开', '五福临门'],
+  ['和顺一门有百福', '平安二字值千金', '万象更新'],
+  ['春临大地百花艳', '节至人间万象新', '春回大地'],
+  ['五湖四海皆春色', '万水千山尽得辉', '万象更新'],
+  ['精耕细作丰收岁', '勤俭持家有余年', '五谷丰登'],
+  ['欢天喜地度佳节', '张灯结彩迎新春', '欢度春节'],
+  ['年年顺景财源广', '岁岁平安福寿多', '吉星高照'],
+  ['春风入喜财入户', '岁月更新福满门', '新春大吉'],
+  ['丹凤呈祥龙献瑞', '红桃贺岁杏迎春', '福满人间'],
+  ['绿竹别其三分景', '红梅正报万家春', '春回大地'],
+  ['冬去山明水秀', '春来鸟语花香', '春意盎然'],
+  ['一年四季行好运', '八方财宝进家门', '家和万事兴'],
+  ['迎新春江山锦绣', '辞旧岁事业辉煌', '春意盎然'],
+  ['百年天地回元气', '一统山河际太平', '国泰民安'],
+  ['瑞雪兆丰年', '红梅报新春', '辞旧迎新'],
+  ['人勤春来早', '家和福满门', '四季平安'],
+];
+// the old home: the classic of an old farming family
+const HOME_COUPLET = ['忠厚传家久', '诗书继世长', '家和万事兴'];
+const HOME_GATE = {x: -38.6, z: 105.62, w: 2.96};  // the gate at the inner end of the home's entrance passage, facing the lane
 
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas');
@@ -22,18 +47,36 @@ function canvasTex(w, h, draw) {
   return t;
 }
 const RED = '#c8202a', GOLD = '#f4d06a', FONT = '"KaiTi", "STKaiti", "SimHei", serif';
-function verticalCouplet(text) {
-  return canvasTex(64, 448, (g, w, h) => {
-    g.fillStyle = RED; g.fillRect(0, 0, w, h);
-    g.fillStyle = GOLD; g.font = `bold 50px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    [...text].forEach((ch, i) => g.fillText(ch, w / 2, 34 + i * 60));
-  });
+// painters: draw one couplet strip or 横批 into a tile of an atlas (x0, y0: the tile's corner)
+function paintVertical(g, x0, y0, w, h, text) {
+  g.fillStyle = RED; g.fillRect(x0, y0, w, h);
+  g.strokeStyle = GOLD; g.lineWidth = 2; g.strokeRect(x0 + 4, y0 + 4, w - 8, h - 8);
+  const ch = [...text], step = Math.min(60, (h - 24) / ch.length), top = y0 + (h - step * ch.length) / 2 + step / 2;
+  g.fillStyle = '#1a1208'; g.font = `bold ${Math.round(step * 0.8)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  ch.forEach((c, i) => g.fillText(c, x0 + w / 2, top + i * step));
 }
-const horizontal = (text) => canvasTex(320, 80, (g, w, h) => {
-  g.fillStyle = RED; g.fillRect(0, 0, w, h);
-  g.fillStyle = GOLD; g.font = `bold 56px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText([...text].join(' '), w / 2, h / 2 + 2);
-});
+function paintHorizontal(g, x0, y0, w, h, text) {
+  g.fillStyle = RED; g.fillRect(x0, y0, w, h);
+  g.strokeStyle = GOLD; g.lineWidth = 2; g.strokeRect(x0 + 4, y0 + 4, w - 8, h - 8);
+  const ch = [...text].reverse(), step = Math.min(70, (w - 24) / ch.length);  // read right to left
+  g.fillStyle = '#1a1208'; g.font = `bold ${Math.round(Math.min(step * 0.82, h * 0.7))}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  ch.forEach((c, i) => g.fillText(c, x0 + w / 2 + (i - (ch.length - 1) / 2) * step, y0 + h / 2 + 2));
+}
+const verticalCouplet = (text) => canvasTex(64, 448, (g, w, h) => paintVertical(g, 0, 0, w, h, text));
+const horizontal = (text) => canvasTex(320, 80, (g, w, h) => paintHorizontal(g, 0, 0, w, h, text));
+/** one texture holding many tiles (cols x rows), and a material whose instances pick their tile by `aSlot` */
+function atlasMaterial(tileW, tileH, cols, rows, paint) {
+  const tex = canvasTex(tileW * cols, tileH * rows, (g) => {
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) paint(g, c * tileW, r * tileH, tileW, tileH, r * cols + c);
+  });
+  const mat = new THREE.MeshBasicMaterial({map: tex, alphaTest: 0.5, side: THREE.DoubleSide});
+  mat.customProgramCacheKey = () => `atlas ${cols}x${rows}`;  // the shader text differs per layout: no shared program
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'attribute float aSlot;\n' + sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+      vMapUv = (vMapUv + vec2(mod(aSlot, ${cols}.0), ${rows - 1}.0 - floor(aSlot / ${cols}.0))) / vec2(${cols}.0, ${rows}.0);`);
+  };
+  return mat;
+}
 const fuTex = () => canvasTex(128, 128, (g, w, h) => {
   g.translate(w / 2, h / 2); g.rotate(Math.PI / 4);
   g.fillStyle = RED; g.fillRect(-44, -44, 88, 88);
@@ -74,29 +117,53 @@ export function createFestival({scene, camera, village, walk, player, climate, v
       doors.push({m, local: new THREE.Vector3(5.5 * r[4], 0, 0.08)});
     }
   }
-  function decal(tex, w, h, offsets, list = gates) {
-    const mat = new THREE.MeshBasicMaterial({map: tex, alphaTest: 0.5, side: THREE.DoubleSide});
-    const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(w, h), mat, list.length * offsets.length);
+  // every household chose its own couplet: a pair per gate or door from its position (stable from visit to visit)
+  const pick = (g) => {
+    const p = new THREE.Vector3().setFromMatrixPosition(g.m);
+    const h = Math.imul((Math.round(p.x * 7) * 73856093) ^ (Math.round(p.z * 7) * 19349663), 2654435761) >>> 0;
+    return h % COUPLETS.length;
+  };
+  for (const g of [...gates, ...doors]) g.slot = pick(g);
+  const n = COUPLETS.length;
+  // atlases: the 上联 strips in one row, the 下联 strips in another, the 横批 stacked in one column
+  const stripMat = atlasMaterial(64, 448, n, 2, (g, x, y, w, h, i) => paintVertical(g, x, y, w, h, COUPLETS[i % n][i < n ? 0 : 1]));
+  const bannerMat = atlasMaterial(320, 80, 1, n, (g, x, y, w, h, i) => paintHorizontal(g, x, y, w, h, COUPLETS[i][2]));
+  const fuMat = new THREE.MeshBasicMaterial({map: fuTex(), alphaTest: 0.5, side: THREE.DoubleSide});
+  function decal(mat, w, h, offsets, list = gates, slot = () => 0) {
+    const geo = new THREE.PlaneGeometry(w, h);
+    const count = list.length * offsets.length, slots = new Float32Array(count);
+    const mesh = new THREE.InstancedMesh(geo, mat, count);
     const m4 = new THREE.Matrix4(), tmp = new THREE.Matrix4();
     let k = 0;
-    for (const g of list) for (const [dx, y, rz] of offsets) {
-      tmp.makeRotationZ(rz || 0).setPosition(g.local.x + dx, y, g.local.z);
+    for (const g of list) for (const [dx, y, extra = 0] of offsets) {
+      tmp.makeTranslation(g.local.x + dx, y, g.local.z);
+      slots[k] = slot(g) + extra;
       mesh.setMatrixAt(k++, m4.multiplyMatrices(g.m, tmp));
     }
+    geo.setAttribute('aSlot', new THREE.InstancedBufferAttribute(slots, 1));
     mesh.frustumCulled = false;
     root.add(mesh);
     return mesh;
   }
-  const pair = LINES[0];
-  decal(verticalCouplet(pair[0]), 0.32, 2.0, [[-GATE_W / 2 - 0.3, 1.35]]);
-  decal(verticalCouplet(pair[1]), 0.32, 2.0, [[GATE_W / 2 + 0.3, 1.35]]);
-  decal(horizontal(pair[2]), 1.9, 0.42, [[0, GATE_H + 0.35]]);
-  decal(fuTex(), 0.62, 0.62, [[-GATE_W / 4, GATE_H * 0.6], [GATE_W / 4, GATE_H * 0.6]]);
-  const pair2 = LINES[1];
-  decal(verticalCouplet(pair2[0]), 0.26, 1.85, [[-0.88, 1.2]], doors);
-  decal(verticalCouplet(pair2[1]), 0.26, 1.85, [[0.88, 1.2]], doors);
-  decal(horizontal(pair2[2]), 1.4, 0.3, [[0, 2.62]], doors);
-  decal(fuTex(), 0.45, 0.45, [[0, 1.55]], doors);
+  // facing the gate: 上联 on the right (+x), 下联 on the left
+  decal(stripMat, 0.32, 2.0, [[GATE_W / 2 + 0.3, 1.35, 0], [-GATE_W / 2 - 0.3, 1.35, n]], gates, (g) => g.slot);
+  decal(bannerMat, 1.9, 0.42, [[0, GATE_H + 0.35]], gates, (g) => g.slot);
+  decal(fuMat, 0.62, 0.62, [[-GATE_W / 4, GATE_H * 0.6], [GATE_W / 4, GATE_H * 0.6]]);
+  decal(stripMat, 0.26, 1.85, [[0.88, 1.2, 0], [-0.88, 1.2, n]], doors, (g) => g.slot);
+  decal(bannerMat, 1.4, 0.3, [[0, 2.62]], doors, (g) => g.slot);
+  decal(fuMat, 0.45, 0.45, [[0, 1.55]], doors);
+  // the old home's gate, in the home quarter's own model (not a kit plot): its couplets on the frame posts
+  {
+    const hg = HOME_GATE, z = hg.z - 0.05;
+    const right = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 1.95), new THREE.MeshBasicMaterial({map: verticalCouplet(HOME_COUPLET[0]), side: THREE.DoubleSide}));
+    const left = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 1.95), new THREE.MeshBasicMaterial({map: verticalCouplet(HOME_COUPLET[1]), side: THREE.DoubleSide}));
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.36), new THREE.MeshBasicMaterial({map: horizontal(HOME_COUPLET[2]), side: THREE.DoubleSide}));
+    // seen from the lane (looking +z) the viewer's right is -x
+    right.position.set(hg.x - hg.w / 2 + 0.14, ground + 1.3, z);
+    left.position.set(hg.x + hg.w / 2 - 0.14, ground + 1.3, z);
+    top.position.set(hg.x, ground + 2.62, z);
+    for (const o of [right, left, top]) { o.rotation.y = Math.PI; root.add(o); }  // facing the lane (-z)
+  }
   // lanterns: red bodies and gold caps that glow at night, two to a gate
   const lanternGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.42, 12);
   const lanternMat = new THREE.MeshBasicMaterial({color: 0xd8302a});
@@ -215,7 +282,8 @@ export function createFestival({scene, camera, village, walk, player, climate, v
     if (!v) { life.fill(0); for (let i = 0; i < N; i++) pos[i * 3 + 1] = -999; shells.length = 0; }
   }
   btn.addEventListener('click', () => { sounds.unlock(); set(!on); });
-  if (new URLSearchParams(location.search).has('festival')) set(true);
+  // ?festival turns it on once the page has finished setting up (it changes the month, which the map listens to)
+  if (new URLSearchParams(location.search).has('festival')) setTimeout(() => set(true), 0);
 
   const up = new THREE.Vector3();
   return {
