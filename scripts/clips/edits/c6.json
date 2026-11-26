@@ -1,0 +1,187 @@
+{
+ "out": "我的村子_this_was_my_village.mp4",
+ "audio": "c6_village.wav",
+ "end_fade": 30,
+ "items": [
+  {
+   "still": "D:/blender/test0910/SmallVillage/blender/rebuild/renders/film/photo_old.png",
+   "frames": 180,
+   "zoom": [
+    1.3,
+    1.5
+   ],
+   "focus": [
+    0.5,
+    0.45
+   ]
+  },
+  {
+   "seq": "mo_aerial",
+   "first": 0,
+   "count": 150,
+   "xfade": 15
+  },
+  {
+   "seq": "c6_village",
+   "first": 0,
+   "count": 360,
+   "xfade": 15
+  },
+  {
+   "seq": "c6_village",
+   "first": 360,
+   "count": 240,
+   "xfade": 12
+  },
+  {
+   "seq": "c6_village",
+   "first": 600,
+   "count": 240,
+   "xfade": 12
+  },
+  {
+   "seq": "c4_seasons",
+   "first": 165,
+   "count": 165,
+   "xfade": 12
+  },
+  {
+   "seq": "c3_festival",
+   "first": 240,
+   "count": 210,
+   "xfade": 12
+  },
+  {
+   "color": [
+    0.06,
+    0.04,
+    0.03
+   ],
+   "frames": 150,
+   "xfade": 20
+  }
+ ],
+ "texts": [
+  {
+   "text": "这是一张老照片",
+   "at": 19,
+   "len": 139,
+   "y": 0.84,
+   "size": 80,
+   "font": "brush"
+  },
+  {
+   "text": "It began with an old photo",
+   "at": 27,
+   "len": 131,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "凭着记忆，一点点搭回了村子",
+   "at": 184,
+   "len": 109,
+   "y": 0.84,
+   "size": 80,
+   "font": "brush"
+  },
+  {
+   "text": "From memory, the village was built again",
+   "at": 192,
+   "len": 101,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "我的村子",
+   "at": 319,
+   "len": 322,
+   "y": 0.84,
+   "size": 110,
+   "font": "brush"
+  },
+  {
+   "text": "My village",
+   "at": 327,
+   "len": 314,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "小时候，每天从这条路跑过",
+   "at": 667,
+   "len": 202,
+   "y": 0.84,
+   "size": 80,
+   "font": "brush"
+  },
+  {
+   "text": "As a boy, I ran down this lane every day",
+   "at": 675,
+   "len": 194,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "家，就在这里",
+   "at": 895,
+   "len": 202,
+   "y": 0.84,
+   "size": 110,
+   "font": "brush"
+  },
+  {
+   "text": "Home was right here",
+   "at": 903,
+   "len": 194,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "夏天的杨树大道",
+   "at": 1123,
+   "len": 127,
+   "y": 0.84,
+   "size": 80,
+   "font": "brush"
+  },
+  {
+   "text": "The poplar road in summer",
+   "at": 1131,
+   "len": 119,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "过年，门上贴着新春联",
+   "at": 1276,
+   "len": 164,
+   "y": 0.84,
+   "size": 80,
+   "font": "brush"
+  },
+  {
+   "text": "New Year: fresh couplets on every gate",
+   "at": 1284,
+   "len": 156,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "回忆录系列　小村",
+   "at": 1468,
+   "len": 125,
+   "y": 0.54,
+   "size": 96,
+   "font": "brush"
+  },
+  {
+   "text": "Old Memory Series · SmallVillage",
+   "at": 1476,
+   "len": 117,
+   "y": 0.48,
+   "size": 44,
+   "box": false
+  }
+ ]
+}

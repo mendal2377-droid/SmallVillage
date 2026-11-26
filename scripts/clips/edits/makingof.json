@@ -1,0 +1,351 @@
+{
+ "out": "我们怎样搭起这个村子_how_we_built_the_village.mp4",
+ "audio": "makingof.wav",
+ "end_fade": 30,
+ "items": [
+  {
+   "still": "D:/blender/test0910/SmallVillage/blender/rebuild/renders/film/photo_old.png",
+   "frames": 150,
+   "zoom": [
+    1.3,
+    1.5
+   ]
+  },
+  {
+   "still": "D:/blender/test0910/SmallVillage/blender/rebuild/kit/renders/buildings_plots_summer.png",
+   "frames": 90,
+   "fit": "FILL",
+   "zoom": [
+    1.0,
+    1.0
+   ],
+   "focus": [
+    [
+     0.2,
+     0.5
+    ],
+    [
+     0.8,
+     0.5
+    ]
+   ],
+   "xfade": 12
+  },
+  {
+   "still": "D:/blender/test0910/SmallVillage/blender/rebuild/kit/renders/trees_poplar_summer.png",
+   "frames": 70,
+   "fit": "FILL",
+   "zoom": [
+    1.0,
+    1.0
+   ],
+   "focus": [
+    [
+     0.25,
+     0.5
+    ],
+    [
+     0.6,
+     0.5
+    ]
+   ],
+   "xfade": 8
+  },
+  {
+   "still": "D:/blender/test0910/SmallVillage/blender/rebuild/kit/renders/crops_wheat_summer.png",
+   "frames": 60,
+   "fit": "FILL",
+   "zoom": [
+    1.0,
+    1.0
+   ],
+   "focus": [
+    [
+     0.3,
+     0.5
+    ],
+    [
+     0.7,
+     0.5
+    ]
+   ],
+   "xfade": 8
+  },
+  {
+   "still": "D:/blender/test0910/SmallVillage/blender/rebuild/kit/renders/vehicles_summer.png",
+   "frames": 80,
+   "fit": "FILL",
+   "zoom": [
+    1.0,
+    1.0
+   ],
+   "focus": [
+    [
+     0.15,
+     0.6
+    ],
+    [
+     0.85,
+     0.5
+    ]
+   ],
+   "xfade": 8
+  },
+  {
+   "still": "D:/blender/test0910/SmallVillage/blender/rebuild/kit/renders/villagers.png",
+   "frames": 90,
+   "fit": "FILL",
+   "zoom": [
+    1.0,
+    1.0
+   ],
+   "focus": [
+    [
+     0.1,
+     0.5
+    ],
+    [
+     0.9,
+     0.5
+    ]
+   ],
+   "xfade": 8
+  },
+  {
+   "seq": "mo_aerial",
+   "first": 0,
+   "count": 270,
+   "xfade": 12
+  },
+  {
+   "seq": "c6_village",
+   "first": 380,
+   "count": 150,
+   "xfade": 12
+  },
+  {
+   "seq": "c6_village",
+   "first": 640,
+   "count": 120,
+   "xfade": 10
+  },
+  {
+   "seq": "c4_seasons",
+   "first": 40,
+   "count": 55
+  },
+  {
+   "seq": "c4_seasons",
+   "first": 205,
+   "count": 55
+  },
+  {
+   "seq": "c4_seasons",
+   "first": 370,
+   "count": 55
+  },
+  {
+   "seq": "c4_seasons",
+   "first": 535,
+   "count": 55
+  },
+  {
+   "seq": "c3_festival",
+   "first": 20,
+   "count": 170,
+   "xfade": 10
+  },
+  {
+   "still": "D:/blender/test0910/SmallVillage/blender/rebuild/renders/film/study/0300.png",
+   "frames": 90,
+   "fit": "FILL",
+   "zoom": [
+    1.0,
+    1.1
+   ],
+   "focus": [
+    [
+     0.45,
+     0.5
+    ],
+    [
+     0.5,
+     0.5
+    ]
+   ],
+   "xfade": 12
+  },
+  {
+   "still": "D:/blender/test0910/SmallVillage/blender/rebuild/renders/film/photo_old_claude.png",
+   "frames": 100,
+   "zoom": [
+    1.3,
+    1.5
+   ],
+   "xfade": 12
+  },
+  {
+   "color": [
+    0.06,
+    0.04,
+    0.03
+   ],
+   "frames": 170,
+   "xfade": 20
+  }
+ ],
+ "texts": [
+  {
+   "text": "一切，从一张老照片和记忆开始",
+   "at": 15,
+   "len": 116,
+   "y": 0.84,
+   "size": 70,
+   "font": "brush"
+  },
+  {
+   "text": "It all began with an old photo and memories",
+   "at": 23,
+   "len": 108,
+   "y": 0.785,
+   "size": 40
+  },
+  {
+   "text": "一件件做出房子、杨树、庄稼、车和乡亲",
+   "at": 153,
+   "len": 324,
+   "y": 0.84,
+   "size": 70,
+   "font": "brush"
+  },
+  {
+   "text": "Piece by piece: houses, poplars, crops, carts and people",
+   "at": 161,
+   "len": 316,
+   "y": 0.785,
+   "size": 40
+  },
+  {
+   "text": "把它们摆回记忆里的地方",
+   "at": 499,
+   "len": 236,
+   "y": 0.84,
+   "size": 70,
+   "font": "brush"
+  },
+  {
+   "text": "Put back where memory says they belong",
+   "at": 507,
+   "len": 228,
+   "y": 0.785,
+   "size": 40
+  },
+  {
+   "text": "让村子活过来",
+   "at": 757,
+   "len": 238,
+   "y": 0.84,
+   "size": 86,
+   "font": "brush"
+  },
+  {
+   "text": "And brought back to life",
+   "at": 765,
+   "len": 230,
+   "y": 0.785,
+   "size": 40
+  },
+  {
+   "text": "四季、天气、白天和黑夜",
+   "at": 1017,
+   "len": 188,
+   "y": 0.84,
+   "size": 70,
+   "font": "brush"
+  },
+  {
+   "text": "Seasons, weather, day and night",
+   "at": 1025,
+   "len": 180,
+   "y": 0.785,
+   "size": 40
+  },
+  {
+   "text": "还有过年",
+   "at": 1227,
+   "len": 136,
+   "y": 0.84,
+   "size": 86,
+   "font": "brush"
+  },
+  {
+   "text": "And the New Year",
+   "at": 1235,
+   "len": 128,
+   "y": 0.785,
+   "size": 40
+  },
+  {
+   "text": "也拍成了回忆录系列的短片",
+   "at": 1385,
+   "len": 136,
+   "y": 0.84,
+   "size": 70,
+   "font": "brush"
+  },
+  {
+   "text": "And the Old Memory Series films",
+   "at": 1393,
+   "len": 128,
+   "y": 0.785,
+   "size": 40
+  },
+  {
+   "text": "小村",
+   "at": 1551,
+   "len": 140,
+   "y": 0.6,
+   "size": 160,
+   "font": "brush",
+   "box": false
+  },
+  {
+   "text": "SmallVillage",
+   "at": 1557,
+   "len": 134,
+   "y": 0.53,
+   "size": 52,
+   "box": false
+  },
+  {
+   "text": "我和 Claude 一起搭建",
+   "at": 1571,
+   "len": 120,
+   "y": 0.44,
+   "size": 60,
+   "font": "brush",
+   "box": false
+  },
+  {
+   "text": "Built together with Claude",
+   "at": 1577,
+   "len": 114,
+   "y": 0.4,
+   "size": 38,
+   "box": false
+  },
+  {
+   "text": "small-village-eta.vercel.app",
+   "at": 1591,
+   "len": 100,
+   "y": 0.3,
+   "size": 36,
+   "box": false,
+   "color": [
+    0.95,
+    0.85,
+    0.6
+   ]
+  }
+ ]
+}

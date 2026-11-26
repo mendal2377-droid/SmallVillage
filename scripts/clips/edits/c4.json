@@ -1,0 +1,170 @@
+{
+ "out": "四季_one_village_four_seasons.mp4",
+ "audio": "c4_seasons.wav",
+ "end_fade": 22,
+ "items": [
+  {
+   "seq": "c4_places",
+   "first": 0,
+   "count": 58
+  },
+  {
+   "seq": "c4_places",
+   "first": 58,
+   "count": 58,
+   "xfade": 8
+  },
+  {
+   "seq": "c4_seasons",
+   "first": 40,
+   "count": 58,
+   "xfade": 8
+  },
+  {
+   "seq": "c4_places",
+   "first": 116,
+   "count": 58,
+   "xfade": 8
+  },
+  {
+   "seq": "c4_places",
+   "first": 174,
+   "count": 58,
+   "xfade": 8
+  },
+  {
+   "seq": "c4_seasons",
+   "first": 205,
+   "count": 58,
+   "xfade": 8
+  },
+  {
+   "seq": "c4_places",
+   "first": 232,
+   "count": 58,
+   "xfade": 8
+  },
+  {
+   "seq": "c4_places",
+   "first": 290,
+   "count": 58,
+   "xfade": 8
+  },
+  {
+   "seq": "c4_seasons",
+   "first": 370,
+   "count": 58,
+   "xfade": 8
+  },
+  {
+   "seq": "c4_places",
+   "first": 348,
+   "count": 58,
+   "xfade": 8
+  },
+  {
+   "seq": "c4_places",
+   "first": 406,
+   "count": 58,
+   "xfade": 8
+  },
+  {
+   "seq": "c4_seasons",
+   "first": 535,
+   "count": 58,
+   "xfade": 8
+  }
+ ],
+ "texts": [
+  {
+   "text": "一个村子，四季",
+   "at": 4,
+   "len": 70,
+   "y": 0.86,
+   "size": 100,
+   "font": "brush"
+  },
+  {
+   "text": "One village, four seasons",
+   "at": 10,
+   "len": 64,
+   "y": 0.805,
+   "size": 42
+  },
+  {
+   "text": "春",
+   "at": 61,
+   "len": 84,
+   "y": 0.62,
+   "size": 180,
+   "font": "brush"
+  },
+  {
+   "text": "Spring",
+   "at": 65,
+   "len": 80,
+   "y": 0.55,
+   "size": 46
+  },
+  {
+   "text": "夏",
+   "at": 159,
+   "len": 136,
+   "y": 0.62,
+   "size": 180,
+   "font": "brush"
+  },
+  {
+   "text": "Summer",
+   "at": 163,
+   "len": 132,
+   "y": 0.55,
+   "size": 46
+  },
+  {
+   "text": "秋",
+   "at": 309,
+   "len": 136,
+   "y": 0.62,
+   "size": 180,
+   "font": "brush"
+  },
+  {
+   "text": "Autumn",
+   "at": 313,
+   "len": 132,
+   "y": 0.55,
+   "size": 46
+  },
+  {
+   "text": "冬",
+   "at": 459,
+   "len": 144,
+   "y": 0.62,
+   "size": 180,
+   "font": "brush"
+  },
+  {
+   "text": "Winter",
+   "at": 463,
+   "len": 140,
+   "y": 0.55,
+   "size": 46
+  },
+  {
+   "text": "回忆录系列　小村",
+   "at": 529,
+   "len": 78,
+   "y": 0.12,
+   "size": 64,
+   "font": "brush"
+  },
+  {
+   "text": "Old Memory Series · SmallVillage",
+   "at": 534,
+   "len": 73,
+   "y": 0.08,
+   "size": 36
+  }
+ ]
+}

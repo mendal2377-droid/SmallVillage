@@ -518,3 +518,17 @@ The owner asked for more detailed houses, river and ponds, plants, fields and tr
   - `flora.js` rasterises the home quarter's roofs and slabs (above 1.2 m) onto a 0.5 m grid, so no plant grows under them. Flowering trees need about 2.5 m of clearance from any eave or building.
   - `build_layout.py` `prune_trees()` removes layout trees standing in or within 1.2 m of a plot, house block, the school or the home quarter (128 removed). None of the remaining 458 yard trees reaches into a building.
   - The home bicycle now stands against the yard's south wall (three.js −32, 114.2), out of the west wing and clear of the gate path. `MODELS_V` is now '10e'.
+
+## Social clips (27 Nov 2026)
+
+Vertical clips for social media (1080×1920, 30 fps, H.264 + AAC), in `E:/smallvillage_clips/` (drive D is full):
+- 过年夜 Spring Festival night (14.5 s): fireworks over the roofs, then the old home's gate.
+- 四季 One village, four seasons (20.3 s): each season shows two places (the lane of flowers, the wheat field, the pond) and then the poplar avenue.
+- 我的村子 This was my village (53 s): the old photo, the village from the air, the boy on the lane, the yard, the avenue, the New Year gate, the title card.
+- 我们怎样搭起这个村子 How we built the village (57 s): the old photo, the kit sheets, the aerial orbit, life, seasons, the festival, the films, and a "Built together with Claude" card.
+
+How they are made:
+- `scripts/clips/capture.mjs` records frames from the dev server in headless Edge, with a scripted camera and optionally the boy walking a path. Shot lists are in `scripts/clips/shots/*.json`; time only moves when the script steps it.
+- `scripts/clips/clip_edit.py` (Blender VSE) assembles frame sequences, panned or zoomed stills, dissolves, captions (Ma Shan Zheng for Chinese) and music. Edit lists are in `scripts/clips/edits/*.json`.
+- `scripts/clips/clips_audio.py` builds the music from the series' own tracks, plus a synthesised festival cue.
+- Rule from the owner: no real names, real photos or traced maps of the village in published media.

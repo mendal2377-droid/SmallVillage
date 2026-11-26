@@ -1,0 +1,65 @@
+{
+ "out": "过年夜_spring_festival_night.mp4",
+ "audio": "c3_festival.wav",
+ "end_fade": 20,
+ "items": [
+  {
+   "seq": "c3_festival",
+   "first": 0,
+   "count": 240
+  },
+  {
+   "seq": "c3_festival",
+   "first": 240,
+   "count": 210,
+   "xfade": 14
+  }
+ ],
+ "texts": [
+  {
+   "text": "过年啦",
+   "at": 12,
+   "len": 150,
+   "y": 0.8,
+   "size": 150,
+   "font": "brush"
+  },
+  {
+   "text": "Spring Festival in the old village",
+   "at": 30,
+   "len": 132,
+   "y": 0.73,
+   "size": 44
+  },
+  {
+   "text": "门上贴着新春联",
+   "at": 268,
+   "len": 110,
+   "y": 0.86,
+   "size": 84,
+   "font": "brush"
+  },
+  {
+   "text": "Fresh couplets on every gate",
+   "at": 278,
+   "len": 100,
+   "y": 0.81,
+   "size": 42
+  },
+  {
+   "text": "回忆录系列　小村",
+   "at": 370,
+   "len": 66,
+   "y": 0.12,
+   "size": 64,
+   "font": "brush"
+  },
+  {
+   "text": "Old Memory Series · SmallVillage",
+   "at": 375,
+   "len": 61,
+   "y": 0.08,
+   "size": 36
+  }
+ ]
+}

@@ -287,10 +287,14 @@ export function createFestival({scene, camera, village, walk, player, climate, v
     // from a courtyard somewhere within ~350 m of the camera, more of them further off
     // a courtyard 40-220 m from the viewer: near enough to fill the sky, never right overhead
     let g = null;
-    for (let k = 0; k < 30 && !g; k++) {
+    // mostly where the viewer is looking, so the sky in front is never empty
+    const look = new THREE.Vector3();
+    camera.getWorldDirection(look);
+    for (let k = 0; k < 60 && !g; k++) {
       const q = lanternPos[Math.floor(Math.random() * lanternPos.length)];
       const d = q && Math.hypot(q.x - camera.position.x, q.z - camera.position.z);
-      if (d > 40 && d < 220) g = q;
+      const ahead = q && ((q.x - camera.position.x) * look.x + (q.z - camera.position.z) * look.z) / (d * Math.hypot(look.x, look.z) || 1);
+      if (d > 40 && d < 220 && (k > 40 || ahead > 0.5)) g = q;
     }
     if (!g) return;
     const c = PALETTE[Math.floor(Math.random() * PALETTE.length)];
