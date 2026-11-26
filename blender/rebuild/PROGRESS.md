@@ -447,7 +447,7 @@ The second film of the Old Memory Series, about the owner's older brother (three
 - Beat 6, the hard years (new sets: the office, the stage, the print shop), beat 7 (now) and the ending (`film_ending.py` with the grown photo).
 - Captions and music in the edit.
 
-## Phase 10, a living village — done locally (26 Nov 2026, not pushed)
+## Phase 10, a living village — live (26 Nov 2026, main 6ee7e01)
 
 The owner asked for a more interesting, unforgettable village, with open-world (GTA-style) interaction in a gentle key.
 
