@@ -6,6 +6,7 @@ Reads src/v2/couplets.json and writes public/textures/festival/:
   strips.png   上联 (row 0) and 下联 (row 1) of every couplet, one column per couplet (tile 96 x 672)
   banners.png  the 横批, one row per couplet (tile 480 x 120), written right to left as tradition has it
   fu.png       the upside-down 福 on a red diamond, for the village gates
+  school_*.png the school gate's couplet (书山有路勤为径 · 学海无涯苦作舟)
   home_*.png   the old home's couplet, and its 斗方 福 after the owner's photo (gold outline and flourishes)
 Brush lettering: Ma Shan Zheng (马善政毛笔楷书), SIL Open Font License, in blender/rebuild/fonts/. Only these
 images are published, not the font.
@@ -129,6 +130,10 @@ def main():
     vertical(down, 128, 896).convert("RGB").save(os.path.join(OUT, "home_down.png"), optimize=True)
     horizontal(top, 640, 144).convert("RGB").save(os.path.join(OUT, "home_banner.png"), optimize=True)
     diamond(512, True).save(os.path.join(OUT, "home_fu.png"), optimize=True)
+    # the village school's gate pillars (wide strips, no lintel for a 横批)
+    up, down, _ = DATA["school"]
+    vertical(up, 128, 640).convert("RGB").save(os.path.join(OUT, "school_up.png"), optimize=True)
+    vertical(down, 128, 640).convert("RGB").save(os.path.join(OUT, "school_down.png"), optimize=True)
     for f in sorted(os.listdir(OUT)):
         print(f, os.path.getsize(os.path.join(OUT, f)))
 

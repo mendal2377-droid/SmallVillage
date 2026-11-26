@@ -150,6 +150,22 @@ export function createFestival({scene, camera, village, walk, player, climate, v
     top.position.set(hg.frame - 0.02, ground + hg.top + 0.22, (hg.z0 + hg.z1) / 2);
     for (const o of [right, left, top]) { o.rotation.y = -Math.PI / 2; root.add(o); }  // facing the alley (-x)
   }
+  // the village school: its couplet on the two white-tiled forecourt pillars (kit school: pillars at local x 14 and 20,
+  // their fronts 0.35 m out from the wall line), a lantern on top of each
+  const schoolLanterns = [];
+  for (const r of data.instances.school || []) {
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(r[0], r[1], r[2]), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r[3], 0)), new THREE.Vector3(1, 1, 1));
+    for (const [x, img] of [[20, 'school_up.png'], [14, 'school_down.png']]) {  // facing the gate, the 上联 is on the right (+x)
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 2.4), pasted(image(img)));
+      strip.position.set(x * r[4], 1.6, 0.36).applyMatrix4(m);
+      strip.rotation.y = r[3];
+      root.add(strip);
+      const l = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.46, 12), new THREE.MeshBasicMaterial({color: 0xd8302a}));
+      l.position.set(x * r[4], 3.0, 0.62).applyMatrix4(m);
+      root.add(l);
+      schoolLanterns.push(l);
+    }
+  }
   // The home model has a faded pink square on each gate leaf (last year's paper): paint them the leaves' own red, and
   // paste this year's 斗方 福 squarely over where they were, flat on each leaf (one stands closed, one swung open).
   {
@@ -212,6 +228,7 @@ export function createFestival({scene, camera, village, walk, player, climate, v
   const halos = [];
   for (let i = 0; i < 60; i++) { const s = new THREE.Sprite(haloMat); s.scale.setScalar(1.6); s.visible = false; root.add(s); halos.push(s); }
   const lanternPos = [];
+  for (const l of schoolLanterns) { l.material = lanternMat; lanternPos.push(l.position.clone()); }
   { const m4 = new THREE.Matrix4(), v = new THREE.Vector3(); for (let i = 0; i < lanterns.count; i++) { lanterns.getMatrixAt(i, m4); lanternPos.push(v.setFromMatrixPosition(m4).clone()); } }
   for (const z of [HOME_GATE.z0 - 0.15, HOME_GATE.z1 + 0.15]) {
     const l = new THREE.Mesh(lanternGeo, lanternMat);
