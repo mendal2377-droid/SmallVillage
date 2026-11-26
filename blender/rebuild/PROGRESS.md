@@ -514,3 +514,7 @@ The owner asked for more detailed houses, river and ponds, plants, fields and tr
   - On kit gates and house doors, the faded squares are covered by patches in the leaf's own palette colour (kit material), with the 福 centred on them.
   - Owner's follow-up: the kit gate's red sign board behind the 横批 is now painted over in the gate cap's own tile or brick, and the 横批 has no gold border. `MODELS_V` is now '10d' so browsers fetch the repainted images.
   - The village school's forecourt pillars carry 书山有路勤为径 · 学海无涯苦作舟 (no lintel for the 横批 学无止境), with a lantern on each pillar. Every gate in the village is now decorated: 432 courtyards, 15 house doors, the old home and the school.
+- **Trees and the bicycle (27 Nov 2026):**
+  - `flora.js` rasterises the home quarter's roofs and slabs (above 1.2 m) onto a 0.5 m grid, so no plant grows under them. Flowering trees need about 2.5 m of clearance from any eave or building.
+  - `build_layout.py` `prune_trees()` removes layout trees standing in or within 1.2 m of a plot, house block, the school or the home quarter (128 removed). None of the remaining 458 yard trees reaches into a building.
+  - The home bicycle now stands against the yard's south wall (three.js −32, 114.2), out of the west wing and clear of the gate path. `MODELS_V` is now '10e'.

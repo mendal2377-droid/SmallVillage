@@ -766,7 +766,7 @@ HOME_PROPS = [
     ("KIT stalk pile 0", -29.1, -116.3, 0.3, None, 2.6),
     ("KIT electric tricycle L0", -26.5, -110.6, 1.5708, None, 2.6),
     ("KIT e-scooter L0", -38.9, -115.6, 0.05, None, 2.6),
-    ("KIT bicycle L0", -36.9, -111.2, 0.0, None, 2.6),
+    ("KIT bicycle L0", -32.0, -114.2, 1.5708, None, 2.6),  # against the south wall of the yard, clear of the gate path
     ("KIT corn drying", -31.2, -112.0, 0.0, (9, 10), 2.6),
     ("KIT corn cob pile", -29.3, -115.6, 0.0, (9, 10, 11), 2.6),
     ("KIT urns", -35.8, -109.8, 0.0, None, 6.5),
@@ -1051,6 +1051,31 @@ nf = len(parcels)
 nw = utilities(c_util)
 nh = horizon(c_hor)
 ng = groves(c_tree)
+
+
+def prune_trees(trees, buildings, margin=1.2):
+    """Remove trees whose trunk stands inside, or within `margin` of, a courtyard plot, house block, the school or the
+    home quarter (rows are filled one after another, so a tree set behind one plot can land in the next)."""
+    bpy.context.view_layer.update()
+    rects = []
+    for o in buildings.all_objects:
+        if o.type != "MESH":
+            continue
+        pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        rects.append((min(p.x for p in pts), min(p.y for p in pts), max(p.x for p in pts), max(p.y for p in pts)))
+    for r in HOME_RECTS:
+        a, b = W((r[0], r[1])), W((r[2], r[3]))
+        rects.append((min(a.x, b.x), min(a.y, b.y), max(a.x, b.x), max(a.y, b.y)))
+    gone = 0
+    for o in list(trees.all_objects):
+        x, y = o.location.x, o.location.y
+        if any(r[0] - margin < x < r[2] + margin and r[1] - margin < y < r[3] + margin for r in rects):
+            bpy.data.objects.remove(o, do_unlink=True)
+            gone += 1
+    return gone
+
+
+print("PRUNED trees in or against buildings", prune_trees(c_tree, c_house))
 # the separate "dream area" (coast, beach, forest lakes kept from the old app) lives far beyond the horizon ring,
 # out of sight of the real village; this empty marks where the web build loads it on a deliberate transition
 dream = bpy.data.objects.new("DREAM AREA anchor", None)

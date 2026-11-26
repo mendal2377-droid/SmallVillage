@@ -10,7 +10,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const BASE = '/models/v2/';
 /** bump when the exported models change: browsers keep /models for a day, so the query makes them fetch the new files */
-export const MODELS_V = '10d';
+export const MODELS_V = '10e';
 const TILE = 300;
 // distance from the camera to the nearest edge of a tile: inside/next to the tile LOD0, < 450 m LOD1, beyond LOD2
 let LOD_DIST = [40, 450];

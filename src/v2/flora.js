@@ -384,8 +384,35 @@ export function createFlora(scene, village, crops) {
     return Math.abs(lx) < b[2] + pad && Math.abs(lz) < b[3] + pad;
   });
   const wet = (x, z) => ponds.some((o) => inside([x, z], o));
+  // roofs, slabs and eaves of the hand-built home quarter (the old home and its neighbours), rasterised once onto a
+  // 0.5 m grid: nothing grows under them (its walls are in nav.boxes, but its roofs are only in the model)
+  const roofs = new Set();
+  {
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+    scene.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || !/home quarter/.test(o.name)) return;
+      o.updateMatrixWorld(true);
+      const P = o.geometry.attributes.position, idx = o.geometry.index;
+      const tri = idx ? idx.count / 3 : P.count / 3;
+      for (let t = 0; t < tri; t++) {
+        const i0 = idx ? idx.getX(t * 3) : t * 3, i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1, i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+        a.fromBufferAttribute(P, i0).applyMatrix4(o.matrixWorld);
+        b.fromBufferAttribute(P, i1).applyMatrix4(o.matrixWorld);
+        c.fromBufferAttribute(P, i2).applyMatrix4(o.matrixWorld);
+        if (Math.min(a.y, b.y, c.y) < ground + 1.2) continue;
+        n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a));
+        if (Math.abs(n.y) < 0.4 * n.length()) continue;  // walls do not cover anything
+        for (let gx = Math.floor(Math.min(a.x, b.x, c.x) * 2); gx <= Math.floor(Math.max(a.x, b.x, c.x) * 2); gx++)
+          for (let gz = Math.floor(Math.min(a.z, b.z, c.z) * 2); gz <= Math.floor(Math.max(a.z, b.z, c.z) * 2); gz++) roofs.add(gx * 100003 + gz);
+      }
+    });
+  }
+  const underRoof = (x, z, r = 1) => {
+    for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if (roofs.has((Math.floor(x * 2) + dx) * 100003 + Math.floor(z * 2) + dz)) return true;
+    return false;
+  };
   const inRect = (r, x, z, pad = 0.25) => x > r[0] - pad && x < r[2] + pad && z > r[1] - pad && z < r[3] + pad;
-  const covered = (x, z) =>
+  const covered = (x, z) => underRoof(x, z) ||
     (data.nav.shelters || []).some((s) => inRect(s.rect, x, z)) ||
     (data.nav.surfaces || []).some((s) => s.height > ground + 1.2 && inRect(s.rect, x, z)) ||
     (bgrid.get(Math.floor(x / 10) * 100003 + Math.floor(z / 10)) || []).some((b) => {
@@ -401,6 +428,7 @@ export function createFlora(scene, village, crops) {
   let nSites = 0;
   function addSite(x, z, yaw, type, y = ground + 0.01) {
     if (type !== 'water' && type !== 'ridge' && type !== 'bank' && covered(x, z)) return;
+    if (type === 'tree' && underRoof(x, z, 5)) return;  // a crown needs ~2.5 m clear of any eave
     const k = Math.floor(x / CELL) * 100003 + Math.floor(z / CELL);
     if (!sites.has(k)) sites.set(k, []);
     sites.get(k).push(x, z, yaw, TYPES.indexOf(type), y);
@@ -425,7 +453,7 @@ export function createFlora(scene, village, crops) {
         // now and then a flowering tree a little way out from a wall among the houses
         if (!inHome && hash(Math.round(x * 3), Math.round(z * 3), 9) < 0.01) {
           const tx = x + normal[0] * side * 1.8, tz = z + normal[1] * side * 1.8;
-          if (!solid(tx, tz, 1.0) && !crops.onRoad(tx, tz, 1.0) && !wet(tx, tz)) addSite(tx, tz, 0, 'tree');
+          if (!solid(tx, tz, 2.5) && !crops.onRoad(tx, tz, 1.0) && !wet(tx, tz)) addSite(tx, tz, 0, 'tree');
         }
       }
     }
