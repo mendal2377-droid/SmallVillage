@@ -124,7 +124,7 @@ def festival(length=15.0):
             (A4, 0.5), (B4, 0.5), (D5, 1), (B4, 0.5), (A4, 0.5), (Fs4, 1), (E4, 0.5), (Fs4, 0.5), (A4, 1), (D4, 2)]
     beat = 0.42
     t = 0.6
-    for rep in range(2):
+    for rep in range(int(length / 7) + 1):
         for m, b in FOLK:
             if t > length - 1.5:
                 break
@@ -138,8 +138,8 @@ def festival(length=15.0):
         add(bass([D4, B4 - 12, A4 - 12, D4][k % 4] - 12), bt, -0.1, 0.35)
         add(noise_burst(0.07, 0.35, 0.02), bt + beat, 0.3, 0.12)
     # firecrackers by the gate (the second half) and fireworks far off all through
-    for k in range(260):
-        at = rng.uniform(7.8, length - 0.5)
+    for k in range(int(26 * length)):
+        at = rng.uniform(0.5, length - 0.5)
         add(noise_burst(0.05, 0.6, 0.012), at, rng.uniform(-0.8, 0.8), rng.uniform(0.04, 0.12))
     for at in np.sort(rng.uniform(0.3, length - 1.0, 11)):
         add(boom(), at, rng.uniform(-0.6, 0.6), rng.uniform(0.12, 0.25))
@@ -150,8 +150,9 @@ def festival(length=15.0):
 def main():
     a = sys.argv
     music1 = load(os.path.join(FILM, "music.wav"))
-    save("c3_festival.wav", festival())
+    save("c3_festival.wav", festival(45.5))
     save("c4_seasons.wav", fades(cut(music1, 26, 46.5), 0.5, 2.0))
+    save("memories.wav", fades(join([cut(music1, 0, 12), cut(music1, 26, 72), cut(music1, 30, 50), cut(music1, 72, 81.5)], 1.2), 0.6, 3.5))
     save("c6_village.wav", fades(join([cut(music1, 0, 12), cut(music1, 26, 67.5), cut(music1, 72, 81.5)], 1.2), 0.6, 3.0))
     if "--making-of" in a:
         n = float(a[a.index("--making-of") + 1])

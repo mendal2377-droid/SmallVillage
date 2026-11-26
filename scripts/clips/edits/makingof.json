@@ -333,19 +333,6 @@
    "y": 0.4,
    "size": 38,
    "box": false
-  },
-  {
-   "text": "small-village-eta.vercel.app",
-   "at": 1591,
-   "len": 100,
-   "y": 0.3,
-   "size": 36,
-   "box": false,
-   "color": [
-    0.95,
-    0.85,
-    0.6
-   ]
   }
  ]
 }

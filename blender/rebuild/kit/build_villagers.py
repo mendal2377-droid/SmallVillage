@@ -105,7 +105,10 @@ def apron(R, d):
 
 
 EXTRAS = {"farmer": (hat, hoe), "grandpa": (fan,), "postman": (satchel,), "shopkeeper": (apron,)}
-NAMES = ["grandpa", "granny", "farmer", "aunt", "shopkeeper", "postman", "kid girl", "kid boy", "driver", "woman", "young man", "jacket", "teen"]
+NAMES = ["grandpa", "granny", "farmer", "aunt", "shopkeeper", "postman", "kid girl", "kid boy", "driver", "woman", "young man", "jacket", "teen",
+         # the owner's family for the New Year dinner (looks from the Chapter 02 film): parents, the elder brother, his wife
+         # and their son and daughter, the owner and his wife
+         "father", "mother", "huan", "wife", "son", "daughter", "me", "girl"]
 
 
 def build():

@@ -265,22 +265,46 @@ export function createFestival({scene, camera, village, walk, player, climate, v
   }
 
   // ---------------------------------------------------------------- fireworks: shells with their own colours
-  const N = 6000;
-  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), base = new Float32Array(N * 3), vel = new Float32Array(N * 3);
-  const life = new Float32Array(N), max = new Float32Array(N), drag = new Float32Array(N);
-  for (let i = 0; i < N; i++) pos[i * 3 + 1] = -999;
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const sparks = new THREE.Points(geo, new THREE.PointsMaterial({size: 1.3, map: dot, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false}));
-  sparks.frustumCulled = false;
-  root.add(sparks);
-  let next = 0;
-  function emit(x, y, z, vx, vy, vz, secs, c, dr = 0.9) {
-    const i = next++ % N;
-    pos.set([x, y, z], i * 3); vel.set([vx, vy, vz], i * 3); base.set(c, i * 3);
-    life[i] = max[i] = secs; drag[i] = dr;
+  // two pools of glowing points: the sky (big sparks, seen from far) and close-up things (sparkler, fountain, steam)
+  function pool(N, size) {
+    const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), base = new Float32Array(N * 3), vel = new Float32Array(N * 3);
+    const life = new Float32Array(N), max = new Float32Array(N), drag = new Float32Array(N), grav = new Float32Array(N);
+    for (let i = 0; i < N; i++) pos[i * 3 + 1] = -999;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({size, map: dot, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false}));
+    pts.frustumCulled = false;
+    root.add(pts);
+    let next = 0;
+    return {
+      emit(x, y, z, vx, vy, vz, secs, c, dr = 0.9, g = -6) {
+        const i = next++ % N;
+        pos.set([x, y, z], i * 3); vel.set([vx, vy, vz], i * 3); base.set(c, i * 3);
+        life[i] = max[i] = secs; drag[i] = dr; grav[i] = g;
+      },
+      clear() { life.fill(0); for (let i = 0; i < N; i++) pos[i * 3 + 1] = -999; },
+      update(dt, bright) {
+        let alive = false;
+        for (let i = 0; i < N; i++) {
+          if (life[i] <= 0) continue;
+          life[i] -= dt;
+          if (life[i] <= 0) { pos[i * 3 + 1] = -999; col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0; continue; }
+          alive = true;
+          const k = 1 - drag[i] * dt;
+          vel[i * 3] *= k; vel[i * 3 + 1] = vel[i * 3 + 1] * k + grav[i] * dt; vel[i * 3 + 2] *= k;
+          pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
+          const f = Math.min(1, life[i] / max[i] * 1.6) * bright * (0.75 + Math.random() * 0.5);  // twinkle
+          col[i * 3] = base[i * 3] * f; col[i * 3 + 1] = base[i * 3 + 1] * f; col[i * 3 + 2] = base[i * 3 + 2] * f;
+        }
+        pts.visible = alive;
+        geo.attributes.position.needsUpdate = true;
+        geo.attributes.color.needsUpdate = true;
+      },
+    };
   }
+  const burstPool = pool(6000, 1.3), near = pool(3000, 0.09);
+  const emit = (...a) => burstPool.emit(...a);
   const PALETTE = [[1, 0.12, 0.08], [1, 0.62, 0.08], [0.2, 0.45, 1], [0.25, 1, 0.3], [1, 0.2, 0.75], [1, 0.92, 0.7], [1, 0.38, 0.03], [0.7, 0.3, 1]];
   const shells = [];  // rising shells: {x, y, z, vy, top, c, kind}
   function launch() {
@@ -294,7 +318,8 @@ export function createFestival({scene, camera, village, walk, player, climate, v
       const q = lanternPos[Math.floor(Math.random() * lanternPos.length)];
       const d = q && Math.hypot(q.x - camera.position.x, q.z - camera.position.z);
       const ahead = q && ((q.x - camera.position.x) * look.x + (q.z - camera.position.z) * look.z) / (d * Math.hypot(look.x, look.z) || 1);
-      if (d > 40 && d < 220 && (k > 40 || ahead > 0.5)) g = q;
+      const far = Math.max(220, camera.position.y * 2.2);
+      if (d > 40 && d < far && (k > 40 || ahead > 0.5)) g = q;
     }
     if (!g) return;
     const c = PALETTE[Math.floor(Math.random() * PALETTE.length)];
@@ -347,6 +372,136 @@ export function createFestival({scene, camera, village, walk, player, climate, v
     return {x: pts[0][0], z: pts[0][1], dx: 0, dz: 1};
   }
 
+  // ---------------------------------------------------------------- 赶集: the New Year market along the lane by home
+  // (by day), 年夜饭: dumplings on the table in the old home's side room (evening), 放花炮: children with a sparkler
+  // and a fountain by the lane (dusk and night)
+  const scenes = new THREE.Group();
+  root.add(scenes);
+  const solid = (c) => new THREE.MeshLambertMaterial({color: c});
+  const M = {lightWood: solid(0xc8a070), wood: solid(0x8a5a36), woodD: solid(0x5e3a22), red: solid(0xc8262c), redD: solid(0x9a1a20), gold: solid(0xe8b84a),
+    white: solid(0xf4efe4), cream: solid(0xf2e6c8), orange: solid(0xf08a1c), apple: solid(0xd23a2a), green: solid(0x4f8a3a),
+    blue: solid(0x3f6aa8), cloth: solid(0xd8c8a0), dark: solid(0x2a2420), steel: solid(0x6a6a6a), yellow: solid(0xf2c62a), pink: solid(0xe86a9a)};
+  const box = (w, h, d, m, x, y, z, parent) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
+  const cyl = (r0, r1, h, m, x, y, z, parent, seg = 10) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
+  const ball = (r, m, x, y, z, parent) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), m); o.position.set(x, y, z); parent.add(o); return o; };
+
+  // -- the market: ten stalls on the north side of the lane, awnings in bright cloth, the things everyone bought for the New Year
+  const market = new THREE.Group();
+  scenes.add(market);
+  const GOODS = ['couplets', 'lanterns', 'firecrackers', 'oranges', 'sweets', 'apples', 'couplets', 'toys', 'firecrackers', 'vegetables'];
+  const AWN = [M.red, M.blue, M.yellow, M.red, M.green, M.blue, M.red, M.pink, M.yellow, M.green];
+  const sellers = [];
+  const SELL = ['grandpa', 'aunt', 'jacket', 'woman', 'shopkeeper', 'driver', 'granny', 'young man', 'woman', 'farmer'];
+  GOODS.forEach((kind, i) => {
+    const x = -97 + i * 3.9, z = 90.4, s = new THREE.Group();
+    s.position.set(x, ground, z);
+    market.add(s);
+    box(2.2, 0.08, 0.9, M.wood, 0, 0.78, 0, s);                       // the table top
+    for (const dx of [-1, 1]) for (const dz of [-1, 1]) cyl(0.03, 0.03, dz < 0 ? 2.3 : 0.78, M.woodD, dx * 1.05, (dz < 0 ? 2.3 : 0.78) / 2, dz * 0.4, s, 5);
+    box(2.2, 0.02, 0.55, M.cloth, 0, 0.83, 0.1, s);                   // a cloth on the table
+    const awn = box(2.5, 0.05, 1.5, AWN[i], 0, 2.15, -0.1, s);
+    awn.rotation.x = -0.18;
+    for (let k = 0; k < 6; k++) box(0.4, 0.18, 0.02, k % 2 ? M.white : AWN[i], -1.05 + k * 0.42, 1.98, 0.62, s);  // the scalloped edge
+    // the goods
+    for (let k = 0; k < 7; k++) {
+      const gx = -0.9 + k * 0.3;
+      if (kind === 'couplets') { box(0.24, 0.02, 0.5, M.red, gx, 0.86, 0.05, s); box(0.16, 0.8, 0.01, M.red, gx, 1.6, -0.38, s); }
+      if (kind === 'lanterns') { cyl(0.13, 0.13, 0.22, M.red, gx, 1.75 - (k % 2) * 0.2, 0.1, s); cyl(0.07, 0.07, 0.04, M.gold, gx, 1.88 - (k % 2) * 0.2, 0.1, s); }
+      if (kind === 'firecrackers') { const b = cyl(0.06, 0.06, 0.45, M.red, gx, 0.95, 0.05, s, 8); b.rotation.z = Math.PI / 2; box(0.2, 0.01, 0.12, M.gold, gx, 1.01, 0.05, s); }
+      if (kind === 'oranges' || kind === 'apples') for (let j = 0; j < 4; j++) ball(0.07, kind === 'oranges' ? M.orange : M.apple, gx + (j % 2) * 0.12 - 0.06, 0.9 + (j > 1 ? 0.1 : 0), 0.05 + (j % 2) * 0.1, s);
+      if (kind === 'sweets') box(0.22, 0.12, 0.3, [M.pink, M.yellow, M.red, M.green][k % 4], gx, 0.9, 0.05, s);
+      if (kind === 'toys') { ball(0.09, [M.yellow, M.blue, M.pink][k % 3], gx, 0.92, 0.05, s); cyl(0.004, 0.004, 0.5, M.woodD, gx + 0.1, 1.1, -0.1, s, 3); }
+      if (kind === 'vegetables') { ball(0.11, M.green, gx, 0.93, 0.05, s).scale.set(0.9, 1.2, 0.9); }
+    }
+    // the seller behind the table, and a collider so the boy walks round the stall
+    const t = villagerTemplates[SELL[i]];
+    if (t) {
+      const rig = bakeRig(makeRig(t));
+      rig.root.position.set(x, ground, z - 0.75);
+      rig.root.rotation.y = Math.PI;  // facing the lane (+z)
+      market.add(rig.root);
+      sellers.push(rig);
+    }
+  });
+  // shoppers: villagers browsing up and down the stalls
+  const shoppers = [];
+  ['woman', 'kid girl', 'driver', 'granny', 'teen', 'young man', 'kid boy', 'aunt', 'jacket', 'woman'].forEach((id, i) => {
+    if (!villagerTemplates[id]) return;
+    const rig = bakeRig(makeRig(villagerTemplates[id]));
+    market.add(rig.root);
+    shoppers.push({rig, x0: -98 + (i % 5) * 8, span: 6 + (i % 3) * 3, z: 92.0 + (i % 3) * 0.9, ph: i * 1.7, v: 0.7 + (i % 4) * 0.15, stop: (i % 4) * 2.3});
+  });
+
+  // -- the New Year's Eve dinner (年夜饭) in the old home's courtyard, in front of the main house under the lanterns:
+  // the whole family round a round table - the parents at the head, the elder brother's family, the owner and his wife
+  const dinner = new THREE.Group();
+  const FLOOR = 0.2, TX = -31.6, TZ = 110.9, TR = 0.78;
+  dinner.position.set(TX, FLOOR, TZ);
+  scenes.add(dinner);
+  cyl(TR, TR, 0.05, M.woodD, 0, 0.74, 0, dinner, 28);                // the round table top
+  cyl(0.1, 0.16, 0.72, M.woodD, 0, 0.36, 0, dinner, 10);              // its pedestal
+  cyl(0.3, 0.34, 0.04, M.woodD, 0, 0.02, 0, dinner, 14);
+  const plate = (x, z, r = 0.14) => cyl(r, r * 0.8, 0.02, M.white, x, 0.775, z, dinner, 16);
+  plate(0, 0, 0.22);                                                   // the big plate of dumplings in the middle
+  const dumpGeo = new THREE.SphereGeometry(0.05, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.4, 0.8, 0.7);
+  for (let k = 0; k < 16; k++) {
+    const a = k / 16 * Math.PI * 2 * (k < 10 ? 1 : 1.6), r = k < 10 ? 0.14 : 0.06;
+    const d = new THREE.Mesh(dumpGeo, M.cream);
+    d.position.set(Math.cos(a) * r, 0.79, Math.sin(a) * r);
+    d.rotation.y = a + Math.PI / 2;
+    dinner.add(d);
+  }
+  // the dishes in a ring: 年年有鱼 the whole fish, braised pork, greens, cold dishes, peanuts
+  const DISHES = [[0x9a5228, [2.6, 0.6, 1]], [0x8a3a1a, [1.5, 0.6, 1.3]], [0x4f8a3a, [1.6, 0.5, 1.3]], [0xd8a040, [1.4, 0.5, 1.4]], [0xa04030, [1.3, 0.6, 1.3]], [0xe8d8b0, [1.4, 0.5, 1.4]]];
+  DISHES.forEach(([c, sc], k) => {
+    const a = k / DISHES.length * Math.PI * 2 + 0.3, x = Math.cos(a) * 0.42, z = Math.sin(a) * 0.42;
+    plate(x, z, 0.12);
+    ball(0.05, solid(c), x, 0.8, z, dinner).scale.set(...sc);
+  });
+  const FAMILY = ['father', 'mother', 'wife', 'son', 'daughter', 'huan', 'girl', 'me'];  // round the table, the parents at the head
+  const diners = [];
+  FAMILY.forEach((id, k) => {
+    const a = -Math.PI / 2 + (k - 0.5) / FAMILY.length * Math.PI * 2;  // the head of the table to the north, facing the yard
+    const x = Math.cos(a) * (TR + 0.3), z = Math.sin(a) * (TR + 0.3);
+    const bx = Math.cos(a) * (TR - 0.12), bz = Math.sin(a) * (TR - 0.12);
+    cyl(0.05, 0.035, 0.05, M.white, bx, 0.795, bz, dinner, 10);     // a bowl at each place
+    const ch = box(0.008, 0.008, 0.22, M.wood, bx + Math.sin(a) * 0.08, 0.78, bz - Math.cos(a) * 0.08, dinner); ch.rotation.y = -a;
+    // a light wooden chair: thin legs, a slatted seat and a low back, turned to the table
+    const chair = new THREE.Group();
+    chair.position.set(Math.cos(a) * (TR + 0.36), 0, Math.sin(a) * (TR + 0.36));
+    chair.rotation.y = Math.atan2(chair.position.x, chair.position.z);
+    for (const [lx, lz] of [[-0.16, -0.16], [0.16, -0.16], [-0.16, 0.16], [0.16, 0.16]]) box(0.03, lz > 0 ? 0.82 : 0.42, 0.03, M.lightWood, lx, (lz > 0 ? 0.82 : 0.42) / 2, lz, chair);
+    box(0.38, 0.03, 0.36, M.lightWood, 0, 0.43, 0, chair);
+    for (const y of [0.62, 0.76]) box(0.36, 0.05, 0.02, M.lightWood, 0, y, 0.16, chair);
+    dinner.add(chair);
+    if (!villagerTemplates[id]) return;
+    const rig = bakeRig(makeRig(villagerTemplates[id]));
+    rig.root.position.set(x, 0, z);
+    rig.root.rotation.y = Math.atan2(x, z);  // facing the middle of the table
+    dinner.add(rig.root);
+    diners.push(rig);
+  });
+  const lamp = new THREE.PointLight(0xffc880, 6, 6, 1.6);
+  lamp.position.set(0, 2.2, 0);
+  dinner.add(lamp);
+
+  // -- the children's fireworks by the lane: a sparkler, a fountain on the ground
+  const kidsFw = new THREE.Group();
+  scenes.add(kidsFw);
+  const KX = -50, KZ = 92.6;
+  const kids = [];
+  for (const [id, dx, yaw] of [['kid boy', -0.6, 0.6], ['kid girl', 1.1, -0.5]]) {
+    if (!villagerTemplates[id]) continue;
+    const rig = bakeRig(makeRig(villagerTemplates[id]));
+    rig.root.position.set(KX + dx, ground, KZ);
+    rig.root.rotation.y = yaw;
+    kidsFw.add(rig.root);
+    kids.push(rig);
+  }
+  const fountain = cyl(0.08, 0.1, 0.18, M.red, KX + 0.4, ground + 0.09, KZ - 1.4, kidsFw, 10);
+  const sparkler = cyl(0.004, 0.004, 0.45, M.steel, 0, 0, 0, kidsFw, 3);
+  const hand = new THREE.Vector3();
+
   // ---------------------------------------------------------------- the switch on the calendar card
   const body = document.querySelector('.v2-cal-body');
   const row = document.createElement('div');
@@ -354,14 +509,15 @@ export function createFestival({scene, camera, village, walk, player, climate, v
   row.innerHTML = '<button type="button" class="v2-festival-btn" aria-pressed="false">🧧 过年 Spring Festival</button>';
   body?.append(row);
   const btn = row.querySelector('button');
-  let on = false, launchT = 0, popT = 0, haloT = 0;
+  let on = false, launchT = 0, popT = 0, haloT = 0, boost = 1;
   function set(v) {
     on = v;
     root.visible = v;
     btn.setAttribute('aria-pressed', String(v));
     btn.classList.toggle('on', v);
     if (v && ![1, 2].includes(climate.month)) climate.setMonth(2);  // the holiday falls in January or February
-    if (!v) { life.fill(0); for (let i = 0; i < N; i++) pos[i * 3 + 1] = -999; shells.length = 0; }
+    climate.setTag?.(v ? '除夕 · 腊月三十' : null);  // the calendar shows New Year's Eve, not just the month
+    if (!v) { burstPool.clear(); near.clear(); shells.length = 0; }
   }
   btn.addEventListener('click', () => { sounds.unlock(); set(!on); });
   // ?festival turns it on once the page has finished setting up (it changes the month, which the map listens to)
@@ -370,12 +526,14 @@ export function createFestival({scene, camera, village, walk, player, climate, v
   const up = new THREE.Vector3();
   return {
     get on() { return on; }, set, gates,
+    /** more fireworks at once (a film's wide shot over the whole village) */
+    setBoost(k) { boost = k; },
     update(dt, t) {
       if (!on) return;
       const h = getHour(), night = h >= 17.5 || h < 5.5;
       lanternMat.color.setHex(night ? 0xff5a3a : 0xc8282a);
       // fireworks all evening, a few by day (smoke-white in daylight), and the pop of firecrackers
-      if ((launchT -= dt) <= 0) { launchT = night ? 0.15 + Math.random() * 0.35 : 2.5 + Math.random() * 4; if (night || Math.random() < 0.5) launch(); }
+      if ((launchT -= dt) <= 0) { launchT = (night ? 0.15 + Math.random() * 0.35 : 2.5 + Math.random() * 4) / boost; if (night || Math.random() < 0.5) launch(); }
       if ((popT -= dt) <= 0) { popT = 0.6 + Math.random() * 2.5; if (Math.random() < 0.6) sounds.crackle(); }
       for (let i = shells.length - 1; i >= 0; i--) {
         const s = shells[i];
@@ -384,21 +542,8 @@ export function createFestival({scene, camera, village, walk, player, climate, v
         emit(s.x + (Math.random() - 0.5) * 0.2, s.y, s.z, 0, -2, 0, 0.5, [1, 0.75, 0.4], 2);
         if (s.y >= ground + s.top || s.vy < 4) { burst(s); shells.splice(i, 1); }
       }
-      let alive = false;
-      for (let i = 0; i < N; i++) {
-        if (life[i] <= 0) continue;
-        life[i] -= dt;
-        if (life[i] <= 0) { pos[i * 3 + 1] = -999; col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0; continue; }
-        alive = true;
-        const k = 1 - drag[i] * dt;
-        vel[i * 3] *= k; vel[i * 3 + 1] = vel[i * 3 + 1] * k - 6 * dt; vel[i * 3 + 2] *= k;
-        pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
-        const f = Math.min(1, life[i] / max[i] * 1.6) * (night ? 0.8 : 0.3) * (0.75 + Math.random() * 0.5);  // twinkle
-        col[i * 3] = base[i * 3] * f; col[i * 3 + 1] = base[i * 3 + 1] * f; col[i * 3 + 2] = base[i * 3 + 2] * f;
-      }
-      sparks.visible = alive;
-      geo.attributes.position.needsUpdate = true;
-      geo.attributes.color.needsUpdate = true;
+      burstPool.update(dt, night ? 0.8 : 0.3);
+      near.update(dt, 1);
       // sky lanterns: released through the evening, rising and drifting with the wind, flickering
       const w = climate.state?.wind ?? 0.3, m4s = new THREE.Matrix4(), qs = new THREE.Quaternion(), ss = new THREE.Vector3(1, 1, 1);
       sky.visible = night;
@@ -426,6 +571,48 @@ export function createFestival({scene, camera, village, walk, player, climate, v
         haloT = 0.5;
         const near = night ? lanternPos.filter((p) => Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 90).slice(0, halos.length) : [];
         halos.forEach((s, i) => { s.visible = i < near.length; if (s.visible) s.position.copy(near[i]); });
+      }
+      // the scenes of the day: the market by day, the dinner and the children's fireworks in the evening
+      market.visible = h >= 8 && h < 17;  // the New Year's Eve market goes on until the light fades
+      dinner.visible = h >= 17.5 && h < 22;
+      kidsFw.visible = h >= 17.5 && h < 21.5;
+      if (market.visible) {
+        for (const [k, r] of sellers.entries()) { POSE.biped(r, t + k, 0, 0); r.parts['arm R'].rotation.x = 0.5 + Math.sin(t * 1.3 + k) * 0.35; }
+        for (const sh of shoppers) {
+          const u = (t * sh.v / sh.span + sh.ph) % 2, back = u > 1, f = back ? 2 - u : u;
+          const pause = Math.sin(t * 0.4 + sh.stop) > 0.6;  // stopping to look at a stall now and then
+          const x = sh.x0 + f * sh.span;
+          sh.rig.root.position.set(x, ground, sh.z);
+          sh.rig.root.rotation.y = pause ? Math.PI : back ? -Math.PI / 2 : Math.PI / 2;
+          POSE.biped(sh.rig, t + sh.ph, pause ? 0 : 1.1, t * 4 + sh.ph);
+        }
+      }
+      if (dinner.visible) {
+        for (const [k, r] of diners.entries()) {
+          POSE.biped(r, t + k, 0, 0);
+          const P = r.parts;
+          P.hips.position.y -= (r.rest.hips?.p.y ?? 0.9) * 0.47;
+          P['leg L'].rotation.x = P['leg R'].rotation.x = 1.45;
+          P['knee L'].rotation.x = P['knee R'].rotation.x = -1.4;
+          P['arm R'].rotation.x = 1.0 + Math.max(0, Math.sin(t * 1.6 + k * 2)) * 0.5;  // reaching for the dumplings
+          P['arm L'].rotation.x = 0.7;
+        }
+        if (Math.random() < dt * 30) near.emit(TX + (Math.random() - 0.5) * 0.2, FLOOR + 0.85, TZ + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.05, 0.25, 0, 2.2, [0.5, 0.5, 0.5], 0.4, 0.1);  // steam rising
+      }
+      if (kidsFw.visible) {
+        const [boy, girl] = kids;
+        if (boy) {
+          POSE.biped(boy, t, 0, 0);
+          boy.parts['arm R'].rotation.x = 2.2 + Math.sin(t * 5) * 0.5;  // waving the sparkler in circles
+          boy.parts['arm R'].rotation.z = Math.cos(t * 5) * 0.4;
+          boy.root.updateMatrixWorld(true);
+          boy.parts['arm R'].localToWorld(hand.set(0, -0.45, 0.05));
+          sparkler.position.copy(hand).y += 0.22;
+          for (let k = 0; k < 6; k++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 1.5; near.emit(hand.x, hand.y + 0.42, hand.z, Math.cos(a) * v, Math.random() * 1.5, Math.sin(a) * v, 0.35, [1, 0.85, 0.45], 3); }
+        }
+        if (girl) { POSE.biped(girl, t + 1, 0, 0); girl.parts['arm L'].rotation.x = girl.parts['arm R'].rotation.x = 2.6; girl.parts['arm L'].rotation.z = -0.5; girl.parts['arm R'].rotation.z = 0.5; }  // hands over her ears
+        // the fountain: a gold spray in bursts
+        if ((t % 9) < 6) for (let k = 0; k < 14; k++) { const a = Math.random() * 6.28, r = Math.random() * 1.6; near.emit(fountain.position.x, ground + 0.2, fountain.position.z, Math.cos(a) * r, 4.5 + Math.random() * 3, Math.sin(a) * r, 1.1, k % 4 ? [1, 0.75, 0.3] : [1, 0.95, 0.8], 0.6); }
       }
       // the walkers
       const kx = player.position.x, kz = player.position.z;

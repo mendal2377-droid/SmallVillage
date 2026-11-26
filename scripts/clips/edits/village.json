@@ -1,0 +1,405 @@
+{
+ "out": "我的村子_my_village_and_childhood.mp4",
+ "audio": "memories.wav",
+ "end_fade": 30,
+ "items": [
+  {
+   "still": "D:/blender/test0910/SmallVillage/blender/rebuild/renders/film/photo_old.png",
+   "frames": 150,
+   "zoom": [
+    1.3,
+    1.5
+   ]
+  },
+  {
+   "still": "D:/blender/test0910/SmallVillage/blender/rebuild/kit/renders/buildings_plots_summer.png",
+   "frames": 75,
+   "fit": "FILL",
+   "focus": [
+    [
+     0.2,
+     0.5
+    ],
+    [
+     0.8,
+     0.5
+    ]
+   ],
+   "xfade": 12
+  },
+  {
+   "still": "D:/blender/test0910/SmallVillage/blender/rebuild/kit/renders/trees_poplar_summer.png",
+   "frames": 60,
+   "fit": "FILL",
+   "focus": [
+    [
+     0.25,
+     0.5
+    ],
+    [
+     0.6,
+     0.5
+    ]
+   ],
+   "xfade": 8
+  },
+  {
+   "still": "D:/blender/test0910/SmallVillage/blender/rebuild/kit/renders/vehicles_summer.png",
+   "frames": 60,
+   "fit": "FILL",
+   "focus": [
+    [
+     0.15,
+     0.6
+    ],
+    [
+     0.85,
+     0.5
+    ]
+   ],
+   "xfade": 8
+  },
+  {
+   "still": "D:/blender/test0910/SmallVillage/blender/rebuild/kit/renders/villagers.png",
+   "frames": 75,
+   "fit": "FILL",
+   "focus": [
+    [
+     0.05,
+     0.5
+    ],
+    [
+     0.95,
+     0.5
+    ]
+   ],
+   "xfade": 8
+  },
+  {
+   "seq": "mo_aerial",
+   "first": 0,
+   "count": 240,
+   "xfade": 12
+  },
+  {
+   "seq": "c6_village",
+   "first": 380,
+   "count": 180,
+   "xfade": 12
+  },
+  {
+   "seq": "c7_memories",
+   "first": 0,
+   "count": 150,
+   "xfade": 10
+  },
+  {
+   "seq": "c7_memories",
+   "first": 150,
+   "count": 150,
+   "xfade": 10
+  },
+  {
+   "seq": "c7_memories",
+   "first": 300,
+   "count": 240,
+   "xfade": 10
+  },
+  {
+   "seq": "c7_memories",
+   "first": 540,
+   "count": 150,
+   "xfade": 10
+  },
+  {
+   "seq": "c7_memories",
+   "first": 690,
+   "count": 150,
+   "xfade": 10
+  },
+  {
+   "seq": "c7_memories",
+   "first": 840,
+   "count": 150,
+   "xfade": 10
+  },
+  {
+   "seq": "c3_festival",
+   "first": 20,
+   "count": 180,
+   "xfade": 12
+  },
+  {
+   "seq": "c7_sunset",
+   "first": 0,
+   "count": 180,
+   "xfade": 12
+  },
+  {
+   "seq": "c6_village",
+   "first": 600,
+   "count": 180,
+   "xfade": 12
+  },
+  {
+   "still": "D:/blender/test0910/SmallVillage/blender/rebuild/renders/film/photo_old_claude.png",
+   "frames": 100,
+   "zoom": [
+    1.3,
+    1.5
+   ],
+   "xfade": 12
+  },
+  {
+   "color": [
+    0.06,
+    0.04,
+    0.03
+   ],
+   "frames": 170,
+   "xfade": 20
+  }
+ ],
+ "texts": [
+  {
+   "text": "一切，从一张老照片和记忆开始",
+   "at": 15,
+   "len": 116,
+   "y": 0.84,
+   "size": 90,
+   "font": "brush"
+  },
+  {
+   "text": "It all began with an old photo and memories",
+   "at": 23,
+   "len": 108,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "一件件做出房子、杨树、车和乡亲",
+   "at": 153,
+   "len": 212,
+   "y": 0.84,
+   "size": 90,
+   "font": "brush"
+  },
+  {
+   "text": "Piece by piece: houses, poplars, carts and people",
+   "at": 161,
+   "len": 204,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "把它们摆回记忆里的地方",
+   "at": 387,
+   "len": 206,
+   "y": 0.84,
+   "size": 90,
+   "font": "brush"
+  },
+  {
+   "text": "Put back where memory says they belong",
+   "at": 395,
+   "len": 198,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "小时候，每天从这条路跑过",
+   "at": 615,
+   "len": 148,
+   "y": 0.84,
+   "size": 90,
+   "font": "brush"
+  },
+  {
+   "text": "As a boy, I ran down this lane every day",
+   "at": 623,
+   "len": 140,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "春天放风筝",
+   "at": 785,
+   "len": 118,
+   "y": 0.84,
+   "size": 90,
+   "font": "brush"
+  },
+  {
+   "text": "Flying a kite in spring",
+   "at": 793,
+   "len": 110,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "田里追野兔",
+   "at": 925,
+   "len": 118,
+   "y": 0.84,
+   "size": 90,
+   "font": "brush"
+  },
+  {
+   "text": "Chasing a hare across the fields",
+   "at": 933,
+   "len": 110,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "坑塘边钓鱼",
+   "at": 1065,
+   "len": 208,
+   "y": 0.84,
+   "size": 90,
+   "font": "brush"
+  },
+  {
+   "text": "Fishing by the pond",
+   "at": 1073,
+   "len": 200,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "大树下睡午觉",
+   "at": 1295,
+   "len": 118,
+   "y": 0.84,
+   "size": 90,
+   "font": "brush"
+  },
+  {
+   "text": "A nap under the big tree",
+   "at": 1303,
+   "len": 110,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "杨树大道上比骑车",
+   "at": 1435,
+   "len": 118,
+   "y": 0.84,
+   "size": 90,
+   "font": "brush"
+  },
+  {
+   "text": "Racing bikes down the poplar road",
+   "at": 1443,
+   "len": 110,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "地里烤红薯",
+   "at": 1575,
+   "len": 116,
+   "y": 0.84,
+   "size": 90,
+   "font": "brush"
+  },
+  {
+   "text": "Roasting sweet potatoes in the field",
+   "at": 1583,
+   "len": 108,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "过年",
+   "at": 1713,
+   "len": 146,
+   "y": 0.84,
+   "size": 90,
+   "font": "brush"
+  },
+  {
+   "text": "The New Year",
+   "at": 1721,
+   "len": 138,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "在二楼看日落",
+   "at": 1881,
+   "len": 146,
+   "y": 0.84,
+   "size": 90,
+   "font": "brush"
+  },
+  {
+   "text": "Watching the sun go down from upstairs",
+   "at": 1889,
+   "len": 138,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "家，就在这里",
+   "at": 2049,
+   "len": 146,
+   "y": 0.84,
+   "size": 90,
+   "font": "brush"
+  },
+  {
+   "text": "Home was right here",
+   "at": 2057,
+   "len": 138,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "也拍成了回忆录系列的短片",
+   "at": 2217,
+   "len": 58,
+   "y": 0.84,
+   "size": 90,
+   "font": "brush"
+  },
+  {
+   "text": "And the Old Memory Series films",
+   "at": 2225,
+   "len": 50,
+   "y": 0.78,
+   "size": 42
+  },
+  {
+   "text": "小村",
+   "at": 2305,
+   "len": 140,
+   "y": 0.6,
+   "size": 160,
+   "font": "brush"
+  },
+  {
+   "text": "SmallVillage",
+   "at": 2311,
+   "len": 134,
+   "y": 0.53,
+   "size": 52
+  },
+  {
+   "text": "我和 Claude 一起搭建",
+   "at": 2325,
+   "len": 120,
+   "y": 0.44,
+   "size": 60,
+   "font": "brush"
+  },
+  {
+   "text": "Built together with Claude",
+   "at": 2331,
+   "len": 114,
+   "y": 0.4,
+   "size": 38
+  }
+ ]
+}

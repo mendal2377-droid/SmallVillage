@@ -328,7 +328,7 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, so
     const W = WEATHER[S.weather];
     // a clear night shows the moon, not the sun
     const icon = S.sun.el < -4 && (S.weather === 'clear' || S.weather === 'cloudy') ? (S.weather === 'clear' ? '🌙' : '☁️🌙') : W.icon;
-    chip.textContent = S.override ? `📅 ${MONTH_ZH[S.month]} · ${S.override}` : `📅 ${MONTH_ZH[S.month]} · ${hourWord(S.hour)} ${hh(S.hour)} · ${icon} ${W.zh}`;
+    chip.textContent = S.tag ? `🧧 ${S.tag} · ${hourWord(S.hour)} ${hh(S.hour)}` : S.override ? `📅 ${MONTH_ZH[S.month]} · ${S.override}` : `📅 ${MONTH_ZH[S.month]} · ${hourWord(S.hour)} ${hh(S.hour)} · ${icon} ${W.zh}`;
     monthEl.textContent = `${MONTH_ZH[S.month]} · ${['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][S.month]}`;
     hourIn.value = String(S.hour);
     hourTxt.textContent = `${hourWord(S.hour)} ${hh(S.hour)} · 太阳 sun ${Math.round(S.sun.el)}°`;
@@ -362,6 +362,8 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, so
     get weather() { return S.weather; },
     setMonth, refresh,
     setHour(h) { S.hour = ((h % 24) + 24) % 24; S.override = null; refresh(false); },
+    /** a festival's name in place of the month on the calendar chip (null to clear) */
+    setTag(t) { S.tag = t; updateCard(); },
     setWeather(w) { S.choice = w; S.override = null; refresh(); },
     setOverride(name) { S.override = name; applySky(); updateCard(); },
     applySky,

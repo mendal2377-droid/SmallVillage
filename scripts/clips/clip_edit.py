@@ -31,6 +31,8 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
 sc.render.fps = FPS
+sc.view_settings.view_transform = "Standard"  # the frames are already final colours: no AgX tone curve on top
+sc.view_settings.look = "None"
 ed = sc.sequence_editor_create()
 # strips come in at their own pixel size; fitting (FIT / FILL) and zooms are done with the transform below
 try:
@@ -107,8 +109,12 @@ for k, tx in enumerate(E.get("texts", [])):
     t.font_size = size
     t.color = tuple(tx.get("color", [1, 0.98, 0.92])) + (1,)
     t.use_shadow = True
-    t.shadow_color = (0, 0, 0, 0.55)
-    if tx.get("box", True):
+    t.shadow_color = (0, 0, 0, 0.75)
+    if hasattr(t, "use_outline"):  # a thin dark outline keeps plain captions readable over bright skies and snow
+        t.use_outline = True
+        t.outline_color = (0.12, 0.08, 0.05, 0.85)
+        t.outline_width = 0.05
+    if tx.get("box", False):  # plain captions by default: text and a soft shadow, no block behind
         t.use_box = True
         t.box_color = (0.05, 0.04, 0.03, 0.42)
         t.box_margin = 0.02

@@ -7,7 +7,7 @@ import {makeRig, bakeRig, POSE} from './creatures.js';
 
 // routes along data.roads (three.js x, z); each vehicle goes back and forth along one road
 // wheels (Blender kit coordinates x, y forward, z up, radius, half width), split off the kit mesh to turn
-const WHEELS = {
+export const WHEELS = {
   'walking tractor': [[-0.42, 1.05, 0.42, 0.42, 0.11], [0.42, 1.05, 0.42, 0.42, 0.11], [-0.75, -1.5, 0.32, 0.32, 0.08], [0.75, -1.5, 0.32, 0.32, 0.08]],
   'electric tricycle': [[-0.56, -0.55, 0.26, 0.26, 0.08], [0.56, -0.55, 0.26, 0.26, 0.08], [0, 1.5, 0.26, 0.26, 0.08]],
   'e-scooter': [[0, -0.48, 0.24, 0.24, 0.07], [0, 0.6, 0.24, 0.24, 0.07]],
@@ -15,7 +15,7 @@ const WHEELS = {
   'bicycle': [[0, -0.55, 0.34, 0.34, 0.06], [0, 0.55, 0.34, 0.34, 0.06]],
 };
 /** split a vehicle geometry into the body and one geometry per wheel (centred on its axle) */
-function splitWheels(geo, specs) {
+export function splitWheels(geo, specs) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
   const P = g.attributes.position, names = Object.keys(g.attributes);
   const parts = specs.map(() => []), body = [];

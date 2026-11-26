@@ -21,7 +21,8 @@ import {nearestPond} from './acts/common.js';
 import {loadVillagers, createPeople} from './people.js';
 import {createStory} from './story.js';
 import {createPhoto} from './photo.js';
-import {createTraffic} from './traffic.js';
+import {createTraffic, splitWheels, WHEELS} from './traffic.js';
+import {makeRig, bakeRig, POSE} from './creatures.js';
 import {createFestival} from './festival.js';
 import './v2.css';
 
@@ -332,6 +333,8 @@ window.__sv2 = {
   setWeather: (w) => climate.setWeather(w),
   climate: () => climate, ambience: () => ambience, nightLights: () => nightLights,
   people: () => people, story: () => story, photo: () => photo, traffic: () => traffic, festival: () => festival,
+  // for the clip capture scripts (scripts/clips): three.js and the rig tools, the villager models
+  THREE, rigs: {makeRig, bakeRig, POSE, splitWheels, WHEELS}, villagerTemplates: () => villagerTemplates,
   setQuality: (q) => { qualitySel.value = q; applyQuality(); },
   step(dt = 1 / 60) {
     fishing.update(dt);

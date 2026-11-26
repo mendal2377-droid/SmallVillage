@@ -20,6 +20,7 @@ const page = await browser.newPage({viewport: {width: W, height: H}, deviceScale
 page.on('pageerror', (e) => console.error('PAGE', e.message));
 await page.goto('http://127.0.0.1:4173/?view=overview&quality=high&hour=12', {waitUntil: 'load'});
 await page.waitForFunction(() => document.getElementById('v2-canvas')?.dataset.ready === 'true', null, {timeout: 120000});
+await page.addScriptTag({path: new URL('./scenes.js', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1')});
 console.log('renderer', await page.evaluate(() => {
   const gl = window.__sv2.renderer.getContext(), d = gl.getExtension('WEBGL_debug_renderer_info');
   return d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : 'unknown';
@@ -43,6 +44,7 @@ for (const seg of shots.segments) {
     if (seg.weather) s.setWeather(seg.weather);
     s.setSky(seg.sky || '');
     s.festival().set(Boolean(seg.festival));
+    s.festival().setBoost(seg.boost || 1);
     // a segment with the boy: walking mode (villagers, the dog and the traffic come out), the boy led along seg.kid
     if (seg.kid) {
       const [, x, z] = seg.kid[0];
@@ -50,6 +52,7 @@ for (const seg of shots.segments) {
       s.setFirstPerson(false);
     }
     window.__clipSeg = seg;
+    if (seg.scene) window.__scenes[seg.scene].setup(s, seg);
   }, seg);
   for (let i = 0; i < n; i++, global++) {
     if (global < from || global > to) continue;
@@ -62,8 +65,18 @@ for (const seg of shots.segments) {
       let k = 0;
       while (k < K.length - 2 && t > K[k + 1][0]) k++;
       const [ta, ...a] = K[k], [tb, ...b] = K[Math.min(k + 1, K.length - 1)];
-      const u = tb > ta ? ease(Math.min(1, Math.max(0, (t - ta) / (tb - ta)))) : 0;
-      const v = a.map((x, j) => x + ((b[j] ?? x) - x) * u);
+      let v;
+      if (seg.spline) {  // a drone: a smooth Catmull-Rom path through the keys, never stopping at them
+        const u = tb > ta ? Math.min(1, Math.max(0, (t - ta) / (tb - ta))) : 0;
+        const p0 = K[Math.max(0, k - 1)].slice(1), p3 = K[Math.min(K.length - 1, k + 2)].slice(1);
+        v = a.map((p1, j) => {
+          const p2 = b[j] ?? p1, q0 = p0[j] ?? p1, q3 = p3[j] ?? p2;
+          return 0.5 * ((2 * p1) + (-q0 + p2) * u + (2 * q0 - 5 * p1 + 4 * p2 - q3) * u * u + (-q0 + 3 * p1 - 3 * p2 + q3) * u * u * u);
+        });
+      } else {
+        const u = tb > ta ? ease(Math.min(1, Math.max(0, (t - ta) / (tb - ta)))) : 0;
+        v = a.map((x, j) => x + ((b[j] ?? x) - x) * u);
+      }
       cam.position.set(v[0], v[1], v[2]);
       cam.fov = v[6] ?? 50;
       cam.updateProjectionMatrix();
@@ -82,13 +95,15 @@ for (const seg of shots.segments) {
       }
       // advance the living things (fireworks, sky lanterns, water, wind) by one frame; the first frame also warms up
       for (let w = 0; w < (warm ? 90 : 1); w++) s.step(1 / fps);
+      if (seg.scene) window.__scenes[seg.scene].tick(s, seg, t, 1 / fps);
       cam.position.set(v[0], v[1], v[2]);
       cam.lookAt(v[3], v[4], v[5]);
       s.village.updateLod(cam);
-      if (seg.kid) s.life().child.root.visible = true;
+      if (seg.kid || ['kite', 'roast', 'fishing', 'rabbit', 'nap', 'sunset'].includes(seg.scene)) s.life().child.root.visible = true;
       s.frame();
       return s.renderer.domElement.toDataURL('image/jpeg', 0.93);
     }, {t, warm: i === 0, fps: shots.fps || 30});
+    if (i === n - 1 && seg.scene) await page.evaluate(() => window.__scenes[window.__clipSeg.scene].done(window.__sv2));
     fs.writeFileSync(path.join(outDir, `${String(global).padStart(4, '0')}.jpg`), Buffer.from(png.split(',')[1], 'base64'));
     if (global % 30 === 0) console.log('FRAME', global, `${((Date.now() - t0) / 1000).toFixed(0)} s`);
   }
