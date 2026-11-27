@@ -579,12 +579,17 @@ export function createFestival({scene, camera, village, walk, player, climate, v
       if (market.visible) {
         for (const [k, r] of sellers.entries()) { POSE.biped(r, t + k, 0, 0); r.parts['arm R'].rotation.x = 0.5 + Math.sin(t * 1.3 + k) * 0.35; }
         for (const sh of shoppers) {
-          const u = (t * sh.v / sh.span + sh.ph) % 2, back = u > 1, f = back ? 2 - u : u;
-          const pause = Math.sin(t * 0.4 + sh.stop) > 0.6;  // stopping to look at a stall now and then
-          const x = sh.x0 + f * sh.span;
-          sh.rig.root.position.set(x, ground, sh.z);
-          sh.rig.root.rotation.y = pause ? Math.PI : back ? -Math.PI / 2 : Math.PI / 2;
-          POSE.biped(sh.rig, t + sh.ph, pause ? 0 : 1.1, t * 4 + sh.ph);
+          // the crowd drifts one way down the row of stalls (west, into the market), pausing now and then; past the
+          // last stall each one comes round again from the east end
+          const W0 = -103, W1 = -56;
+          sh.x ??= W0 + ((sh.ph * 7.3) % (W1 - W0));
+          const pause = Math.sin(t * 0.4 + sh.stop) > 0.75;
+          if (!pause) sh.x -= sh.v * dt;
+          if (sh.x < W0) sh.x += W1 - W0;
+          sh.rig.root.position.set(sh.x, ground, sh.z);
+          sh.rig.root.rotation.y = Math.PI / 2;  // facing west, the way they walk
+          sh.phase = (sh.phase || 0) + (pause ? 0 : sh.v * dt * 3.1);
+          POSE.biped(sh.rig, t + sh.ph, pause ? 0 : sh.v, sh.phase);
         }
       }
       if (dinner.visible) {
