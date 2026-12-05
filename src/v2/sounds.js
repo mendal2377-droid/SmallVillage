@@ -49,6 +49,10 @@ function createSounds() {
     swish: () => hiss(1400, 0.9, 0.18, 0.12, 0.4),
     pick: () => tone(700 + rnd() * 200, 1000, 0.06, 0.06, 'triangle'),
     scrape: () => hiss(5000, 1.5, 0.3, 0.05, 0.6),
+    // the animals: a goose's honk (nasal, two notes), a hen's startled cluck, wings flapping away
+    honk: () => { tone(420, 360, 0.16, 0.09, 'sawtooth'); setTimeout(() => tone(400, 330, 0.2, 0.08, 'sawtooth'), 190); },
+    cluck: () => { tone(900, 600, 0.05, 0.05, 'square'); setTimeout(() => tone(1100, 700, 0.06, 0.05, 'square'), 90); },
+    flap: () => { for (let i = 0; i < 4; i++) setTimeout(() => hiss(700, 0.7, 0.06, 0.06, 0.6), i * 70); },
     beep: () => { tone(1200, 1200, 0.08, 0.08, 'square'); setTimeout(() => tone(1200, 1200, 0.08, 0.08, 'square'), 140); },
     hum: (on) => {
       // the electric tricycle's motor whine, a held tone whose pitch follows speed

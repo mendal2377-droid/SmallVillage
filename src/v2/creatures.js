@@ -167,9 +167,17 @@ class Herd {
 
 // ---------------------------------------------------------------- the child, the dog and the village animals
 
-export function createLife({scene, templates, walk, player, data, getMonth}) {
+export function createLife({scene, templates, walk, player, data, getMonth, sounds = null}) {
   const nav = data.nav;
   const solid = (x, z, y = nav.ground, r = 0.18) => walk.nav && walk.solidAt(x, z, y + 0.05, y + 0.6, r);
+  const pondPolys = Object.values(data.pondShapes || {}).map((p) => p.outline);
+  const pondAt = (x, z) => pondPolys.some((o) => {
+    let c = false;
+    for (let i = 0, j = o.length - 1; i < o.length; j = i++) {
+      if ((o[i][1] > z) !== (o[j][1] > z) && x < (o[j][0] - o[i][0]) * (z - o[i][1]) / (o[j][1] - o[i][1]) + o[i][0]) c = !c;
+    }
+    return c;
+  });
   const rnd = Math.random;
 
   // ---- the child avatar
@@ -340,6 +348,38 @@ export function createLife({scene, templates, walk, player, data, getMonth}) {
       a.flyT = 0;
       a.goal = a.pos.clone().add(new THREE.Vector3(-Math.sin(away) * 22, 0, -Math.cos(away) * 22));
     }
+    // the bigger animals mind the child too: geese come at him honking, ducks paddle off, hens and cats scatter
+    a.react = Math.max(0, (a.react || 0) - dt);
+    a.cool = Math.max(0, (a.cool || 0) - dt);
+    if (kid.speed !== undefined && walk.enabled && a.cool === 0) {
+      if (sp === 'goose' && toKid < 4.5) {
+        a.react = 3; a.cool = 9; a.mood = 'chase';
+        sounds?.honk();
+      } else if (sp === 'duck' && toKid < 3.2) {
+        a.react = 2.5; a.cool = 4; a.mood = 'away';
+        sounds?.plop();
+      } else if ((sp.startsWith('hen') || sp === 'cat') && toKid < (kid.speed > 2 ? 2.4 : 1.4)) {
+        a.react = 1.2; a.cool = 3; a.mood = 'away';
+        if (sp.startsWith('hen')) { sounds?.cluck(); if (rnd() < 0.5) sounds?.flap(); }
+      }
+    }
+    if (a.react > 0) {
+      const dx = kid.pos.x - a.pos.x, dz = kid.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 1;
+      const toward = a.mood === 'chase' && d > 1.1;
+      const ux = toward ? dx / d : -dx / d, uz = toward ? dz / d : -dz / d;
+      const v = {goose: 1.9, duck: 1.2, cat: 3.2}[sp] ?? 2.6;
+      const nx = a.pos.x + ux * v * dt, nz = a.pos.z + uz * v * dt;
+      // swimmers keep to their pond (a goose stops at the edge and honks from there)
+      const ok = a.pose === 'swim' ? pondAt(nx, nz) : !solid(nx, nz, a.pos.y, 0.1);
+      if (ok && (toward || a.mood === 'away')) { a.pos.x = nx; a.pos.z = nz; a.speed = v; } else a.speed = 0;
+      a.yaw = lerpAngle(a.yaw, Math.atan2(-ux, -uz), 1 - Math.exp(-10 * dt));
+      if (a.mood === 'chase' && a.react > 0.4 && rnd() < dt * 1.2) sounds?.honk();
+      a.phase += dt * (4 + a.speed * 10);
+      a.fly = sp.startsWith('hen') ? Math.min(0.5, a.react) : a.fly;
+      a.goal = null;
+      if (a.react <= dt) { a.anchor.copy(a.pos); if (sp.startsWith('hen')) a.fly = 0; }
+      return;
+    }
     if (a.fly > 0) {
       a.flyT += dt;
       const d = a.goal.clone().sub(a.pos);
@@ -385,6 +425,8 @@ export function createLife({scene, templates, walk, player, data, getMonth}) {
     /** an activity pose applied on top of the walking pose (fishing), or null */
     setPosture(fn) { posture = fn; },
     child, dogRig, kid, dog, placeDog,
+    /** the ducks and geese on the water (for their wakes) */
+    swimmers: () => animals.filter((a) => a.pose === 'swim'),
     get firstPerson() { return firstPerson; },
     setFirstPerson(v) { firstPerson = v; child.root.visible = enabled && !v; },
     start() {

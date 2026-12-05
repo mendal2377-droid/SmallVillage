@@ -63,7 +63,7 @@ export function createStory(ctx) {
   document.body.append(...hud.children);
   const moneyEl = document.getElementById('v2-money'), goalEl = document.getElementById('v2-goal');
   const patEl = document.getElementById('v2-patience'), radar = document.getElementById('v2-radar'), rc = radar.getContext('2d');
-  function showMoney() { moneyEl.textContent = `💰 ${money(S.money)}`; }
+  function showMoney() { moneyEl.innerHTML = `<span title="零花钱 Pocket money">💰 ${money(S.money)}</span><span title="旧物 Old things found">🧸 ${S.found.length}/${OLD.length}</span>`; }
   showMoney();
 
   // ---------------------------------------------------------------- the shop front: counter, jars, sign, freezer
@@ -529,6 +529,7 @@ export function createStory(ctx) {
         if (d < 14 && glintT <= 0) { sounds.tick(); glintT = 2.5; }
         if (d < 1.4) {
           S.found.push(o.i);
+          showMoney();
           save();
           const [e, zh, en, story] = OLD[o.i];
           sounds.chime();

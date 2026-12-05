@@ -49,6 +49,28 @@ function slotRect(pal, slot) {
   return new THREE.Vector4(col / g, row / g, (col + 1) / g, (row + 1) / g);
 }
 
+/** a pond's distance-to-shore field (for the clear shallows): 0 at the waterline, 1 at 8 m out into the water */
+function shoreOf(outline) {
+  const xs = outline.map((p) => p[0]), zs = outline.map((p) => p[1]);
+  const x0 = Math.min(...xs) - 1, z0 = Math.min(...zs) - 1, x1 = Math.max(...xs) + 1, z1 = Math.max(...zs) + 1;
+  const N = 128, px = new Uint8Array(N * N * 4);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = x0 + (i + 0.5) / N * (x1 - x0), z = z0 + (j + 0.5) / N * (z1 - z0);
+    let d = 1e9;
+    for (let k = 0; k < outline.length; k++) {
+      const [ax, az] = outline[k], [bx, bz] = outline[(k + 1) % outline.length], dx = bx - ax, dz = bz - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+      d = Math.min(d, Math.hypot(x - ax - t * dx, z - az - t * dz));
+    }
+    const v = Math.round(Math.min(1, d / 8) * 255);
+    px.set([v, v, v, 255], (j * N + i) * 4);
+  }
+  const tex = new THREE.DataTexture(px, N, N);
+  tex.magFilter = tex.minFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return {uShore: {value: tex}, uShoreRect: {value: new THREE.Vector4(x0, z0, x1, z1)}};
+}
+
 export async function loadVillage(scene, {onProgress = () => {}, prepare = null} = {}) {
   const draco = new DRACOLoader().setDecoderPath('/draco/');
   const loader = new GLTFLoader().setDRACOLoader(draco);
@@ -89,7 +111,8 @@ export async function loadVillage(scene, {onProgress = () => {}, prepare = null}
       o.userData.fieldKind = kind;
     } else if (name.startsWith('SV pond water')) {
       const pond = name.replace('SV pond water ', 'pond ');
-      o.material = makeToon({kind: 'water', algae: data.ponds[pond]?.algae ?? 0.3});
+      const shape = data.pondShapes?.[name.replace('SV pond water ', '')];
+      o.material = makeToon({kind: 'water', algae: data.ponds[pond]?.algae ?? 0.3, local: shape ? shoreOf(shape.outline) : {}});
     } else if (name.startsWith('SV kit palette')) {
       o.material = kitMat;
     } else {
@@ -444,6 +467,8 @@ export function createSky(scene, data) {
     sunDir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
     sun.color.copy(lin(P.sun));
     sun.intensity = P.sun_strength;
+    toonUniforms.uSunDir.value.copy(sunDir);  // for the glints on the water
+    toonUniforms.uSunGlint.value = Math.min(1, P.sun_strength / 3) * THREE.MathUtils.smoothstep(P.sun_el, 2, 12);
     amb.color.copy(lin(P.ambient));
     amb.intensity = Math.PI * P.ambient_strength;
     toonUniforms.uLit.value.copy(lin(P.lit));

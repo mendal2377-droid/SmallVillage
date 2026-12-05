@@ -8,7 +8,7 @@ function loadAlbum() {
   return [];
 }
 
-export function createPhoto({renderer, scene, camera, getMonth, getHour, sounds, isWalking}) {
+export function createPhoto({renderer, scene, camera, render = null, getMonth, getHour, sounds, isWalking}) {
   let album = loadAlbum();
   const wrap = document.createElement('div');
   wrap.innerHTML = `
@@ -62,7 +62,7 @@ export function createPhoto({renderer, scene, camera, getMonth, getHour, sounds,
   function take() {
     if (!isWalking()) return;
     sounds.unlock();
-    renderer.render(scene, camera);  // read the frame in the same task it is drawn
+    if (render) render(); else renderer.render(scene, camera);  // read the frame in the same task it is drawn
     const c = develop(renderer.domElement);
     lastUrl = c.toDataURL('image/jpeg', 0.9);
     img.src = lastUrl;

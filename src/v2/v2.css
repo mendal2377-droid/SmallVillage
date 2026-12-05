@@ -169,3 +169,78 @@ body[data-mode="flying"] .v2-panel { display: none; }
 
 .v2-festival-btn { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 10px; border: 0; background: #f3ead2; cursor: pointer; }
 .v2-festival-btn.on { background: #c8202a; color: #fff3c4; }
+
+/* ---- glass HUD: every panel over the moving world shares one frosted-glass look. The backing alone keeps the
+   text readable (snow, dark water, busy roofs) even where backdrop blur is not supported; at night it turns dark. */
+:root {
+  --glass-bg: rgba(252, 249, 240, 0.62);
+  --glass-edge: rgba(255, 255, 255, 0.75);
+  --glass-line: rgba(70, 60, 40, 0.14);
+  --glass-ink: #23271f;
+  --glass-ink-soft: #5d5a4c;
+  --glass-shadow: 0 6px 22px rgba(25, 30, 20, 0.2);
+  --glass-hot: #2f7e86;
+}
+body[data-night] {
+  --glass-bg: rgba(24, 28, 34, 0.58);
+  --glass-edge: rgba(255, 255, 255, 0.22);
+  --glass-line: rgba(255, 255, 255, 0.1);
+  --glass-ink: #f4eedc;
+  --glass-ink-soft: #c9c1aa;
+  --glass-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+.v2-cal-chip, .v2-cal-body, .v2-money, .v2-patience, .v2-back, .v2-mode, .v2-title, .v2-bubble, .v2-toast, .v2-fish,
+.v2-offer, .v2-fish-go, .v2-dock, .v2-pin-label {
+  background: var(--glass-bg) !important;
+  color: var(--glass-ink);
+  border: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow) !important;
+  backdrop-filter: blur(14px) saturate(1.35);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+}
+.v2-bubble::after { border-top-color: var(--glass-bg); }
+.v2-bubble small, .v2-fish-msg span { color: var(--glass-ink-soft); }
+.v2-cal-row button, .v2-cal-weather button, .v2-fish-row button { background: rgba(255, 255, 255, 0.35); color: inherit; }
+body[data-night] .v2-cal-row button, body[data-night] .v2-cal-weather button, body[data-night] .v2-fish-row button { background: rgba(255, 255, 255, 0.1); }
+.v2-cal-weather button[aria-pressed="true"] { background: var(--glass-hot); color: #fff; }
+:where(.v2-dock, .v2-cal, .v2-fish, .v2-offers) button:focus-visible { outline: 2px solid var(--glass-hot); outline-offset: 2px; }
+
+/* the goal: what you are doing now (an errand, supper time), dark glass with warm text, top centre */
+.v2-goal {
+  background: rgba(34, 30, 22, 0.6) !important; color: #ffe7a0; border: 1px solid rgba(255, 231, 160, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 22px rgba(0, 0, 0, 0.28) !important;
+  backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
+}
+
+/* resources, top right: pocket money and the old things found */
+.v2-money { display: flex; gap: 12px; font-variant-numeric: tabular-nums; }
+.v2-money span { white-space: nowrap; }
+
+/* the dock: one glass toolbar along the bottom while walking (journal, view, camera, help) */
+.v2-dock {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 3; display: flex; gap: 4px; padding: 5px;
+  border-radius: 16px;
+}
+.v2-dock[hidden] { display: none; }
+.v2-dock > button { position: static !important; inset: auto !important; transform: none !important; width: auto !important; height: 40px !important;
+  margin: 0; padding: 0 12px !important; border: 0 !important; border-radius: 11px !important; background: transparent !important;
+  box-shadow: none !important; color: inherit; font: inherit; font-size: 13px !important; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.v2-dock > button:hover { background: rgba(255, 255, 255, 0.35) !important; }
+body[data-night] .v2-dock > button:hover { background: rgba(255, 255, 255, 0.12) !important; }
+.v2-dock > button[hidden] { display: none; }
+.v2-dock kbd { font: 11px/1 system-ui, sans-serif; padding: 2px 5px; border-radius: 5px; border: 1px solid var(--glass-line); color: var(--glass-ink-soft); }
+.v2-offers { bottom: 82px; }
+body[data-walking] .v2-hint { left: 50%; bottom: 72px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); text-align: center;
+  padding: 6px 12px; border-radius: 10px; background: var(--glass-bg); color: var(--glass-ink); opacity: 1; z-index: 3;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: opacity 0.6s; }
+body[data-walking]:not([data-help]) .v2-hint { opacity: 0; pointer-events: none; }
+body[data-walking] .v2-classic { display: none; }
+.v2-radar { border: 2px solid var(--glass-edge); }
+@media (max-width: 980px) {
+  .v2-dock .v2-dock-label { display: none; }
+  body[data-walking] .v2-hint { max-width: calc(100vw - 380px); }
+}
+@media (pointer: coarse), (max-width: 640px) {
+  .v2-dock { left: 16px; transform: none; }
+  .v2-dock kbd, .v2-dock .v2-dock-label { display: none; }
+}

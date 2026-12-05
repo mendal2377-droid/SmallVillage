@@ -49,7 +49,15 @@ const ROUTINES = {
   postman: [[9, 17, {path: POST_PATH, speed: 1.6, pingpong: true}]],
   'kid girl': [[7, 7.8, {path: SCHOOL_PATH, speed: 1.5}], [16.5, 19, {play: [-150, 70, 5.5, 0]}]],
   'kid boy': [[7, 7.8, {path: SCHOOL_PATH.map(([x, z]) => [x + 0.9, z + 0.6]), speed: 1.5}], [16.5, 19, {play: [-150, 70, 5.5, Math.PI]}]],
+  // at work and at ease: washing clothes at the south pond, a basket of greens carried down the lane, two neighbours
+  // chatting on their stools by the lane
+  washer: [[8, 11, {wash: [-200, 87.9, 0, -0.5]}], [15, 17, {wash: [-200, 87.9, 0, -0.5]}]],
+  carrier: [[8.5, 12, {path: [[-60, 94.6], [-190, 94.6]], speed: 0.9, pingpong: true}], [15.5, 18.5, {path: [[-190, 94.6], [-60, 94.6]], speed: 0.9, pingpong: true}]],
+  'chat a': [[9, 12, {sit: [-77.6, 96.4, -1.25], chat: 0}], [15, 19.5, {sit: [-77.6, 96.4, -1.25], chat: 0}]],
+  'chat b': [[9, 12, {sit: [-76.2, 96.5, 1.25], chat: 1}], [15, 19.5, {sit: [-76.2, 96.5, 1.25], chat: 1}]],
 };
+// villagers who borrow another's model (nobody here is a portrait of a real person)
+const TEMPLATE = {washer: 'woman', carrier: 'jacket', 'chat a': 'driver', 'chat b': 'young man'};
 // who stays out in rain or snow (the shop stays open; children love snow)
 const WEATHERPROOF = {shopkeeper: true, 'kid girl': 'snow', 'kid boy': 'snow', postman: true};
 
@@ -62,6 +70,10 @@ export const WHO = {
   postman: {zh: '邮递员', en: 'The postman', icon: '📮'},
   'kid girl': {zh: '小芳', en: 'Little Fang', icon: '👧'},
   'kid boy': {zh: '小胖', en: 'Chubby', icon: '👦'},
+  washer: {zh: '嫂子', en: 'The neighbour’s wife', icon: '🧺'},
+  carrier: {zh: '二叔', en: 'Second uncle', icon: '🥬'},
+  'chat a': {zh: '李叔', en: 'Uncle Li', icon: '🧔'},
+  'chat b': {zh: '小王哥', en: 'Brother Wang', icon: '🧑'},
 };
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -77,6 +89,10 @@ function greeting(id, c) {
     postman: [['叮铃铃——有信！', 'Ring ring — post!'], ['让一让嘞', 'Mind your step']],
     'kid girl': [['来玩呀！', 'Come and play!'], ['你当老鹰！', 'You be the eagle!']],
     'kid boy': [['看我跑得快不快！', 'Look how fast I am!'], ['明天上学别迟到', 'Don’t be late for school']],
+    washer: [['离水远点儿！', 'Stay back from the water!'], ['衣裳洗完就回去晒', 'Nearly done with the washing']],
+    carrier: [['刚从地里拔的菜，新鲜着呢', 'Greens just pulled from the field'], ['让让，背篓宽', 'Mind the basket']],
+    'chat a': [['哟，谁家娃呀？', 'Whose kid is this?'], ['过来坐会儿', 'Come and sit a while']],
+    'chat b': [['又去哪儿疯呀？', 'Off running wild again?'], ['跟你说个事儿……算了', 'Let me tell you… never mind']],
   };
   const extra = [];
   if (c.wet) extra.push(['下雨了，快回家', 'It’s raining, run home']);
@@ -126,6 +142,23 @@ function conversation(id, c) {
       ['我画片比你多！', 'I’ve got more picture cards than you!'],
       ['你有玻璃球没？咱弹一盘。', 'Got marbles? Let’s play a round.'],
     ],
+    washer: [
+      ['坑里的水清，洗出来的衣裳香。', 'The pond is clear; the washing comes out smelling sweet.'],
+      S === 'winter' ? ['这水冰手，可不敢让你下来。', 'The water bites your hands. Don’t you come down here.'] : ['看见没，那边有鱼冒泡。', 'See there? A fish blowing bubbles.'],
+      ['回去跟你妈说，我下午去找她。', 'Tell your mum I’ll drop by this afternoon.'],
+    ],
+    carrier: [
+      S === 'spring' ? ['荠菜正嫩，晚上包饺子。', 'The shepherd’s purse is tender. Dumplings tonight.'] : S === 'autumn' ? ['红薯叶子，喂猪的。', 'Sweet potato leaves, for the pig.'] : ['背篓里是给兔子割的草。', 'Grass for the rabbits in the basket.'],
+      ['这背篓是你爷爷编的，结实。', 'Your grandpa wove this basket. Strong as anything.'],
+    ],
+    'chat a': [
+      ['我跟你王哥说今年收成呢。', 'Telling your brother Wang about this year’s harvest.'],
+      ['小孩儿家，听这干啥，玩去吧。', 'Grown-up talk. Off you go and play.'],
+    ],
+    'chat b': [
+      ['李叔说当年他一顿能吃八个馍，你信不？', 'Uncle Li says he once ate eight buns at one meal. Believe it?'],
+      h > 17 ? ['天快黑了，该回家了吧？', 'Getting dark — isn’t it time you went home?'] : ['今儿个大集，人可多了。', 'Big market day today. Crowds everywhere.'],
+    ],
   };
   return [...(L[id] || [['……', '…']])];
 }
@@ -138,9 +171,12 @@ export function createPeople({scene, templates, walk, player, village, getHour, 
   const stoolGeo = new THREE.BoxGeometry(0.34, 0.4, 0.3);
   const stoolMat = new THREE.MeshLambertMaterial({color: 0x9a6b42});
   const people = [];
+  const wicker = new THREE.MeshLambertMaterial({color: 0xb08a4a}), greens = new THREE.MeshLambertMaterial({color: 0x5e9a36});
+  const basinMat = new THREE.MeshLambertMaterial({color: 0x3f78b8}), clothMat = new THREE.MeshLambertMaterial({color: 0xe8e2d0}), stoneMat = new THREE.MeshLambertMaterial({color: 0x8a8478});
   for (const id of Object.keys(ROUTINES)) {
-    if (!templates[id]) continue;
-    const rig = bakeRig(makeRig(templates[id]));
+    const tpl = templates[TEMPLATE[id] ?? id];
+    if (!tpl) continue;
+    const rig = bakeRig(makeRig(tpl));
     rig.root.visible = false;
     root.add(rig.root);
     const stool = new THREE.Mesh(stoolGeo, stoolMat);
@@ -148,8 +184,34 @@ export function createPeople({scene, templates, walk, player, village, getHour, 
     stool.castShadow = true;
     root.add(stool);
     const hip = rig.rest.hips?.p.y ?? 0.9;
-    people.push({id, rig, stool, who: WHO[id], hip, pos: new THREE.Vector3(), yaw: 0, speed: 0, phase: Math.random() * 6, lag: 0, seg: null,
-      greetT: 0, bubble: null, bubbleT: 0, talking: false, shown: false, state: 'in', look: 0});
+    const p = {id, rig, stool, who: WHO[id], hip, pos: new THREE.Vector3(), yaw: 0, speed: 0, phase: Math.random() * 6, lag: 0, seg: null,
+      greetT: 0, bubble: null, bubbleT: 0, talking: false, shown: false, state: 'in', look: 0, props: null};
+    if (id === 'carrier') {
+      // a 背篓 on his back: a tapering wicker basket with greens heaped in it
+      const b = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.14, 0.52, 10, 1, true), wicker);
+      body.material.side = THREE.DoubleSide;
+      b.add(body);
+      for (const y of [-0.18, 0.05, 0.24]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.15 + (y + 0.26) * 0.12, 0.012, 4, 14), wicker); r.rotation.x = Math.PI / 2; r.position.y = y; b.add(r); }
+      const g = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 0), greens); g.scale.set(1.1, 0.55, 1.1); g.position.y = 0.27; b.add(g);
+      b.position.set(0, 0.26, 0.22);
+      b.rotation.x = -0.12;
+      b.traverse((o) => { o.castShadow = true; });
+      rig.parts.torso.add(b);
+    }
+    if (id === 'washer') {
+      // a washing stone at the water's edge, the blue basin and a heap of clothes beside her
+      const g = new THREE.Group();
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 0.45), stoneMat); st.position.set(0, -0.06, -0.62); st.rotation.x = 0.12; g.add(st);
+      const cl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.26), clothMat); cl.position.set(0.05, 0.03, -0.6); g.add(cl);
+      const bs = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.16, 14), basinMat); bs.position.set(0.62, 0.1, 0.05); g.add(bs);
+      const heap = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 0), clothMat); heap.scale.set(1, 0.5, 1); heap.position.set(0.62, 0.2, 0.05); g.add(heap);
+      g.traverse((o) => { o.castShadow = o.receiveShadow = true; });
+      g.visible = false;
+      root.add(g);
+      p.props = g;
+    }
+    people.push(p);
   }
 
   // speech bubbles over heads
@@ -204,6 +266,13 @@ export function createPeople({scene, templates, walk, player, village, getHour, 
     if (!entry) { p.mode = 'in'; return; }
     const w = entry[2];
     p.fan = Boolean(w.fan) && c.season === 'summer';
+    p.chat = w.chat ?? null;
+    if (w.wash) {
+      const [x, z, yaw, y] = w.wash;
+      p.pos.set(x, y, z);
+      p.yaw = yaw; p.speed = 0; p.mode = 'wash';
+      return;
+    }
     if (w.sit || w.stand || w.hoe) {
       const [x, z, yaw] = w.sit || w.stand || w.hoe;
       p.pos.set(x, floor(x, z), z);
@@ -243,6 +312,22 @@ export function createPeople({scene, templates, walk, player, village, getHour, 
       P['arm L'].rotation.x = P['arm R'].rotation.x = 0.35;
       P['forearm L'] && (P['forearm L'].rotation.x = 0.6);
       if (p.fan && P['forearm R']) { P['arm R'].rotation.x = 0.5; P['forearm R'].rotation.x = 1.3 + Math.sin(t * 7) * 0.25; P['forearm R'].rotation.z = Math.sin(t * 7) * 0.2; }
+    }
+    if (p.mode === 'sit' && p.chat !== null && !p.talking) {
+      // the two neighbours take turns: one talks with his hands, the other nods
+      const mine = Math.floor(t / 4) % 2 === p.chat;
+      if (mine) { P['arm R'].rotation.x = 0.9 + Math.sin(t * 3.2) * 0.35; P['forearm R'] && (P['forearm R'].rotation.x = 1.0 + Math.sin(t * 4.1) * 0.3); }
+      else P.head.rotation.x = Math.max(0, Math.sin(t * 2.2)) * 0.18;
+    }
+    if (p.mode === 'wash') {
+      // squatting at the water's edge, scrubbing the clothes on the stone
+      P.hips.position.y -= p.hip * 0.6;
+      P['leg L'].rotation.x = P['leg R'].rotation.x = 1.9;
+      P['knee L'].rotation.x = P['knee R'].rotation.x = -2.3;
+      P.torso.rotation.x = 0.55;
+      const k = Math.sin(t * 5.5);
+      P['arm L'].rotation.x = 1.0 + k * 0.25; P['arm R'].rotation.x = 1.0 - k * 0.25;
+      P['forearm L'] && (P['forearm L'].rotation.x = 0.5); P['forearm R'] && (P['forearm R'].rotation.x = 0.5);
     }
     if (p.mode === 'hoe') {
       const k = (Math.sin(t * 2.4) + 1) / 2;  // raise and strike
@@ -286,6 +371,10 @@ export function createPeople({scene, templates, walk, player, village, getHour, 
         p.shown = near;
         p.rig.root.visible = near;
         p.stool.visible = near && p.mode === 'sit';
+        if (p.props) {
+          p.props.visible = near && p.mode === 'wash';
+          if (p.props.visible) { p.props.position.set(p.pos.x, p.pos.y, p.pos.z); p.props.rotation.y = p.yaw; }
+        }
         if (!near) { if (p.bubble) p.bubble.hidden = true; continue; }
         p.phase += p.speed * dt * 3.1;
         p.rig.root.position.copy(p.pos);

@@ -6,6 +6,11 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {loadVillage, createSky} from './village.js';
 import {createCrops} from './crops.js';
 import {createFlora} from './flora.js';
+import {createGrass} from './grass.js';
+import {createWater} from './water.js';
+import {createNature} from './nature.js';
+import {createPost} from './post.js';
+import {createBuild} from './build.js';
 import {toonUniforms} from './toon.js';
 import {createWalkController} from '../walk.js';
 import {createGlider} from './glide.js';
@@ -28,8 +33,8 @@ import './v2.css';
 
 // ---------------------------------------------------------------- quality tiers
 export const QUALITY = {
-  high: {pixelRatio: 1.5, shadowMap: 4096, shadowExtent: 220, near: 70, lod1: 450, smallCull: 320, crops: [25, 60], flora: 55, fog: 1.0, clouds: 1},
-  low: {pixelRatio: 1.0, shadowMap: 1024, shadowExtent: 110, near: 35, lod1: 260, smallCull: 150, viewDist: 900, shadowLod: 1, crops: [12, 30], flora: 30, fog: 1.9, clouds: 0.5},
+  high: {pixelRatio: 1.5, shadowMap: 4096, shadowExtent: 220, near: 70, lod1: 450, smallCull: 320, crops: [25, 60], flora: 55, grass: [38, 1], fog: 1.0, clouds: 1},
+  low: {pixelRatio: 1.0, shadowMap: 1024, shadowExtent: 110, near: 35, lod1: 260, smallCull: 150, viewDist: 900, shadowLod: 1, crops: [12, 30], flora: 30, grass: [22, 0.7], fog: 1.9, clouds: 0.5},
 };
 function autoQuality() {
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -60,6 +65,7 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 host.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
+const post = createPost(renderer, scene);  // glow, warm grade, tilt-shift from the air (high quality)
 const camera = new THREE.PerspectiveCamera(42, 1, 0.2, 9000);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -68,6 +74,7 @@ controls.maxPolarAngle = Math.PI * 0.495;
 function resize() {
   const w = host.clientWidth, h = host.clientHeight;
   renderer.setSize(w, h);
+  post?.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
@@ -127,7 +134,7 @@ const personBtn = document.getElementById('v2-person');
 let follow = null;
 function setFirstPerson(on) {
   life?.setFirstPerson(on);
-  personBtn.textContent = on ? '👁 1st' : '🧒 3rd';
+  personBtn.innerHTML = (on ? '👁 1st' : '🧒 3rd') + ' <kbd>V</kbd>';
   camera.fov = on ? 64 : 52;
   camera.near = on ? 0.04 : 0.1;
   camera.updateProjectionMatrix();
@@ -176,13 +183,17 @@ try {
   }
 }
 sky = createSky(scene, village.data);
+const build = createBuild({sun: sky.sun});  // the village rises round the old home the first time you come in
 nightLights = createNightLights(scene, village);
 crops = createCrops(scene, village);
 flora = createFlora(scene, village, crops);
+const grass = createGrass(scene, village, crops);
+const nature = createNature({scene, village, crops, camera});
 const templates = await loadCreatures(village.kitMatDry);
 follow = createFollowCamera(camera, walk);
-life = createLife({scene, templates, walk, player, data: village.data, getMonth: () => Number(monthSel.value)});
+life = createLife({scene, templates, walk, player, data: village.data, getMonth: () => Number(monthSel.value), sounds});
 setFirstPerson(false);
+const water = createWater({scene, village, life, camera});
 fishing = createFishing({scene, camera, walk, player, life, village,
   getMonth: () => Number(monthSel.value), getSky: () => climate.skyName(), busy: () => Boolean(acts?.active)});
 acts = createActivities({scene, camera, walk, player, life, village, crops, fishing,
@@ -206,7 +217,7 @@ const hourNow = () => climate.state.hour, monthNow = () => Number(monthSel.value
 const villagerTemplates = await loadVillagers(village.kitMatDry);
 people = createPeople({scene, templates: villagerTemplates, walk, player, village, getHour: hourNow, getMonth: monthNow, getSky: skyNow});
 story = createStory({scene, camera, walk, player, life, village, people, acts, sounds, getHour: hourNow, getMonth: monthNow, getSky: skyNow, creatureTemplates: templates});
-photo = createPhoto({renderer, scene, camera, getMonth: monthNow, getHour: hourNow, sounds, isWalking: () => walk.enabled && !glider.active});
+photo = createPhoto({renderer, scene, camera, render: () => post.render(camera), getMonth: monthNow, getHour: hourNow, sounds, isWalking: () => walk.enabled && !glider.active});
 const traffic = createTraffic({scene, village, walk, player, villagerTemplates, sounds, getHour: hourNow, getSky: skyNow});
 const festival = createFestival({scene, camera, village, walk, player, climate, villagerTemplates, sounds, getHour: hourNow});
 acts.addJournal(story.journalHtml);
@@ -223,6 +234,7 @@ function applyQuality() {
   Q = QUALITY[tierName()];
   host.dataset.quality = tierName();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, Q.pixelRatio));
+  post.setEnabled(tierName() === 'high');
   resize();
   sky.sun.shadow.mapSize.set(Q.shadowMap, Q.shadowMap);
   sky.sun.shadow.map?.dispose();
@@ -233,10 +245,12 @@ function applyQuality() {
   village.setQuality(Q);
   crops.setRadii(Q.crops);
   flora.setRadius(Q.flora);
+  grass.setQuality(Q);
   applySky();
 }
 function applyMonth() {
   host.dataset.season = village.setMonth(Number(monthSel.value));
+  nature.setMonth(Number(monthSel.value), camera.position);
 }
 function applySky() {
   climate.applySky();  // the calendar's sky (or the chosen preset), fog for the quality tier, clouds
@@ -315,17 +329,61 @@ village.updateLod(camera);
 status.textContent = `Ready in ${((performance.now() - t0) / 1000).toFixed(1)} s · quality ${tierName()}`;
 host.dataset.ready = 'true';
 
+// ---- the glass dock: the walking tools in one toolbar along the bottom (journal, view, camera, help)
+const dock = document.createElement('nav');
+dock.className = 'v2-dock';
+dock.setAttribute('aria-label', 'Tools');
+dock.hidden = true;
+document.body.append(dock);
+for (const [id, key] of [['v2-journal-btn', 'J'], ['v2-person', 'V'], ['v2-photo-btn', 'P']]) {
+  const b = document.getElementById(id);
+  if (!b) continue;
+  if (id === 'v2-photo-btn') b.innerHTML = '📷 <span class="v2-dock-label">相机 Camera</span>';
+  if (id === 'v2-journal-btn') b.innerHTML = '📖 <span class="v2-dock-label">日记 Journal</span>';
+  if (!b.querySelector('kbd')) b.insertAdjacentHTML('beforeend', ` <kbd>${key}</kbd>`);
+  dock.append(b);
+}
+const helpBtn = document.createElement('button');
+helpBtn.type = 'button';
+helpBtn.innerHTML = '❔ <span class="v2-dock-label">操作 Keys</span> <kbd>?</kbd>';
+helpBtn.title = 'Show the keys (?)';
+dock.append(helpBtn);
+const toggleHelp = () => { if (document.body.dataset.help) delete document.body.dataset.help; else document.body.dataset.help = '1'; };
+helpBtn.addEventListener('click', toggleHelp);
+addEventListener('keydown', (e) => { if (e.key === '?' && !e.target.closest?.('input, textarea')) toggleHelp(); });
+let wasWalking = false;
+function hudState() {
+  const walking = walk.enabled && !glider.active;
+  dock.hidden = !walking;
+  if (walking) document.body.dataset.walking = '1'; else delete document.body.dataset.walking;
+  if (walking && !wasWalking) { document.body.dataset.help = '1'; setTimeout(() => delete document.body.dataset.help, 9000); }  // the keys, briefly, each time you start walking
+  wasWalking = walking;
+  if (toonUniforms.uNightGlow.value > 0.5) document.body.dataset.night = '1'; else delete document.body.dataset.night;
+}
+
+function buildState() {
+  if (!build.played && document.body.dataset.mode && document.body.dataset.mode !== 'map') build.play(-31, 111, 7);
+}
+function postState() {
+  post.update({sunEl: climate.state.sun.el, night: toonUniforms.uNightGlow.value, height: camera.position.y - village.data.nav.ground});
+}
+// the grass parts round the child's feet
+function feetInGrass() {
+  const feet = life?.child?.root;
+  if (walk.enabled && feet) toonUniforms.uPlayer.value.set(feet.position.x, feet.position.y, feet.position.z);
+  else toonUniforms.uPlayer.value.y = -999;
+}
 // crops only matter near the ground
 function updateCrops() {
   const low = camera.position.y < 40;
   scene.getObjectByName('crops near the player').visible = low;
-  flora.root.visible = low;
-  if (low) { crops.update(camera, Number(monthSel.value)); flora.update(camera, Number(monthSel.value)); }
+  flora.root.visible = grass.root.visible = low;
+  if (low) { crops.update(camera, Number(monthSel.value)); flora.update(camera, Number(monthSel.value)); grass.update(camera, Number(monthSel.value)); }
 }
 
 // test and debugging hook: render one frame on demand (the loop pauses while the page is hidden)
 window.__sv2 = {
-  renderer, scene, camera, player, village, walk, crops, flora, goView, startWalking, QUALITY, glider, landing, land, backToMap,
+  renderer, scene, camera, player, village, walk, crops, flora, grass, water: () => water, nature, build, goView, startWalking, QUALITY, glider, landing, land, backToMap,
   life: () => life, setFirstPerson, fishing: () => fishing, acts: () => acts,
   setMonth: (m) => climate.setMonth(m),
   setSky: (n) => { presetSel.value = n; climate.setOverride(n || null); },
@@ -348,13 +406,19 @@ window.__sv2 = {
     story.update(dt, performance.now() / 1000);
     traffic.update(dt, performance.now() / 1000);
     festival.update(dt, performance.now() / 1000);
+    water.update(dt, camera.position.y < 60);
+    nature.update(dt, performance.now() / 1000, toonUniforms.uWind.value, toonUniforms.uRain.value);
+    nature.updateBugs(dt, performance.now() / 1000, climate.state.hour, ['clear', 'fair', 'sunny', 'cloudy'].includes(climate.state.override ? 'clear' : climate.state.weather) && toonUniforms.uRain.value < 0.1);
   },
   frame() {
+    build.skip();  // captures and tests see the finished village
     renderer.info.reset();
+    feetInGrass();
     sky.follow(camera);
     village.updateLod(camera);
     updateCrops();
-    renderer.render(scene, camera);
+    postState();
+    post.render(camera);
     const r = renderer.info.render;
     return {calls: r.calls, triangles: r.triangles, crops: crops.count()};
   },
@@ -390,7 +454,11 @@ renderer.setAnimationLoop(() => {
   story.update(dt, timer.getElapsed());
   traffic.update(dt, timer.getElapsed());
   festival.update(dt, timer.getElapsed());
+  water.update(sdt, camera.position.y < 60);
+  nature.update(sdt, timer.getElapsed(), toonUniforms.uWind.value, toonUniforms.uRain.value);
+  nature.updateBugs(sdt, timer.getElapsed(), climate.state.hour, ['clear', 'fair', 'sunny', 'cloudy'].includes(climate.state.override ? 'clear' : climate.state.weather) && toonUniforms.uRain.value < 0.1);
   photo.update();
+  feetInGrass();
   landing.updatePins3d();
   sky.follow(camera);
   lodTimer -= dt;
@@ -398,12 +466,16 @@ renderer.setAnimationLoop(() => {
   if (sample) {
     village.updateLod(camera);
     updateCrops();
+    hudState();
     lodTimer = 0.4;
   }
-  renderer.render(scene, camera);
+  buildState();
+  build.update(dt);
+  if (sample) postState();
+  post.render(camera);
   if (sample) {
     const r = renderer.info.render;
-    info.textContent = `${r.calls} draw calls · ${(r.triangles / 1e6).toFixed(2)} M triangles · ${crops.count()} plants`;
+    info.textContent = `${r.calls} draw calls · ${(r.triangles / 1e6).toFixed(2)} M triangles · ${crops.count()} plants · ${grass.count()} tufts`;
     host.dataset.calls = r.calls;
     host.dataset.triangles = r.triangles;
   }

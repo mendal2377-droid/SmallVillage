@@ -26,6 +26,17 @@ export const toonUniforms = {
   uLitFrac: {value: 0},
   uGlassRect: {value: new THREE.Vector4(-1, -1, -1, -1)},
   uLampRect: {value: new THREE.Vector4(-1, -1, -1, -1)},
+  // grass: where the child is walking (y < -50: nobody), so the blades part round their feet
+  uPlayer: {value: new THREE.Vector3(0, -999, 0)},
+  // water: the sun's direction (sparkles where it is mirrored) and how bright it is (0 overcast or night .. 1)
+  uSunDir: {value: new THREE.Vector3(0.3, 0.8, -0.5).normalize()},
+  uSunGlint: {value: 1},
+  // a pond's shore: distance to the waterline (red, 1 = 8 m) over the rectangle uShoreRect (x0, z0, x1, z1)
+  uShore: {value: null},
+  uShoreRect: {value: new THREE.Vector4(0, 0, 1, 1)},
+  // the village building itself (build.js): a wave from (x, y) out to radius z, each kit piece rising from the
+  // ground over w metres of the wave's front (z >= 1e5: built, nothing happens)
+  uBuild: {value: new THREE.Vector4(0, 0, 1e6, 40)},
 };
 
 const NOISE = /* glsl */`
@@ -43,9 +54,11 @@ float svFbm(vec2 p){ float a = 0.5, s = 0.0; for (int k = 0; k < 4; k++){ s += a
  * sway: trees and crops bend in the wind (taller parts more)
  * glowAttr: the geometry has an 'aGlow' attribute (1 = window glass that lights up at night)
  * moss: damp moss stains (the courtyard concrete)
+ * grass: blades of grass, instanced: they bend in the wind from the root (in world space, so gusts roll across a
+ *        meadow), part round the child's feet, and are lit like the ground they grow from (normals up, both sides)
  */
 export function makeToon({kind = 'palette', map = null, color = null, opacity = 1, algae = 0, local = {}, sway = false, weather = true,
-  glowAttr = false, moss = false} = {}) {
+  glowAttr = false, moss = false, grass = false} = {}) {
   const mat = new THREE.MeshLambertMaterial({map, color: color ?? 0xffffff, side: THREE.DoubleSide,
     transparent: opacity < 1, opacity});
   mat.defines = mat.defines || {};
@@ -56,12 +69,14 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
   if (!weather) mat.defines.SV_DRY = '';
   if (glowAttr) mat.defines.SV_GLOWATTR = '';
   if (moss) mat.defines.SV_MOSS = '';  // creatures and carried things: no puddles or snow on them
+  if (grass) mat.defines.SV_GRASS = '';
+  if (local.uShore) mat.defines.SV_SHORE = '';
   const u = {...toonUniforms, uAlgae: {value: algae}, ...local};
   mat.userData.svUniforms = u;  // uniform objects are shared by reference: update .value to change the shader
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vToonPos;\nuniform float uTime; uniform float uWind;\n#ifdef SV_GLOWATTR\nattribute float aGlow; varying float vGlow;\n#endif')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vToonPos;\nuniform float uTime; uniform float uWind; uniform vec3 uPlayer; uniform vec4 uBuild;\n#ifdef SV_GLOWATTR\nattribute float aGlow; varying float vGlow;\n#endif')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef SV_SWAY
           // bend with height: crops ripple, tree crowns rock; each plant has its own phase
@@ -78,6 +93,47 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
           float svAmt = (0.035 * svH + 0.0035 * svH * svH) * (0.15 + uWind) * 0.5;
           transformed.x += svWave * svAmt;
           transformed.z += cos(svPh * 0.8 + 0.6) * svAmt * 0.6;
+        #endif
+        #if defined(USE_INSTANCING) || defined(USE_BATCHING)
+          if (uBuild.z < 1e5) {
+            // rising out of the ground as the wave reaches it (instanced and batched kit pieces only: the
+            // ground, the fields and the old home are there from the start)
+            #ifdef USE_INSTANCING
+              vec3 svBb = instanceMatrix[3].xyz;
+            #else
+              vec3 svBb = batchingMatrix[3].xyz;
+            #endif
+            float svBk = clamp((uBuild.z - distance(svBb.xz, uBuild.xy)) / uBuild.w, 0.0, 1.0);
+            svBk = 1.0 - pow(1.0 - svBk, 3.0) + sin(svBk * 3.14159) * 0.06;  // ease out with a little settle
+            transformed.y = transformed.y * svBk - step(svBk, 0.001) * 80.0;
+          }
+        #endif`)
+      .replace('#include <project_vertex>', `
+        #ifdef SV_GRASS
+          vec4 svG = vec4(transformed, 1.0);
+          vec3 svRoot = vec3(0.0);
+          #ifdef USE_INSTANCING
+            svG = instanceMatrix * svG;
+            svRoot = instanceMatrix[3].xyz;
+          #endif
+          float svGh = max(position.y, 0.0);
+          float svK = svGh * (0.35 + svGh);
+          // the wind: each tuft on its own beat, and gusts that roll across the meadow
+          float svPh = uTime * (1.7 + uWind * 2.2) + svRoot.x * 0.37 + svRoot.z * 0.29;
+          float svGust = 0.5 + 0.5 * sin(dot(svRoot.xz, vec2(0.11, 0.07)) - uTime * (0.9 + uWind * 1.5));
+          float svAmp = (0.25 + uWind * 1.1) * (0.35 + 0.65 * svGust) * 0.8;
+          svG.x += (sin(svPh) * 0.35 + 0.65 * svGust) * svAmp * svK;
+          svG.z += cos(svPh * 0.83 + 1.1) * svAmp * svK * 0.5;
+          // trodden down and pushed aside round the child's feet
+          vec2 svD = svG.xz - uPlayer.xz;
+          float svDl = length(svD);
+          float svPush = smoothstep(0.85, 0.15, svDl) * step(-50.0, uPlayer.y);
+          svG.xz += svD / max(svDl, 1e-3) * svPush * svGh * 0.8;
+          svG.y -= svPush * svGh * 0.5;
+          vec4 mvPosition = modelViewMatrix * svG;
+          gl_Position = projectionMatrix * mvPosition;
+        #else
+          #include <project_vertex>
         #endif`)
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
         vec4 svW = vec4(transformed, 1.0);
@@ -92,12 +148,20 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
           vGlow = aGlow;
         #endif`);
     shader.fragmentShader = shader.fragmentShader
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+        #ifdef SV_GRASS
+          normal = normalize(vNormal);  // both sides of a blade lit like the ground (no flip for the back face)
+        #endif`)
       .replace('#include <common>', `#include <common>
         uniform vec3 uLit; uniform vec3 uShadow; uniform vec3 uShadowTint; uniform float uT0; uniform float uT1;
         uniform float uTime; uniform vec3 uSkyHorizon; uniform vec4 uWaterRect; uniform float uAlgae;
         uniform vec3 uFieldA; uniform vec3 uFieldB;
         uniform float uWet; uniform float uSnow; uniform float uRain;
         uniform float uNightGlow; uniform float uLitFrac; uniform vec4 uGlassRect; uniform vec4 uLampRect;
+        uniform vec3 uSunDir; uniform float uSunGlint;
+        #ifdef SV_SHORE
+          uniform sampler2D uShore; uniform vec4 uShoreRect;
+        #endif
         #ifdef SV_GLOWATTR
           varying float vGlow;
         #endif
@@ -184,9 +248,27 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
           vec3 V = normalize(cameraPosition - vToonPos);
           float fres = pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0);
           float rip = svNoise(vToonPos.xz * 1.6 + vec2(uTime * 0.35, -uTime * 0.27)) * svNoise(vToonPos.xz * 2.3 - vec2(uTime * 0.22, uTime * 0.31));
-          vec3 deep = vec3(0.06, 0.2, 0.17);
-          vec3 w = mix(deep, uSkyHorizon * 0.85, 0.18 + 0.62 * fres) + (rip - 0.25) * 0.06;
-          float alg = smoothstep(0.62 - uAlgae * 0.3, 0.66 - uAlgae * 0.3, svFbm(vToonPos.xz * 0.08));
+          vec3 deep = vec3(0.07, 0.22, 0.18);
+          vec3 w = mix(deep, uSkyHorizon * 0.85, 0.12 + 0.55 * fres) + (rip - 0.25) * 0.06;
+          float shallow = 0.0;
+          #ifdef SV_SHORE
+            // the shallows: clear water over a bed of sand and pebbles, with the sun's light rippling on it
+            vec2 svSu = (vToonPos.xz - uShoreRect.xy) / (uShoreRect.zw - uShoreRect.xy);
+            float svSd = texture2D(uShore, svSu).r * 8.0;
+            shallow = 1.0 - smoothstep(0.1, 2.2, svSd + (svNoise(vToonPos.xz * 0.7) - 0.5) * 0.9);
+            vec2 svPc = vToonPos.xz * 2.6, svPi = floor(svPc), svPf = fract(svPc);
+            vec2 svPo = vec2(svHash(svPi + 1.7), svHash(svPi + 5.3)) * 0.5 + 0.25;
+            float svPr = 0.18 + 0.22 * svHash(svPi + 9.1);
+            float svPeb = smoothstep(svPr, svPr - 0.08, length(svPf - svPo)) * step(0.5, svHash(svPi + 2.2));
+            vec3 svBed = mix(vec3(0.34, 0.29, 0.17), vec3(0.22, 0.2, 0.13), svFbm(vToonPos.xz * 0.9));
+            svBed = mix(svBed, mix(vec3(0.44, 0.41, 0.34), vec3(0.28, 0.24, 0.18), svHash(svPi + 4.4)), svPeb);
+            float svC1 = svNoise(vToonPos.xz * 2.1 + vec2(uTime * 0.45, uTime * 0.2));
+            float svC2 = svNoise(vToonPos.xz * 2.4 - vec2(uTime * 0.3, -uTime * 0.38));
+            float svCaus = smoothstep(0.86, 0.97, 1.0 - abs(svC1 - svC2)) * (0.3 + 0.7 * uSunGlint);
+            svBed = svBed * vec3(0.72, 0.9, 0.8) * (1.0 + svCaus * 0.42);
+            w = mix(w, svBed, shallow * (1.0 - fres * 0.6) * 0.8);
+          #endif
+          float alg = smoothstep(0.62 - uAlgae * 0.3, 0.66 - uAlgae * 0.3, svFbm(vToonPos.xz * 0.08)) * (1.0 - shallow);
           w = mix(w, vec3(0.5, 0.64, 0.16) * mix(uShadowTint * uShadow, uLit, 0.7), alg);
           if (uRain > 0.001) {
             // raindrop rings: one per small cell, each on its own beat
@@ -199,10 +281,16 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
             w *= 1.0 - 0.15 * uRain;
           }
           svToon = w * mix(vec3(1.0), uLit, 0.3);
+          // sun glints: little sparkles on the ripples where the water mirrors the sun
+          vec3 svRv = reflect(-V, vec3(0.0, 1.0, 0.0));
+          float svAlign = pow(max(dot(svRv, uSunDir), 0.0), 7.0);
+          float svSp = svNoise(vToonPos.xz * 9.0 + vec2(uTime * 1.3, -uTime * 0.9)) * svNoise(vToonPos.xz * 14.0 - vec2(uTime * 0.8, uTime * 1.2));
+          float svGl = smoothstep(0.6, 0.74, svSp) * (0.02 + svAlign) * uSunGlint * (1.0 - alg) * (1.0 - 0.5 * uRain);
+          svToon += vec3(1.0, 0.96, 0.85) * svGl * 2.2;
         }
         outgoingLight = svToon;
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => `sv-toon-${kind}${sway ? '-sway' : ''}${weather ? '' : '-dry'}${glowAttr ? '-glow' : ''}${moss ? '-moss' : ''}`;
+  mat.customProgramCacheKey = () => `sv-toon-${kind}${sway ? '-sway' : ''}${weather ? '' : '-dry'}${glowAttr ? '-glow' : ''}${moss ? '-moss' : ''}${grass ? '-grass' : ''}${local.uShore ? '-shore' : ''}`;
   return mat;
 }
