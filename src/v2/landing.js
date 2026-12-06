@@ -77,7 +77,7 @@ export function createLanding({data, camera, renderer, onLand, getSeason}) {
   const pointers = new Map();
   let moved = 0, pinch = null;
   mapEl.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.v2-pin, .v2-mode')) return;
+    if (e.target.closest('.v2-pin, .v2-mode, a')) return;  // links (the dream coast, the city) keep their own click
     mapEl.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
     moved = 0;
