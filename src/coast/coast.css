@@ -23,3 +23,17 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .coast-pad [data-dir="forward"] { grid-column: 2; grid-row: 1; } .coast-pad [data-dir="left"] { grid-column: 1; grid-row: 2; }
 .coast-pad [data-dir="back"] { grid-column: 2; grid-row: 2; } .coast-pad [data-dir="right"] { grid-column: 3; grid-row: 2; }
 @media (max-width: 640px) { .coast-hint { display: none; } .coast-title small { display: none; } }
+
+.coast-prompt { position: fixed; left: 0; right: 0; margin: 0 auto; bottom: 56px; width: fit-content; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 14px;
+  background: var(--glass-bg); border: 1px solid var(--glass-line); color: var(--ink); font-size: 15px; cursor: pointer; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 6px 22px rgba(20, 40, 60, 0.2); animation: coast-bob 1.6s ease-in-out infinite; }
+@keyframes coast-bob { 50% { translate: 0 -4px; } }
+.coast-prompt[hidden], .coast-rest[hidden] { display: none; }
+.coast-rest { position: fixed; left: 0; right: 0; bottom: 9vh; margin: 0 auto; width: fit-content; max-width: calc(100vw - 32px); display: grid; gap: 4px; text-align: center; cursor: pointer;
+  color: #fff6e2; text-shadow: 0 2px 14px rgba(60, 20, 0, 0.6); animation: coast-fade 3s ease-out; }
+.coast-rest b { font: 400 28px/1.3 "Ma Shan Zheng", "KaiTi", "STKaiti", serif; letter-spacing: 0.16em; }
+.coast-rest small { font-size: 12px; opacity: 0.85; }
+@keyframes coast-fade { from { opacity: 0; } }
+body[data-rest] .coast-bar { opacity: 0.25; transition: opacity 1.5s; }
+body[data-rest] .coast-bar:hover { opacity: 1; }
+body[data-rest] :is(.coast-hint, .coast-credit, .coast-pad) { opacity: 0; pointer-events: none; transition: opacity 1.5s; }

@@ -25,6 +25,7 @@ import {FloaterShadow} from './ocean/scene/floaterShadow.js';
 import {WaveCaustics} from './ocean/water/Caustics.js';
 import {makeRig, bakeRig, POSE} from '../v2/creatures.js';
 import {paletteTexture, MODELS_V} from '../v2/village.js';
+import {createBeach} from './beach.js';
 import './coast.css';
 
 const REFLECT_LAYER = 1;
@@ -176,6 +177,68 @@ const blob = (r) => {
   return m;
 };
 const kidShadow = blob(0.32), dogShadow = blob(0.26);
+
+// ---------------------------------------------------------------- palms and loungers; the sun sets over the sea in front of them
+const beach = createBeach({scene, H, start, layer: REFLECT_LAYER});
+{
+  const b = start.out + 0.12;  // a little to one side of straight ahead
+  SUNS.gold = [3.5, (THREE.MathUtils.radToDeg(Math.atan2(Math.cos(b), Math.sin(b))) + 360) % 360];
+}
+const prompt = document.createElement('p');
+prompt.className = 'coast-prompt';
+prompt.hidden = true;
+document.body.append(prompt);
+const restLine = document.createElement('p');
+restLine.className = 'coast-rest';
+restLine.hidden = true;
+restLine.innerHTML = '<b>看海上的日落</b><small>The sun going down over the sea · 起身 get up: E / Esc</small>';
+document.body.append(restLine);
+let rest = null;  // {chair, t, from: [elevation, azimuth], to: [elevation, azimuth]}
+function lieDown(chair) {
+  rest = {chair, t: 0, from: [sky.params.elevation, sky.params.azimuth], to: SUNS.gold};
+  document.body.dataset.rest = '1';
+  restLine.hidden = false;
+  prompt.hidden = true;
+  for (const b of document.querySelectorAll('.coast-time button')) b.setAttribute('aria-pressed', String(b.dataset.sun === 'gold'));
+  // the dog flops down on the sand beside the lounger
+  const side = new THREE.Vector3(Math.cos(chair.yaw), 0, -Math.sin(chair.yaw));
+  dog.x = chair.pos.x + side.x * 0.9; dog.z = chair.pos.z + side.z * 0.9;
+}
+function getUp() {
+  if (!rest) return;
+  const c = rest.chair;
+  rest = null;
+  delete document.body.dataset.rest;
+  restLine.hidden = true;
+  const side = new THREE.Vector3(Math.cos(c.yaw), 0, -Math.sin(c.yaw));
+  kid.x = c.pos.x - side.x * 0.8; kid.z = c.pos.z - side.z * 0.8;
+}
+addEventListener('keydown', (e) => {
+  if (e.code === 'KeyE' || (e.code === 'Escape' && rest)) {
+    if (rest) getUp();
+    else { const c = beach.nearest(kid.x, kid.z); if (c) lieDown(c); }
+  }
+});
+prompt.addEventListener('click', () => { const c = beach.nearest(kid.x, kid.z); if (c) lieDown(c); });
+restLine.addEventListener('click', getUp);
+let sunStep = 0;
+function restUpdate(dt) {
+  if (!rest) {
+    prompt.hidden = !beach.nearest(kid.x, kid.z);
+    if (!prompt.hidden) prompt.textContent = '🌅 躺下看日落 Lie down and watch the sunset · E';
+    return;
+  }
+  rest.t += dt;
+  // the sun goes down slowly (the sky is rebuilt a few times a second, not every frame)
+  if ((sunStep -= dt) <= 0) {
+    sunStep = 0.2;
+    const k = THREE.MathUtils.smoothstep(rest.t, 0, 9);
+    const [e0, a0] = rest.from, [e1, a1] = rest.to;
+    const da = ((a1 - a0 + 540) % 360) - 180;
+    Object.assign(sky.params, {elevation: THREE.MathUtils.lerp(e0, e1, k), azimuth: (a0 + da * k + 360) % 360});
+    if (k < 1 || rest.t < 9.3) sunDirty = true;
+  }
+}
 (async () => {
   try {
     const data = await (await fetch('/models/v2/village.json?v=' + MODELS_V)).json();
@@ -220,6 +283,10 @@ if (mobile) {
 }
 
 function walk(dt) {
+  if (rest) {
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].some((k) => keys.has(k)) || touches.size) getUp();
+    else { kid.speed = 0; dog.speed = 0; return; }
+  }
   const fwd = Number(keys.has('KeyW') || keys.has('ArrowUp') || touches.has('forward')) - Number(keys.has('KeyS') || keys.has('ArrowDown') || touches.has('back'));
   const side = Number(keys.has('KeyD') || keys.has('ArrowRight') || touches.has('right')) - Number(keys.has('KeyA') || keys.has('ArrowLeft') || touches.has('left'));
   const run = keys.has('ShiftLeft') || keys.has('ShiftRight');
@@ -250,10 +317,27 @@ function walk(dt) {
   dog.y = Math.max(H(dog.x, dog.z), -0.3);
 }
 
+const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3();
 function poseThem(t) {
-  if (child) {
+  if (child && rest) {
+    // lying back on the lounger, legs out towards the sea, hands behind the head
+    const c = rest.chair, hip = child.rest.hips?.p.y ?? 0.6;
+    POSE.biped(child, t, 0, 0);
+    child.root.rotation.set(1.0, c.yaw, 0, 'YXZ');
+    _q.setFromEuler(_e.set(1.0, c.yaw, 0, 'YXZ'));
+    _v.set(0, hip, 0).applyQuaternion(_q);
+    child.root.position.copy(c.seat).sub(_v);
+    const P = child.parts;
+    P['leg L'].rotation.x = P['leg R'].rotation.x = 1.0;
+    P['knee R'].rotation.x = -0.5;
+    P['arm L'].rotation.x = P['arm R'].rotation.x = 2.7;
+    P['arm L'].rotation.z = -0.45; P['arm R'].rotation.z = 0.45;
+    if (P['forearm L']) P['forearm L'].rotation.x = P['forearm R'].rotation.x = 1.7;
+    P.torso.scale.y = 1 + Math.sin(t * 1.2) * 0.012;
+    kid.x = c.pos.x; kid.z = c.pos.z; kid.y = c.pos.y;
+  } else if (child) {
     child.root.position.set(kid.x, kid.y, kid.z);
-    child.root.rotation.y = kid.yaw;
+    child.root.rotation.set(0, kid.yaw, 0);
     POSE.biped(child, t, kid.speed, kid.phase);
   }
   if (dogRig) {
@@ -267,6 +351,17 @@ function poseThem(t) {
 
 const look = new THREE.Vector3(), camPos = new THREE.Vector3();
 function placeCamera(dt, snap = false) {
+  if (rest) {
+    // low, behind and beside the lounger, looking out past the child's feet to the sun on the sea
+    const c = rest.chair, out = new THREE.Vector3(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)), side = new THREE.Vector3(Math.cos(c.yaw), 0, -Math.sin(c.yaw));
+    const want = c.seat.clone().addScaledVector(out, -2.9).addScaledVector(side, 0.9).setY(c.seat.y + 1.0);
+    camPos.lerp(want, 1 - Math.exp(-2.5 * dt));
+    // looking a little down: the child and the lounger in the lower third, the horizon and the sun above the middle
+    look.lerp(c.seat.clone().addScaledVector(out, 40).setY(c.seat.y - 2.6), 1 - Math.exp(-2.5 * dt));
+    camera.position.copy(camPos);
+    camera.lookAt(look);
+    return;
+  }
   look.set(kid.x, kid.y + 1.1, kid.z);
   const c = Math.cos(view.pitch);
   const want = new THREE.Vector3(kid.x + Math.sin(view.yaw) * view.dist * c, kid.y + 1.1 + Math.sin(view.pitch) * view.dist + 0.3, kid.z + Math.cos(view.yaw) * view.dist * c);
@@ -350,6 +445,8 @@ function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
   walk(dt);
+  restUpdate(dt);
+  beach.update(now / 1000);
   poseThem(now / 1000);
   placeCamera(dt);
   surfSound(now / 1000);
@@ -358,4 +455,4 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__coast = {camera, kid, dog, view, sky, setSun, renderer, step: (dt = 1 / 30) => { walk(dt); poseThem(performance.now() / 1000); placeCamera(dt); renderFrame(dt); }};
+window.__coast = {camera, kid, dog, view, sky, setSun, renderer, beach, lieDown, getUp, get rest() { return rest; }, step: (dt = 1 / 30) => { walk(dt); restUpdate(dt); beach.update(performance.now() / 1000); poseThem(performance.now() / 1000); placeCamera(dt); renderFrame(dt); }};
