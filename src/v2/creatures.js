@@ -171,7 +171,8 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
   const nav = data.nav;
   const solid = (x, z, y = nav.ground, r = 0.18) => walk.nav && walk.solidAt(x, z, y + 0.05, y + 0.6, r);
   const pondPolys = Object.values(data.pondShapes || {}).map((p) => p.outline);
-  const pondAt = (x, z) => pondPolys.some((o) => {
+  const onIslet = (x, z) => (data.pondIslands || []).some(([ix, iz, r, hz]) => hz === undefined ? Math.hypot(x - ix, z - iz) < r : Math.abs(x - ix) < r && Math.abs(z - iz) < hz);
+  const pondAt = (x, z) => !onIslet(x, z) && pondPolys.some((o) => {
     let c = false;
     for (let i = 0, j = o.length - 1; i < o.length; j = i++) {
       if ((o[i][1] > z) !== (o[j][1] > z) && x < (o[j][0] - o[i][0]) * (z - o[i][1]) / (o[j][1] - o[i][1]) + o[i][0]) c = !c;

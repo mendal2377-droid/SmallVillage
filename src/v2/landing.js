@@ -59,10 +59,19 @@ export function createLanding({data, camera, renderer, onLand, getSeason}) {
     b.style.top = `${v * 100}%`;
   }
   // the dream coast lives far beyond the real horizon: shown as a faded inset, not part of the map
-  const dream = document.createElement('div');
+  const dream = document.createElement('a');
   dream.className = 'v2-dream';
-  dream.innerHTML = '<b>梦里的海</b><small>Dream coast · coming later</small>';
+  dream.href = '/coast.html';
+  dream.innerHTML = '<b>梦里的海 →</b><small>Dream coast · 走到海边去</small>';
   mapEl.appendChild(dream);
+  // and the road out of the village goes on to the city: the owner's Nanjing, a site of its own
+  const city = document.createElement('a');
+  city.className = 'v2-citylink';
+  city.href = 'https://mufu-mount.vercel.app/';
+  city.target = '_blank';
+  city.rel = 'noopener';
+  city.innerHTML = '<b>进城 · 南京 ↗</b><small>Into the city · Nanjing</small>';
+  mapEl.appendChild(city);
 
   // pan / zoom / pinch; a tap that did not move lands at that spot
   const pointers = new Map();

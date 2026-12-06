@@ -11,6 +11,9 @@ import {createWater} from './water.js';
 import {createNature} from './nature.js';
 import {createPost} from './post.js';
 import {createBuild} from './build.js';
+import {createGarden} from './garden.js';
+import {createIsland} from './island.js';
+import {createEntrance} from './entrance.js';
 import {toonUniforms} from './toon.js';
 import {createWalkController} from '../walk.js';
 import {createGlider} from './glide.js';
@@ -186,6 +189,9 @@ sky = createSky(scene, village.data);
 const build = createBuild({sun: sky.sun});  // the village rises round the old home the first time you come in
 nightLights = createNightLights(scene, village);
 crops = createCrops(scene, village);
+const garden = createGarden({scene, village});  // before the flora and grass: its fence is in the nav boxes
+const island = createIsland({scene, village});  // the bamboo island in the north pond (also before the flora)
+const entrance = createEntrance({scene, village});  // 村口: the bus stop for the city
 flora = createFlora(scene, village, crops);
 const grass = createGrass(scene, village, crops);
 const nature = createNature({scene, village, crops, camera});
@@ -196,7 +202,7 @@ setFirstPerson(false);
 const water = createWater({scene, village, life, camera});
 fishing = createFishing({scene, camera, walk, player, life, village,
   getMonth: () => Number(monthSel.value), getSky: () => climate.skyName(), busy: () => Boolean(acts?.active)});
-acts = createActivities({scene, camera, walk, player, life, village, crops, fishing,
+acts = createActivities({scene, camera, walk, player, life, village, crops, fishing, garden, entrance,
   getMonth: () => Number(monthSel.value), getSky: () => climate.skyName(),
   onStop: () => { if (walk.enabled) setFirstPerson(life.firstPerson); }});
 const endFishing = fishing.stop;
@@ -251,6 +257,7 @@ function applyQuality() {
 function applyMonth() {
   host.dataset.season = village.setMonth(Number(monthSel.value));
   nature.setMonth(Number(monthSel.value), camera.position);
+  garden.setMonth(Number(monthSel.value));
 }
 function applySky() {
   climate.applySky();  // the calendar's sky (or the chosen preset), fog for the quality tier, clouds
@@ -383,7 +390,7 @@ function updateCrops() {
 
 // test and debugging hook: render one frame on demand (the loop pauses while the page is hidden)
 window.__sv2 = {
-  renderer, scene, camera, player, village, walk, crops, flora, grass, water: () => water, nature, build, goView, startWalking, QUALITY, glider, landing, land, backToMap,
+  renderer, scene, camera, player, village, walk, crops, flora, grass, water: () => water, nature, build, garden, island, entrance, goView, startWalking, QUALITY, glider, landing, land, backToMap,
   life: () => life, setFirstPerson, fishing: () => fishing, acts: () => acts,
   setMonth: (m) => climate.setMonth(m),
   setSky: (n) => { presetSel.value = n; climate.setOverride(n || null); },
@@ -455,6 +462,7 @@ renderer.setAnimationLoop(() => {
   traffic.update(dt, timer.getElapsed());
   festival.update(dt, timer.getElapsed());
   water.update(sdt, camera.position.y < 60);
+  garden.update(sdt, timer.getElapsed());
   nature.update(sdt, timer.getElapsed(), toonUniforms.uWind.value, toonUniforms.uRain.value);
   nature.updateBugs(sdt, timer.getElapsed(), climate.state.hour, ['clear', 'fair', 'sunny', 'cloudy'].includes(climate.state.override ? 'clear' : climate.state.weather) && toonUniforms.uRain.value < 0.1);
   photo.update();
@@ -467,6 +475,7 @@ renderer.setAnimationLoop(() => {
     village.updateLod(camera);
     updateCrops();
     hudState();
+    island.update(camera, tierName() === 'low');
     lodTimer = 0.4;
   }
   buildState();

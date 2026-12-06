@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import {makeToon} from './toon.js';
 import {inside} from './fishing.js';
+import {inGarden} from './garden.js';
 
 const TILE = 8;
 
@@ -174,6 +175,7 @@ export function createGrass(scene, village, crops) {
       const yaw = h * 97 % (Math.PI * 2), mix = smooth(x, z, 3.2, 5) * 0.7 + hash(Math.round(x * 7), Math.round(z * 7), 8) * 0.3;
       if (x > HOME[0] && x < HOME[2] && z > HOME[1] && z < HOME[3]) continue;
       if (CLEARINGS.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r)) continue;
+      if (inGarden(x, z, 0.15)) continue;
       const pe = pondEdge(x, z);
       if (pe && pe.d < 4.5) {
         if (pe.d < 0.25) continue;  // the water

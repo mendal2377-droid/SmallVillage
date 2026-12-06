@@ -1,0 +1,361 @@
+// 梦里的海 · Dream coast: the coast beyond the village's horizon, a separate page (never seen from the village).
+// A green headland with a long beach and turquoise shallows, the surf breaking on the sand and round a rock, and
+// the child and the dog walking it. The ocean, sky, terrain and post-processing are Ultra Water's (./ocean, MIT);
+// this file wires them up for walking: a third-person camera, the two of them on the sand, a glass bar with the
+// way home and the time of day, and the sound of the surf.
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import {OceanSim, defaultOceanParams} from './ocean/water/OceanSim.js';
+import {OceanSurface} from './ocean/water/OceanSurface.js';
+import {bakeShoreMap} from './ocean/water/shoreMap.js';
+import {bakeWaterTextures} from './ocean/water/bakeTextures.js';
+import {SkySystem} from './ocean/scene/sky.js';
+import {createTerrain, heroRock} from './ocean/scene/terrain.js';
+import {islandHeight} from './ocean/scene/islandHeight.js';
+import {PlanarReflection} from './ocean/engine/PlanarReflection.js';
+import {PostFX} from './ocean/engine/PostFX.js';
+import {FullscreenQuad, rawPass} from './ocean/engine/fullscreen.js';
+import {WaterQuery} from './ocean/water/WaterQuery.js';
+import {UnderwaterPass} from './ocean/water/UnderwaterPass.js';
+import {Spray} from './ocean/water/Spray.js';
+import {MarineSnow} from './ocean/water/MarineSnow.js';
+import {Floaters} from './ocean/scene/floaters.js';
+import {FloaterShadow} from './ocean/scene/floaterShadow.js';
+import {WaveCaustics} from './ocean/water/Caustics.js';
+import {makeRig, bakeRig, POSE} from '../v2/creatures.js';
+import {paletteTexture, MODELS_V} from '../v2/village.js';
+import './coast.css';
+
+const REFLECT_LAYER = 1;
+const noTimer = {begin() {}, beginFrame() {}, endFrame() {}};
+
+const renderer = new THREE.WebGLRenderer({antialias: false, depth: false, stencil: false, alpha: false, powerPreference: 'high-performance'});
+renderer.autoClear = false;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.capabilities.maxTextures = renderer.getContext().getParameter(WebGL2RenderingContext.MAX_COMBINED_TEXTURE_IMAGE_UNITS);
+document.body.prepend(renderer.domElement);
+
+const mobile = matchMedia('(pointer: coarse)').matches;
+const quality = mobile ? {resolution: 0.6, msaa: 2, reflections: true, reflectionScale: 0.35} : {resolution: 1, msaa: 4, reflections: true, reflectionScale: 0.5};
+const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 80000);
+
+// ---------------------------------------------------------------- the world (as in Ultra Water's demo)
+const sky = new SkySystem(renderer);
+const shore = bakeShoreMap(islandHeight, 1800, 512, (x, z) => {
+  const q = ((x - heroRock.x) ** 2 + (z - heroRock.z) ** 2) / (8.5 * 8.5);
+  return q < 1 ? 4 * (1 - q) : -Infinity;
+});
+const tex = bakeWaterTextures(renderer);
+const ocean = new OceanSim(renderer, defaultOceanParams());
+const caustics = new WaveCaustics(renderer, ocean);
+const floatShadow = new FloaterShadow();
+const surface = new OceanSurface(ocean, shore, sky, floatShadow.uniforms);
+surface.uniforms.uFoamTex.value = tex.foam;
+const su = surface.uniforms;
+// tropical water: clear turquoise over the sand
+su.uAbsorption.value.set(0.36, 0.045, 0.06);
+su.uScatterColor.value.setRGB(0.0, 0.085, 0.085);
+su.uFoamTint.value.set(0.66, 0.86, 0.84);
+
+const scene = new THREE.Scene();
+scene.environment = sky.cube;
+scene.add(sky.background);
+const terrain = createTerrain({sky, caustics: caustics.uniforms, floatShadow: floatShadow.uniforms, water: su,
+  absorption: su.uAbsorption.value, reflectionLayer: REFLECT_LAYER});
+scene.add(terrain.group);
+su.uRock.value.set(heroRock.x, heroRock.z, 8.5, 0);
+
+const sunLight = new THREE.DirectionalLight(0xffffff, Math.PI);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(mobile ? 2048 : 4096, mobile ? 2048 : 4096);
+Object.assign(sunLight.shadow.camera, {left: -900, right: 900, top: 900, bottom: -900, near: 10, far: 5000});
+sunLight.shadow.bias = -0.0004;
+sunLight.shadow.normalBias = 0.6;
+scene.add(sunLight, sunLight.target);
+su.uShadowMatrix.value = terrain.uniforms.uSunShadowMatrix.value = sunLight.shadow.matrix;
+su.uShadowBias.value = 0.05 / (sunLight.shadow.camera.far - sunLight.shadow.camera.near);
+
+const query = new WaterQuery(renderer, surface, 512);
+const floaters = new Floaters({scene, heightAt: islandHeight, patchMaterial: terrain.patchProp});
+const underwater = new UnderwaterPass(surface, camera, caustics.uniforms);
+underwater.params.scattering = 0.02;
+let camWater = 0;
+const reflection = new PlanarReflection(REFLECT_LAYER);
+su.uReflMatrix.value = reflection.textureMatrix;
+const emptyReflection = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+emptyReflection.needsUpdate = true;
+const waterScene = new THREE.Scene();
+const restore = new FullscreenQuad(rawPass(/* glsl */`
+precision highp float;
+uniform sampler2D uTex;
+in vec2 vUv;
+out vec4 outColor;
+void main() { outColor = texture(uTex, vUv); }`, {uTex: {value: null}}));
+restore.mesh.renderOrder = -1;
+if (/OculusBrowser/.test(navigator.userAgent)) waterScene.add(restore.mesh);
+const spray = new Spray(surface, shore, [...terrain.shoreRocks, {x: heroRock.x, z: heroRock.z, r: 8.5}]);
+const snow = new MarineSnow(surface);
+waterScene.add(surface.mesh, spray.mesh, spray.splash, spray.rockSplash, snow.mesh);
+const post = new PostFX(renderer);
+post.params.bloomStrength = mobile ? 0 : 0.05;
+post.params.bloomThreshold = 1.5;
+
+let hdrRT = null;
+function makeTargets() {
+  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  hdrRT?.dispose();
+  hdrRT = new THREE.WebGLRenderTarget(size.x, size.y, {type: THREE.HalfFloatType, samples: quality.msaa, generateMipmaps: false,
+    depthTexture: new THREE.DepthTexture(size.x, size.y, THREE.FloatType)});
+  restore.material.uniforms.uTex.value = hdrRT.texture;
+  su.uSceneColor.value = hdrRT.texture;
+  su.uSceneDepth.value = hdrRT.depthTexture;
+  su.uResolution.value.copy(size);
+  reflection.scale = quality.reflectionScale;
+  reflection.setSize(size.x, size.y);
+  post.setSize(size.x, size.y);
+  underwater.setSize(size.x, size.y);
+}
+function resize() {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * quality.resolution);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  makeTargets();
+}
+addEventListener('resize', resize);
+
+let sunDirty = true;
+function applySun() {
+  sky.update();
+  sunLight.position.copy(sky.sunDir).multiplyScalar(2000);
+  sunLight.color.setRGB(sky.sunColor.x, sky.sunColor.y, sky.sunColor.z).multiplyScalar(1 / Math.max(sky.sunColor.x, 1e-4));
+  sunLight.intensity = Math.PI * Math.max(sky.sunColor.x, 1e-4);
+  renderer.shadowMap.needsUpdate = true;
+  sunDirty = false;
+}
+const SUNS = {dawn: [6, 110], day: [42, 205], gold: [4, 250]};
+function setSun(name) {
+  const [elevation, azimuth] = SUNS[name];
+  Object.assign(sky.params, {elevation, azimuth});
+  sunDirty = true;
+  for (const b of document.querySelectorAll('.coast-time button')) b.setAttribute('aria-pressed', String(b.dataset.sun === name));
+}
+for (const b of document.querySelectorAll('.coast-time button')) b.addEventListener('click', () => setSun(b.dataset.sun));
+
+// ---------------------------------------------------------------- where you can walk: the sand and the grass
+const H = (x, z) => islandHeight(x, z);
+const walkable = (x, z, from) => {
+  const h = H(x, z);
+  if (h < -0.35) return false;                                       // wading only ankle-deep
+  if (from !== undefined && h - from > 0.5) return false;             // too steep a step up a rock face
+  return true;
+};
+// the start: on the beach of the wide shelf, a few metres up from the water, facing the sea
+function findBeach(bearing) {
+  let r = 100;
+  while (r < 900 && H(Math.cos(bearing) * r, Math.sin(bearing) * r) > 0) r += 1;
+  let back = r;
+  while (back > 50 && H(Math.cos(bearing) * back, Math.sin(bearing) * back) < 1.2) back -= 1;
+  return {x: Math.cos(bearing) * back, z: Math.sin(bearing) * back, out: bearing};
+}
+// the wide, flat shelf of the island's south-west (Ultra Water's "Lagoon"): sand bars and soft swash
+Object.assign(sky.params, {elevation: 42, azimuth: 205});
+sky.update();
+const start = findBeach(Math.atan2(sky.sunDir.z, sky.sunDir.x) - 1.48);
+
+// ---------------------------------------------------------------- the child and the dog
+const kid = {x: start.x, z: start.z, y: H(start.x, start.z), yaw: Math.atan2(-Math.cos(start.out), -Math.sin(start.out)), speed: 0, phase: 0};
+const dog = {x: start.x + 1.2, z: start.z + 0.8, y: 0, yaw: kid.yaw, speed: 0, phase: 0};
+let child = null, dogRig = null;
+const blob = (r) => {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false}));
+  scene.add(m);
+  return m;
+};
+const kidShadow = blob(0.32), dogShadow = blob(0.26);
+(async () => {
+  try {
+    const data = await (await fetch('/models/v2/village.json?v=' + MODELS_V)).json();
+    const mat = new THREE.MeshStandardMaterial({map: paletteTexture(data.palette, 'summer'), roughness: 0.85});
+    const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('/draco/'));
+    const gltf = await loader.loadAsync('/models/v2/creatures.glb?v=' + MODELS_V);
+    const templates = {};
+    gltf.scene.traverse((o) => {
+      const n = o.userData.name || o.name;
+      if (n.startsWith('RIG ')) templates[n.slice(4)] = o;
+      if (o.isMesh) { o.material = mat; o.castShadow = true; }
+    });
+    child = bakeRig(makeRig(templates.child));
+    dogRig = bakeRig(makeRig(templates.dog));
+    scene.add(child.root, dogRig.root);
+  } catch (e) { console.warn('the child and the dog could not be loaded', e); }
+})();
+
+// ---------------------------------------------------------------- input: keys, drag to look, wheel to zoom, a pad on phones
+const keys = new Set(), touches = new Set();
+addEventListener('keydown', (e) => { if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(e.code)) { keys.add(e.code); e.preventDefault(); } });
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+const view = {yaw: kid.yaw, pitch: 0.18, dist: 4.2};
+let drag = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { drag = {x: e.clientX, y: e.clientY, id: e.pointerId}; renderer.domElement.setPointerCapture(e.pointerId); });
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!drag || drag.id !== e.pointerId) return;
+  view.yaw -= (e.clientX - drag.x) * 0.005;
+  view.pitch = THREE.MathUtils.clamp(view.pitch + (e.clientY - drag.y) * 0.004, -0.15, 1.2);
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+for (const ev of ['pointerup', 'pointercancel']) renderer.domElement.addEventListener(ev, () => { drag = null; });
+renderer.domElement.addEventListener('wheel', (e) => { view.dist = THREE.MathUtils.clamp(view.dist * (1 + Math.sign(e.deltaY) * 0.1), 2.2, 40); }, {passive: true});
+const pad = document.querySelector('.coast-pad');
+if (mobile) {
+  pad.hidden = false;
+  for (const b of pad.querySelectorAll('button')) {
+    b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); touches.add(b.dataset.dir); });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => touches.delete(b.dataset.dir));
+  }
+}
+
+function walk(dt) {
+  const fwd = Number(keys.has('KeyW') || keys.has('ArrowUp') || touches.has('forward')) - Number(keys.has('KeyS') || keys.has('ArrowDown') || touches.has('back'));
+  const side = Number(keys.has('KeyD') || keys.has('ArrowRight') || touches.has('right')) - Number(keys.has('KeyA') || keys.has('ArrowLeft') || touches.has('left'));
+  const run = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  let speed = 0;
+  if (fwd || side) {
+    // move relative to the camera; the child turns to face the way he goes
+    const a = view.yaw + Math.atan2(-side, fwd);
+    const v = run ? 4.2 : 1.9;
+    const nx = kid.x - Math.sin(a) * v * dt, nz = kid.z - Math.cos(a) * v * dt;
+    if (walkable(nx, nz, kid.y)) { kid.x = nx; kid.z = nz; speed = v; }
+    else if (walkable(nx, kid.z, kid.y)) { kid.x = nx; speed = v * 0.6; }
+    else if (walkable(kid.x, nz, kid.y)) { kid.z = nz; speed = v * 0.6; }
+    kid.yaw = THREE.MathUtils.lerp(kid.yaw, kid.yaw + Math.atan2(Math.sin(a - kid.yaw), Math.cos(a - kid.yaw)), 1 - Math.exp(-10 * dt));
+  }
+  kid.speed = THREE.MathUtils.damp(kid.speed, speed, 10, dt);
+  kid.phase += kid.speed * dt * 3.1;
+  kid.y = Math.max(H(kid.x, kid.z), -0.35);
+  // the dog runs after, sometimes darting down to the water's edge
+  const dx = kid.x - dog.x, dz = kid.z - dog.z, d = Math.hypot(dx, dz);
+  const want = d > 2.2 ? Math.min(6, (d - 1.6) * 2.5) : 0;
+  if (want > 0) {
+    const nx = dog.x + dx / d * want * dt, nz = dog.z + dz / d * want * dt;
+    if (walkable(nx, nz)) { dog.x = nx; dog.z = nz; }
+    dog.yaw = Math.atan2(-dx, -dz);
+  }
+  dog.speed = THREE.MathUtils.damp(dog.speed, want, 8, dt);
+  dog.phase += dog.speed * dt * 4;
+  dog.y = Math.max(H(dog.x, dog.z), -0.3);
+}
+
+function poseThem(t) {
+  if (child) {
+    child.root.position.set(kid.x, kid.y, kid.z);
+    child.root.rotation.y = kid.yaw;
+    POSE.biped(child, t, kid.speed, kid.phase);
+  }
+  if (dogRig) {
+    dogRig.root.position.set(dog.x, dog.y, dog.z);
+    dogRig.root.rotation.y = dog.yaw;
+    POSE.quad(dogRig, t, dog.speed, dog.phase, {sit: dog.speed < 0.2 ? 1 : 0, wag: 0.8});
+  }
+  kidShadow.position.set(kid.x, kid.y + 0.03, kid.z);
+  dogShadow.position.set(dog.x, dog.y + 0.03, dog.z);
+}
+
+const look = new THREE.Vector3(), camPos = new THREE.Vector3();
+function placeCamera(dt, snap = false) {
+  look.set(kid.x, kid.y + 1.1, kid.z);
+  const c = Math.cos(view.pitch);
+  const want = new THREE.Vector3(kid.x + Math.sin(view.yaw) * view.dist * c, kid.y + 1.1 + Math.sin(view.pitch) * view.dist + 0.3, kid.z + Math.cos(view.yaw) * view.dist * c);
+  want.y = Math.max(want.y, H(want.x, want.z) + 0.6, 0.6);  // stay out of the sand (and above the surf)
+  if (snap) camPos.copy(want); else camPos.lerp(want, 1 - Math.exp(-8 * dt));
+  camera.position.copy(camPos);
+  camera.lookAt(look);
+}
+
+// ---------------------------------------------------------------- the sound of the surf (WebAudio, nothing downloaded)
+let audio = null;
+const soundBtn = document.querySelector('.coast-sound');
+function startSurf() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const c = new AC(), n = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = c.createBufferSource(); src.buffer = n; src.loop = true;
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+  const g = c.createGain(); g.gain.value = 0;
+  src.connect(lp).connect(g).connect(c.destination);
+  src.start();
+  audio = {c, g, lp};
+}
+soundBtn.addEventListener('click', () => {
+  if (!audio) startSurf();
+  else if (audio.c.state === 'running') audio.c.suspend(); else audio.c.resume();
+  const on = audio && audio.c.state !== 'suspended';
+  soundBtn.setAttribute('aria-pressed', String(on));
+  soundBtn.textContent = on ? '🔊 海浪 Surf' : '🔈 海浪 Surf';
+});
+function surfSound(t) {
+  if (!audio) return;
+  // waves arrive every ~8 s: a swelling roar and a long hiss; louder the closer to the water's edge
+  const near = THREE.MathUtils.clamp(1 - Math.max(0, kid.y) / 12, 0.15, 1);
+  const w = Math.pow(0.5 + 0.5 * Math.sin(t * 0.78), 3);
+  audio.g.gain.setTargetAtTime((0.05 + w * 0.18) * near, audio.c.currentTime, 0.3);
+  audio.lp.frequency.setTargetAtTime(400 + w * 1400, audio.c.currentTime, 0.4);
+}
+
+// ---------------------------------------------------------------- frame
+let elapsed = 0;
+function renderFrame(dt) {
+  elapsed += dt;
+  if (sunDirty) applySun();
+  if (query.resultCount > 0) camWater = query.result[0];
+  floaters.ingest(query, 1);
+  floaters.step(dt);
+  floatShadow.update(renderer, floaters.scene, floaters.bodies, sky.sunDir);
+  for (let i = 0; i < 8; i++) { su.uImpact.value[i].set(0, 0, 1e9, 0); su.uImpactSize.value[i] = 1; }
+  ocean.update(dt, noTimer);
+  caustics.update(sky.sunDir);
+  surface.update(camera, elapsed % 3600);
+  spray.update();
+  query.submit(floaters.collectPoints([camera.position]), floaters.count, floaters.layout, elapsed);
+  const camY = camera.position.y;
+  const submerged = camY < camWater - 0.3, nearSurface = camY < camWater + 1.2;
+  su.uCamSide.value = camY > camWater + 0.5 ? -1 : camY < camWater - 0.5 ? 1 : 0;
+  snow.update(camera, hdrRT.height, nearSurface);
+  if (quality.reflections && !submerged) { reflection.render(renderer, scene, camera); su.uReflection.value = reflection.target.texture; }
+  else su.uReflection.value = emptyReflection;
+  renderer.setRenderTarget(hdrRT);
+  renderer.setClearColor(0x000000, 1);
+  renderer.clear(true, true, false);
+  renderer.render(scene, camera);
+  su.uShadowMap.value = sunLight.shadow.map.depthTexture;
+  hdrRT.resolveDepthBuffer = nearSurface;
+  renderer.render(waterScene, camera);
+  hdrRT.resolveDepthBuffer = true;
+  let frame = hdrRT.texture;
+  if (nearSurface) frame = underwater.render(renderer, hdrRT, camY < camWater - 0.8);
+  post.render(frame, dt);
+}
+
+resize();
+setSun('day');
+applySun();
+placeCamera(0, true);
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min((now - last) / 1000, 0.1);
+  last = now;
+  walk(dt);
+  poseThem(now / 1000);
+  placeCamera(dt);
+  surfSound(now / 1000);
+  renderFrame(dt);
+  document.getElementById('coast-loading')?.remove();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__coast = {camera, kid, dog, view, sky, setSun, renderer, step: (dt = 1 / 30) => { walk(dt); poseThem(performance.now() / 1000); placeCamera(dt); renderFrame(dt); }};

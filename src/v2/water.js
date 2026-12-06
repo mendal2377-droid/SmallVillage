@@ -110,7 +110,8 @@ export function createWater({scene, village, life, camera}) {
         for (const P of ponds) {
           const k = Math.floor(Math.random() * P.o.length), [x0, z0] = P.o[k];
           const x = camera.position.x + (Math.random() - 0.5) * 50, z = camera.position.z + (Math.random() - 0.5) * 50;
-          if (inside([x, z], P.o) && Math.hypot(x - x0, z - z0) > 0) {
+          const islet = (data.pondIslands || []).some(([ix, iz, r, hz]) => hz === undefined ? Math.hypot(x - ix, z - iz) < r : Math.abs(x - ix) < r && Math.abs(z - iz) < hz);
+          if (!islet && inside([x, z], P.o) && Math.hypot(x - x0, z - z0) > 0) {
             rings.add(x, P.water, z, 0.22 + Math.random() * 0.2, 2.2);
             if (Math.random() < 0.4) setTimeout(() => rings.add(x, P.water, z, 0.15, 1.6), 300);
             break;

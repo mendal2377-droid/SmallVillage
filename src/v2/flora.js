@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import {makeToon} from './toon.js';
 import {inside} from './fishing.js';
+import {inGarden} from './garden.js';
 
 const CELL = 25;
 
@@ -427,6 +428,8 @@ export function createFlora(scene, village, crops) {
   const sites = new Map();
   let nSites = 0;
   function addSite(x, z, yaw, type, y = ground + 0.01) {
+    if (inGarden(x, z, 0.1)) return;
+    if (type === 'water' && (data.pondIslands || []).some(([ix, iz, r, hz]) => hz === undefined ? Math.hypot(x - ix, z - iz) < r + 1 : Math.abs(x - ix) < r + 1 && Math.abs(z - iz) < hz)) return;
     if (type !== 'water' && type !== 'ridge' && type !== 'bank' && covered(x, z)) return;
     if (type === 'tree' && underRoof(x, z, 5)) return;  // a crown needs ~2.5 m clear of any eave
     const k = Math.floor(x / CELL) * 100003 + Math.floor(z / CELL);

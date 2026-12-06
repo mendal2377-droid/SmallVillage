@@ -26,7 +26,7 @@ function srgbByte(v) {
   return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
 }
 
-function paletteTexture(pal, season) {
+export function paletteTexture(pal, season) {
   const g = pal.grid;
   const data = new Uint8Array(g * g * 4);
   pal.seasons[season].forEach((c, i) => {

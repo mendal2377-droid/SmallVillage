@@ -13,6 +13,8 @@ import {createGlean} from './acts/glean.js';
 import {createIce} from './acts/ice.js';
 import {createFirecrackers} from './acts/firecrackers.js';
 import {createTricycle} from './acts/tricycle.js';
+import {createGardenWork, createStill} from './acts/garden.js';
+import {createCity} from './acts/city.js';
 
 const DIARY_KEY = 'sv2-diary';
 function loadDiary() {
@@ -90,7 +92,8 @@ export function createActivities(ctx) {
   };
   let toastT = 0;
 
-  const all = [createKite, createBugs, createRoast, createGlean, createIce, createFirecrackers, createTricycle].map((f) => f(api));
+  const all = [createKite, createBugs, createRoast, createGlean, createIce, createFirecrackers, createTricycle,
+    ...(ctx.garden ? [createGardenWork, createStill] : []), ...(ctx.entrance ? [createCity] : [])].map((f) => f(api));
   let current = null, offers = [], offerT = 0;
   const moreJournal = [];  // pages from the story and the camera
 
@@ -198,6 +201,9 @@ export function createActivities(ctx) {
     ['ice', '⛸', '打出溜滑 Ice slide', (r) => r.best ? `最远 ${r.best} m · 摔了 ${r.falls || 0} 次` : ''],
     ['firecrackers', '🧨', '放鞭炮 Firecrackers', (r) => r.count ? `放了 ${r.count} 挂${r.fountains ? ` · 花炮 ${r.fountains}` : ''}` : ''],
     ['tricycle', '🛺', '电三轮 Tricycle', (r) => r.km ? `开了 ${r.km.toFixed(2)} km · 最快 ${Math.round(r.top || 0)} km/h` : ''],
+    ['garden', '🪣', '菜园 Garden', (r) => r.beds || r.picked ? `浇了 ${r.beds || 0} 垄 · 摘了 ${r.picked || 0} 样` : ''],
+    ['city', '🚌', '进城 To the city', (r) => r.trips ? `去了南京 ${r.trips} 次` : ''],
+    ['still', '🍃', '静心 Sitting still', (r) => r.secs ? `${r.times} 次 · 共 ${Math.round(r.secs / 60)} 分钟` : ''],
   ];
   ctx.fishing?.setJournalExtra(() => {
     const items = RECORDS.map(([id, icon, name, fmt]) => {

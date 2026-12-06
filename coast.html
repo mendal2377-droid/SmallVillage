@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="梦里的海 · Dream coast: a walkable coast beyond the village's horizon, a beach, a headland and the surf.">
+  <title>梦里的海 · Dream coast</title>
+  <link rel="icon" href="/favicon.svg">
+</head>
+<body>
+  <div id="coast-loading" class="coast-loading"><b>梦里的海</b><small>Dream coast · 正在起风… the wind is rising</small></div>
+  <header class="coast-bar">
+    <a class="coast-back" href="/">← 回村 Back to the village</a>
+    <b class="coast-title">梦里的海 <small>Dream coast</small></b>
+    <nav class="coast-time" aria-label="Time of day">
+      <button type="button" data-sun="dawn">清晨 Dawn</button>
+      <button type="button" data-sun="day" aria-pressed="true">白天 Day</button>
+      <button type="button" data-sun="gold">黄昏 Sunset</button>
+    </nav>
+    <button type="button" class="coast-sound" aria-pressed="false">🔈 海浪 Surf</button>
+  </header>
+  <p class="coast-hint">WASD / 方向键 走 walk · Shift 跑 run · 拖动 drag to look · 滚轮 scroll to zoom</p>
+  <div class="coast-pad" hidden>
+    <button type="button" data-dir="forward">▲</button><button type="button" data-dir="left">◀</button>
+    <button type="button" data-dir="back">▼</button><button type="button" data-dir="right">▶</button>
+  </div>
+  <p class="coast-credit">海 · ocean: <a href="https://github.com/Humpalumps/Ultra-Water" target="_blank" rel="noopener">Ultra Water</a> (<a href="/licenses/ultra-water.txt" target="_blank">MIT</a>)</p>
+  <script type="module" src="/src/coast/main.js"></script>
+</body>
+</html>
