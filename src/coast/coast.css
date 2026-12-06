@@ -37,3 +37,9 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 body[data-rest] .coast-bar { opacity: 0.25; transition: opacity 1.5s; }
 body[data-rest] .coast-bar:hover { opacity: 1; }
 body[data-rest] :is(.coast-hint, .coast-credit, .coast-pad) { opacity: 0; pointer-events: none; transition: opacity 1.5s; }
+
+.coast-pad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); }
+.coast-pad [data-dir="down"] { grid-column: 1; grid-row: 3; } .coast-pad [data-dir="up"] { grid-column: 3; grid-row: 3; }
+.coast-prompt-go { background: linear-gradient(135deg, rgba(40, 140, 170, 0.85), rgba(20, 70, 110, 0.85)); color: #eafcff; }
+body.coast-diving::after { content: ''; position: fixed; inset: 0; z-index: 9; background: #03131c; animation: coast-dive 0.9s ease-in forwards; }
+@keyframes coast-dive { from { opacity: 0; } to { opacity: 1; } }

@@ -26,6 +26,7 @@ import {WaveCaustics} from './ocean/water/Caustics.js';
 import {makeRig, bakeRig, POSE} from '../v2/creatures.js';
 import {paletteTexture, MODELS_V} from '../v2/village.js';
 import {createBeach} from './beach.js';
+import {createSeaLife} from './sealife.js';
 import './coast.css';
 
 const REFLECT_LAYER = 1;
@@ -154,6 +155,9 @@ const walkable = (x, z, from) => {
   if (from !== undefined && h - from > 0.5) return false;             // too steep a step up a rock face
   return true;
 };
+// the child can also swim: out into the lagoon and beyond, as far as the open sea round the island
+const swimmable = (x, z) => H(x, z) < -0.35 && Math.hypot(x, z) < 1400;
+const SURFACE = -0.32;  // the swimmer's middle when floating, head out of the water
 // the start: on the beach of the wide shelf, a few metres up from the water, facing the sea
 function findBeach(bearing) {
   let r = 100;
@@ -168,7 +172,7 @@ sky.update();
 const start = findBeach(Math.atan2(sky.sunDir.z, sky.sunDir.x) - 1.48);
 
 // ---------------------------------------------------------------- the child and the dog
-const kid = {x: start.x, z: start.z, y: H(start.x, start.z), yaw: Math.atan2(-Math.cos(start.out), -Math.sin(start.out)), speed: 0, phase: 0};
+const kid = {x: start.x, z: start.z, y: H(start.x, start.z), yaw: Math.atan2(-Math.cos(start.out), -Math.sin(start.out)), speed: 0, phase: 0, swim: false, depth: 0, vy: 0};
 const dog = {x: start.x + 1.2, z: start.z + 0.8, y: 0, yaw: kid.yaw, speed: 0, phase: 0};
 let child = null, dogRig = null;
 const blob = (r) => {
@@ -180,6 +184,15 @@ const kidShadow = blob(0.32), dogShadow = blob(0.26);
 
 // ---------------------------------------------------------------- palms and loungers; the sun sets over the sea in front of them
 const beach = createBeach({scene, H, start, layer: REFLECT_LAYER});
+const sea = createSeaLife({scene, H, start});
+// bubbles from the swimmer
+const bubbleMat = new THREE.MeshStandardMaterial({color: 0xe8f8ff, roughness: 0.1, transparent: true, opacity: 0.6});
+const bubbles = Array.from({length: 28}, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), bubbleMat); m.visible = false; scene.add(m); return {m, t: 0}; });
+let bubbleT = 0, nextBubble = 0;
+function goDeep() {
+  document.body.classList.add('coast-diving');
+  setTimeout(() => { location.href = '/dive.html'; }, 900);
+}
 {
   const b = start.out + 0.12;  // a little to one side of straight ahead
   SUNS.gold = [3.5, (THREE.MathUtils.radToDeg(Math.atan2(Math.cos(b), Math.sin(b))) + 360) % 360];
@@ -214,16 +227,31 @@ function getUp() {
   kid.x = c.pos.x - side.x * 0.8; kid.z = c.pos.z - side.z * 0.8;
 }
 addEventListener('keydown', (e) => {
+  if (kid.swim) {
+    if (e.code === 'KeyE' && kid.depth < 0.2 && Math.hypot(kid.x - sea.buoy.x, kid.z - sea.buoy.z) < 3.5) goDeep();
+    return;  // in the water E and Q are up and down
+  }
   if (e.code === 'KeyE' || (e.code === 'Escape' && rest)) {
     if (rest) getUp();
     else { const c = beach.nearest(kid.x, kid.z); if (c) lieDown(c); }
   }
 });
-prompt.addEventListener('click', () => { const c = beach.nearest(kid.x, kid.z); if (c) lieDown(c); });
+prompt.addEventListener('click', () => {
+  if (kid.swim) { if (Math.hypot(kid.x - sea.buoy.x, kid.z - sea.buoy.z) < 3.5) goDeep(); return; }
+  const c = beach.nearest(kid.x, kid.z); if (c) lieDown(c);
+});
 restLine.addEventListener('click', getUp);
 let sunStep = 0;
 function restUpdate(dt) {
   if (!rest) {
+    if (kid.swim) {
+      const buoy = Math.hypot(kid.x - sea.buoy.x, kid.z - sea.buoy.z) < 3.5 && kid.depth < 0.2;
+      prompt.hidden = false;
+      prompt.textContent = buoy ? '🌊 深潜 Deep dive into the abyssal garden · E' : kid.depth > 0.3 ? '🫧 潜水中 Diving · E 浮上来 up · Q 再深一点 deeper' : '🏊 游泳 Swimming · Q 潜下去 dive · E 浮上来 up';
+      prompt.classList.toggle('coast-prompt-go', buoy);
+      return;
+    }
+    prompt.classList.remove('coast-prompt-go');
     prompt.hidden = !beach.nearest(kid.x, kid.z);
     if (!prompt.hidden) prompt.textContent = '🌅 躺下看日落 Lie down and watch the sunset · E';
     return;
@@ -259,7 +287,7 @@ function restUpdate(dt) {
 
 // ---------------------------------------------------------------- input: keys, drag to look, wheel to zoom, a pad on phones
 const keys = new Set(), touches = new Set();
-addEventListener('keydown', (e) => { if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(e.code)) { keys.add(e.code); e.preventDefault(); } });
+addEventListener('keydown', (e) => { if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'Space', 'ControlLeft', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(e.code)) { keys.add(e.code); if (e.code !== 'KeyE') e.preventDefault(); } });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 const view = {yaw: kid.yaw, pitch: 0.18, dist: 4.2};
@@ -291,20 +319,37 @@ function walk(dt) {
   const side = Number(keys.has('KeyD') || keys.has('ArrowRight') || touches.has('right')) - Number(keys.has('KeyA') || keys.has('ArrowLeft') || touches.has('left'));
   const run = keys.has('ShiftLeft') || keys.has('ShiftRight');
   let speed = 0;
+  const ok = (x, z) => walkable(x, z, kid.swim ? undefined : kid.y) || swimmable(x, z);
   if (fwd || side) {
     // move relative to the camera; the child turns to face the way he goes
     const a = view.yaw + Math.atan2(-side, fwd);
-    const v = run ? 4.2 : 1.9;
+    const v = kid.swim ? (run ? 2.6 : 1.4) : run ? 4.2 : 1.9;
     const nx = kid.x - Math.sin(a) * v * dt, nz = kid.z - Math.cos(a) * v * dt;
-    if (walkable(nx, nz, kid.y)) { kid.x = nx; kid.z = nz; speed = v; }
-    else if (walkable(nx, kid.z, kid.y)) { kid.x = nx; speed = v * 0.6; }
-    else if (walkable(kid.x, nz, kid.y)) { kid.z = nz; speed = v * 0.6; }
+    if (ok(nx, nz)) { kid.x = nx; kid.z = nz; speed = v; }
+    else if (ok(nx, kid.z)) { kid.x = nx; speed = v * 0.6; }
+    else if (ok(kid.x, nz)) { kid.z = nz; speed = v * 0.6; }
     kid.yaw = THREE.MathUtils.lerp(kid.yaw, kid.yaw + Math.atan2(Math.sin(a - kid.yaw), Math.cos(a - kid.yaw)), 1 - Math.exp(-10 * dt));
   }
   kid.speed = THREE.MathUtils.damp(kid.speed, speed, 10, dt);
-  kid.phase += kid.speed * dt * 3.1;
-  kid.y = Math.max(H(kid.x, kid.z), -0.35);
+  kid.phase += kid.speed * dt * (kid.swim ? 1.6 : 3.1);
+  const floor = H(kid.x, kid.z);
+  const wasSwimming = kid.swim;
+  kid.swim = floor < -0.75;
+  if (kid.swim) {
+    // up and down in the water: Q (or Ctrl) dives, E (or Space) comes up; he floats back up slowly on his own
+    const down = keys.has('KeyQ') || keys.has('ControlLeft') || touches.has('down');
+    const upk = keys.has('KeyE') || keys.has('Space') || touches.has('up');
+    const want = down ? 1.6 : upk ? -1.8 : -0.25;
+    kid.vy = THREE.MathUtils.damp(kid.vy, want, 4, dt);
+    kid.depth = THREE.MathUtils.clamp(kid.depth + kid.vy * dt, 0, Math.max(0, SURFACE - (floor + 0.45)));
+    kid.y = SURFACE - kid.depth;
+    if (!wasSwimming) { kid.depth = 0; kid.vy = 0; }
+  } else {
+    kid.depth = 0;
+    kid.y = Math.max(floor, -0.35);
+  }
   // the dog runs after, sometimes darting down to the water's edge
+  // (into the sea he waits at the water's edge, watching)
   const dx = kid.x - dog.x, dz = kid.z - dog.z, d = Math.hypot(dx, dz);
   const want = d > 2.2 ? Math.min(6, (d - 1.6) * 2.5) : 0;
   if (want > 0) {
@@ -335,10 +380,37 @@ function poseThem(t) {
     if (P['forearm L']) P['forearm L'].rotation.x = P['forearm R'].rotation.x = 1.7;
     P.torso.scale.y = 1 + Math.sin(t * 1.2) * 0.012;
     kid.x = c.pos.x; kid.z = c.pos.z; kid.y = c.pos.y;
+  } else if (child && kid.swim) {
+    // swimming: lying along the water, arms pulling in turn, legs kicking; nose down when diving
+    const hip = child.rest.hips?.p.y ?? 0.6, tilt = -1.35 - Math.min(0.5, kid.depth * 0.25) * (kid.vy > 0.2 ? 1 : 0);
+    POSE.biped(child, t, 0, 0);
+    _q.setFromEuler(_e.set(tilt, kid.yaw, 0, 'YXZ'));
+    child.root.quaternion.copy(_q);
+    _v.set(0, hip, 0).applyQuaternion(_q);
+    child.root.position.set(kid.x, kid.y + Math.sin(t * 1.4) * 0.03, kid.z).sub(_v);
+    const P = child.parts, s = kid.speed > 0.2 ? 1 : 0.35, ph = kid.phase * 2.2 + t * (kid.speed > 0.2 ? 0 : 1.6);
+    P['arm L'].rotation.x = 1.6 + Math.sin(ph) * 1.5 * s; P['arm R'].rotation.x = 1.6 - Math.sin(ph) * 1.5 * s;
+    P['leg L'].rotation.x = Math.sin(ph * 2) * 0.35 * s; P['leg R'].rotation.x = -Math.sin(ph * 2) * 0.35 * s;
+    P.head.rotation.x = kid.depth > 0.3 ? 0.2 : -0.6;  // looking ahead above the water, down at the reef below it
   } else if (child) {
     child.root.position.set(kid.x, kid.y, kid.z);
     child.root.rotation.set(0, kid.yaw, 0);
     POSE.biped(child, t, kid.speed, kid.phase);
+  }
+  kidShadow.visible = !kid.swim;
+  // bubbles rising from a diver
+  if (kid.swim && kid.depth > 0.3 && (bubbleT -= 1 / 60) <= 0) {
+    bubbleT = 0.12 + Math.random() * 0.25;
+    const b = bubbles[nextBubble++ % bubbles.length];
+    b.m.position.set(kid.x + (Math.random() - 0.5) * 0.2, kid.y + 0.3, kid.z + (Math.random() - 0.5) * 0.2);
+    b.m.visible = true; b.t = 0;
+  }
+  for (const b of bubbles) {
+    if (!b.m.visible) continue;
+    b.t += 1 / 60;
+    b.m.position.y += 0.02; b.m.position.x += Math.sin(b.t * 9) * 0.004;
+    b.m.scale.setScalar(1 + b.t * 0.6);
+    if (b.m.position.y > -0.05) b.m.visible = false;
   }
   if (dogRig) {
     dogRig.root.position.set(dog.x, dog.y, dog.z);
@@ -362,10 +434,12 @@ function placeCamera(dt, snap = false) {
     camera.lookAt(look);
     return;
   }
-  look.set(kid.x, kid.y + 1.1, kid.z);
+  const under = kid.swim && kid.depth > 0.35;
+  look.set(kid.x, kid.y + (kid.swim ? 0.2 : 1.1), kid.z);
   const c = Math.cos(view.pitch);
-  const want = new THREE.Vector3(kid.x + Math.sin(view.yaw) * view.dist * c, kid.y + 1.1 + Math.sin(view.pitch) * view.dist + 0.3, kid.z + Math.cos(view.yaw) * view.dist * c);
-  want.y = Math.max(want.y, H(want.x, want.z) + 0.6, 0.6);  // stay out of the sand (and above the surf)
+  const want = new THREE.Vector3(kid.x + Math.sin(view.yaw) * view.dist * c, look.y + Math.sin(view.pitch) * view.dist + 0.3, kid.z + Math.cos(view.yaw) * view.dist * c);
+  if (under) want.y = THREE.MathUtils.clamp(want.y, H(want.x, want.z) + 0.5, -0.6);  // down with him, under the surface
+  else want.y = Math.max(want.y, H(want.x, want.z) + 0.6, 0.6);  // stay out of the sand (and above the surf)
   if (snap) camPos.copy(want); else camPos.lerp(want, 1 - Math.exp(-8 * dt));
   camera.position.copy(camPos);
   camera.lookAt(look);
@@ -399,7 +473,8 @@ function surfSound(t) {
   const near = THREE.MathUtils.clamp(1 - Math.max(0, kid.y) / 12, 0.15, 1);
   const w = Math.pow(0.5 + 0.5 * Math.sin(t * 0.78), 3);
   audio.g.gain.setTargetAtTime((0.05 + w * 0.18) * near, audio.c.currentTime, 0.3);
-  audio.lp.frequency.setTargetAtTime(400 + w * 1400, audio.c.currentTime, 0.4);
+  const muffled = camera.position.y < camWater - 0.2;
+  audio.lp.frequency.setTargetAtTime(muffled ? 220 : 400 + w * 1400, audio.c.currentTime, 0.4);
 }
 
 // ---------------------------------------------------------------- frame
@@ -447,6 +522,7 @@ function loop(now) {
   walk(dt);
   restUpdate(dt);
   beach.update(now / 1000);
+  sea.update(dt, now / 1000, kid.swim ? new THREE.Vector3(kid.x, kid.y, kid.z) : null);
   poseThem(now / 1000);
   placeCamera(dt);
   surfSound(now / 1000);
@@ -455,4 +531,4 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__coast = {camera, kid, dog, view, sky, setSun, renderer, beach, lieDown, getUp, get rest() { return rest; }, step: (dt = 1 / 30) => { walk(dt); restUpdate(dt); beach.update(performance.now() / 1000); poseThem(performance.now() / 1000); placeCamera(dt); renderFrame(dt); }};
+window.__coast = {camera, kid, dog, view, sky, setSun, renderer, beach, sea, keys, lieDown, getUp, get rest() { return rest; }, step: (dt = 1 / 30) => { walk(dt); restUpdate(dt); beach.update(performance.now() / 1000); sea.update(dt, performance.now() / 1000, kid.swim ? new THREE.Vector3(kid.x, kid.y, kid.z) : null); poseThem(performance.now() / 1000); placeCamera(dt); renderFrame(dt); }};
