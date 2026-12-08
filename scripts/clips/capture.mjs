@@ -19,7 +19,7 @@ const browser = await chromium.launch({channel: 'msedge', headless: true, args: 
 const page = await browser.newPage({viewport: {width: W, height: H}, deviceScaleFactor: 1});
 page.on('pageerror', (e) => console.error('PAGE', e.message));
 await page.goto('http://127.0.0.1:4173/?view=overview&quality=high&hour=12', {waitUntil: 'load'});
-await page.waitForFunction(() => document.getElementById('v2-canvas')?.dataset.ready === 'true', null, {timeout: 120000});
+await page.waitForFunction(() => document.getElementById('v2-canvas')?.dataset.full === 'true', null, {timeout: 180000});  // flowers, grass and the festival come in after the first picture
 await page.addScriptTag({path: new URL('./scenes.js', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1')});
 console.log('renderer', await page.evaluate(() => {
   const gl = window.__sv2.renderer.getContext(), d = gl.getExtension('WEBGL_debug_renderer_info');

@@ -15,7 +15,7 @@ function hash(i, j, k = 0) {
 
 /** a rounded stone: a squashed, slightly lumpy icosphere, darker on its underside (the wet part) */
 function stoneGeometry() {
-  const g = new THREE.IcosahedronGeometry(1, 1);
+  const g = new THREE.IcosahedronGeometry(1, 0);  // 20 faces: thousands of them line the water
   const p = g.attributes.position, col = [];
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);

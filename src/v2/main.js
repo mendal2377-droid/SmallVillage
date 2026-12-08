@@ -60,9 +60,14 @@ qualitySel.value = params.get('quality') || 'auto';
 const tierName = () => (qualitySel.value === 'auto' ? autoQuality() : qualitySel.value);
 let Q = QUALITY[tierName()];
 
+// start-up timings (ms since the page started), for checking the load on slow phones: __sv2.boot
+const BOOT = [];
+const bootMark = (name) => BOOT.push([name, Math.round(performance.now())]);
 const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, Q.pixelRatio));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+// in the built site, do not stop to read back every shader's compile log (that wait cost seconds on first view)
+renderer.debug.checkShaderErrors = Boolean(import.meta.env?.DEV);
 renderer.toneMapping = THREE.NoToneMapping;  // matches Blender's "Standard" view transform
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -168,6 +173,7 @@ const t0 = performance.now();
 status.textContent = 'Opening the village…';
 try {
   village = await loadVillage(scene, {onProgress: (w) => { status.textContent = `Loaded ${w}…`; }, prepare: prepareLamps});
+bootMark('village');
 } catch (err) {
   status.textContent = 'The village could not be loaded: ' + err.message;
   throw err;
@@ -187,16 +193,23 @@ try {
   }
 }
 sky = createSky(scene, village.data);
+bootMark('sky');
 const build = createBuild({sun: sky.sun});  // the village rises round the old home the first time you come in
 nightLights = createNightLights(scene, village);
 crops = createCrops(scene, village);
+bootMark('crops');
 const garden = createGarden({scene, village});  // before the flora and grass: its fence is in the nav boxes
+bootMark('garden');
 const island = createIsland({scene, village});  // the bamboo island in the north pond (also before the flora)
+bootMark('island');
 const entrance = createEntrance({scene, village});  // 村口: the bus stop for the city
-flora = createFlora(scene, village, crops);
-const grass = createGrass(scene, village, crops);
+bootMark('entrance');
+// the flowers, the grass and the festival are built after the first picture (see loadLater): a phone shows the map sooner
+let grass = null, festival = null;
 const nature = createNature({scene, village, crops, camera});
+bootMark('nature');
 const templates = await loadCreatures(village.kitMatDry);
+bootMark('creatures');
 follow = createFollowCamera(camera, walk);
 life = createLife({scene, templates, walk, player, data: village.data, getMonth: () => Number(monthSel.value), sounds});
 // BaoDan, the boy you play, worn over the child's part rig (which stays as the invisible puppet everything poses)
@@ -204,9 +217,15 @@ let avatar = null;
 try {
   avatar = wearBaoDan(life.child, await loadBaoDan(MODELS_V), {material: (m) => makeToon({kind: 'color', map: m.map, weather: false})});
 } catch (e) { console.warn('BaoDan could not be loaded; the old child stays', e); }
-const syncAvatar = () => avatar?.sync({speed: life.kid?.speed ?? 0, mood: life.mood ?? null});
+// free: just walking about (no activity, no fishing, no posture, the child upright): his own clips play
+const freeWalking = () => walk.enabled && !glider.active && !acts?.active && !fishing?.active && !life.posture &&
+  Math.abs(life.child.root.rotation.x) + Math.abs(life.child.root.rotation.z) < 1e-3;
+const syncAvatar = () => avatar?.sync({speed: life.kid?.speed ?? 0, mood: life.mood ?? null, free: freeWalking()});
+addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && !e.repeat && !e.target.closest?.('input, textarea, select') && freeWalking()) avatar?.jump();
+});
 setFirstPerson(false);
-const water = createWater({scene, village, life, camera});
+let water = null;  // the stones by the water and the ripples: built after the first picture (loadLater)
 fishing = createFishing({scene, camera, walk, player, life, village,
   getMonth: () => Number(monthSel.value), getSky: () => climate.skyName(), busy: () => Boolean(acts?.active)});
 acts = createActivities({scene, camera, walk, player, life, village, crops, fishing, garden, entrance,
@@ -228,11 +247,39 @@ monthSel.value = String(climate.month);
 // Phase 10: the villagers, the little open world (money, shop, errands, old things, supper) and the old camera
 const hourNow = () => climate.state.hour, monthNow = () => Number(monthSel.value), skyNow = () => climate.skyName();
 const villagerTemplates = await loadVillagers(village.kitMatDry);
+bootMark('villagers');
 people = createPeople({scene, templates: villagerTemplates, walk, player, village, getHour: hourNow, getMonth: monthNow, getSky: skyNow});
+bootMark('people');
 story = createStory({scene, camera, walk, player, life, village, people, acts, sounds, getHour: hourNow, getMonth: monthNow, getSky: skyNow, creatureTemplates: templates});
 photo = createPhoto({renderer, scene, camera, render: () => post.render(camera), getMonth: monthNow, getHour: hourNow, sounds, isWalking: () => walk.enabled && !glider.active});
 const traffic = createTraffic({scene, village, walk, player, villagerTemplates, sounds, getHour: hourNow, getSky: skyNow});
-const festival = createFestival({scene, camera, village, walk, player, climate, villagerTemplates, sounds, getHour: hourNow});
+bootMark('traffic');
+// after the village is on screen: flowers, grass, the festival, one at a time in the idle moments while the map
+// (or the glide in) is showing; host.dataset.full says when everything is there (the clip captures wait for it)
+const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), {timeout: 400}) : setTimeout(r, 30)));
+async function loadLater() {
+  // warm the shaders up in the background (in parallel where the browser can), so the first look round is smooth
+  const warm = async () => {
+    if (!renderer.compileAsync) return;
+    // while the painted map covers the canvas, show everything for a moment (the boy, the villagers, the festival
+    // pieces...) so their shaders are built too; the drawing loop rests meanwhile, so nothing of it is seen
+    const onMap = document.body.dataset.mode === 'map', hidden = [];
+    if (onMap) { renderer.setAnimationLoop(null); scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } }); }
+    try { await renderer.compileAsync(scene, camera); } catch { /* older browsers: they compile on first sight */ }
+    if (onMap) { for (const o of hidden) o.visible = false; renderer.setAnimationLoop(tick); }
+  };
+  await warm();
+  await idle();
+  water = createWater({scene, village, life, camera}); bootMark('water');
+  await idle();
+  flora = createFlora(scene, village, crops); flora.setRadius(Q.flora); bootMark('flora');
+  await idle();
+  grass = createGrass(scene, village, crops); grass.setQuality(Q); bootMark('grass');
+  await idle();
+  festival = createFestival({scene, camera, village, walk, player, climate, villagerTemplates, sounds, getHour: hourNow}); bootMark('festival');
+  await warm();
+  host.dataset.full = 'true';
+}
 acts.addJournal(story.journalHtml);
 acts.addJournal(photo.journalHtml);
 presetSel.value = params.get('sky') || '';
@@ -257,8 +304,8 @@ function applyQuality() {
   c.updateProjectionMatrix();
   village.setQuality(Q);
   crops.setRadii(Q.crops);
-  flora.setRadius(Q.flora);
-  grass.setQuality(Q);
+  flora?.setRadius(Q.flora);
+  grass?.setQuality(Q);
   applySky();
 }
 function applyMonth() {
@@ -342,6 +389,7 @@ if (params.get('view')) { landing.hideAll(); backBtn.hidden = false; } else land
 village.updateLod(camera);
 status.textContent = `Ready in ${((performance.now() - t0) / 1000).toFixed(1)} s · quality ${tierName()}`;
 host.dataset.ready = 'true';
+loadLater();
 
 // ---- the glass dock: the walking tools in one toolbar along the bottom (journal, view, camera, help)
 const dock = document.createElement('nav');
@@ -391,13 +439,14 @@ function feetInGrass() {
 function updateCrops() {
   const low = camera.position.y < 40;
   scene.getObjectByName('crops near the player').visible = low;
-  flora.root.visible = grass.root.visible = low;
-  if (low) { crops.update(camera, Number(monthSel.value)); flora.update(camera, Number(monthSel.value)); grass.update(camera, Number(monthSel.value)); }
+  if (flora) flora.root.visible = low;
+  if (grass) grass.root.visible = low;
+  if (low) { crops.update(camera, Number(monthSel.value)); flora?.update(camera, Number(monthSel.value)); grass?.update(camera, Number(monthSel.value)); }
 }
 
 // test and debugging hook: render one frame on demand (the loop pauses while the page is hidden)
 window.__sv2 = {
-  renderer, scene, camera, player, village, walk, crops, flora, grass, water: () => water, nature, build, garden, island, entrance, avatar: () => avatar, goView, startWalking, QUALITY, glider, landing, land, backToMap,
+  renderer, scene, camera, player, village, walk, crops, get flora() { return flora; }, get grass() { return grass; }, water: () => water, nature, build, garden, island, entrance, avatar: () => avatar, boot: BOOT, goView, startWalking, QUALITY, glider, landing, land, backToMap,
   life: () => life, setFirstPerson, fishing: () => fishing, acts: () => acts,
   setMonth: (m) => climate.setMonth(m),
   setSky: (n) => { presetSel.value = n; climate.setOverride(n || null); },
@@ -419,8 +468,9 @@ window.__sv2 = {
     people.update(sdt, performance.now() / 1000, camera);
     story.update(dt, performance.now() / 1000);
     traffic.update(dt, performance.now() / 1000);
-    festival.update(dt, performance.now() / 1000);
-    water.update(dt, camera.position.y < 60);
+    festival?.update(dt, performance.now() / 1000);
+    water?.update(dt, camera.position.y < 60);
+    garden.update(dt, performance.now() / 1000, camera);
     nature.update(dt, performance.now() / 1000, toonUniforms.uWind.value, toonUniforms.uRain.value);
     nature.updateBugs(dt, performance.now() / 1000, climate.state.hour, ['clear', 'fair', 'sunny', 'cloudy'].includes(climate.state.override ? 'clear' : climate.state.weather) && toonUniforms.uRain.value < 0.1);
   },
@@ -444,7 +494,7 @@ renderer.info.autoReset = false;  // count the whole frame, shadow pass included
 const timer = new THREE.Timer();
 let lodTimer = 0;
 const info = document.getElementById('v2-info');
-renderer.setAnimationLoop(() => {
+const tick = () => {
   renderer.info.reset();
   timer.update();
   const dt = Math.min(timer.getDelta(), 0.1);
@@ -468,9 +518,9 @@ renderer.setAnimationLoop(() => {
   people.update(sdt, timer.getElapsed(), camera);
   story.update(dt, timer.getElapsed());
   traffic.update(dt, timer.getElapsed());
-  festival.update(dt, timer.getElapsed());
-  water.update(sdt, camera.position.y < 60);
-  garden.update(sdt, timer.getElapsed());
+  festival?.update(dt, timer.getElapsed());
+  water?.update(sdt, camera.position.y < 60);
+  garden.update(sdt, timer.getElapsed(), camera);
   nature.update(sdt, timer.getElapsed(), toonUniforms.uWind.value, toonUniforms.uRain.value);
   nature.updateBugs(sdt, timer.getElapsed(), climate.state.hour, ['clear', 'fair', 'sunny', 'cloudy'].includes(climate.state.override ? 'clear' : climate.state.weather) && toonUniforms.uRain.value < 0.1);
   photo.update();
@@ -493,8 +543,9 @@ renderer.setAnimationLoop(() => {
   post.render(camera);
   if (sample) {
     const r = renderer.info.render;
-    info.textContent = `${r.calls} draw calls · ${(r.triangles / 1e6).toFixed(2)} M triangles · ${crops.count()} plants · ${grass.count()} tufts`;
+    info.textContent = `${r.calls} draw calls · ${(r.triangles / 1e6).toFixed(2)} M triangles · ${crops.count()} plants · ${grass?.count() ?? 0} tufts`;
     host.dataset.calls = r.calls;
     host.dataset.triangles = r.triangles;
   }
-});
+};
+renderer.setAnimationLoop(tick);

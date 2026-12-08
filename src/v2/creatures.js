@@ -425,6 +425,7 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
   return {
     /** an activity pose applied on top of the walking pose (fishing), or null */
     setPosture(fn) { posture = fn; },
+    get posture() { return posture; },
     child, dogRig, kid, dog, placeDog,
     /** the ducks and geese on the water (for their wakes) */
     swimmers: () => animals.filter((a) => a.pose === 'swim'),

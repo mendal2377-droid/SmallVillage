@@ -113,8 +113,7 @@ export function createNature({scene, village, crops, camera}) {
     const L = new THREE.Mesh(wingGeo, m), Rw = new THREE.Mesh(wingGeo, m);
     Rw.rotation.y = Math.PI;
     g.add(L, Rw, new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.06, 4).rotateX(Math.PI / 2), bodyMat));
-    bugs.add(g);
-    flies.push({g, L, R: Rw, kind: 'butterfly', a: new THREE.Vector3(), p: new THREE.Vector3(), ph: i * 1.9, k: hash(i, 7, 1)});
+    flies.push({g, L, R: Rw, body: g.children[2], colour: BUTTER[i % BUTTER.length], kind: 'butterfly', a: new THREE.Vector3(), p: new THREE.Vector3(), ph: i * 1.9, k: hash(i, 7, 1)});
   }
   const pondList = Object.values(data.pondShapes || {}).map((P) => ({o: P.outline, water: P.water ?? -0.7}));
   for (let i = 0; i < 7; i++) {
@@ -122,8 +121,7 @@ export function createNature({scene, village, crops, camera}) {
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.005, 0.11, 4).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({color: i % 2 ? 0x2a7ab8 : 0xc0402a}));
     const ws = [0, 1, 2, 3].map((k) => { const w = new THREE.Mesh(dWingGeo, m); w.position.z = k < 2 ? -0.02 : 0.005; if (k % 2) w.rotation.y = Math.PI; g.add(w); return w; });
     g.add(body);
-    bugs.add(g);
-    flies.push({g, ws, kind: 'dragonfly', a: new THREE.Vector3(), p: new THREE.Vector3(), v: new THREE.Vector3(), hold: 0, ph: i * 2.3, k: hash(i, 9, 2)});
+    flies.push({g, ws, body, colour: i % 2 ? 0x2a7ab8 : 0xc0402a, kind: 'dragonfly', a: new THREE.Vector3(), p: new THREE.Vector3(), v: new THREE.Vector3(), hold: 0, ph: i * 2.3, k: hash(i, 9, 2)});
   }
   const insidePoly = (x, z, o) => {
     let c = false;
@@ -146,6 +144,34 @@ export function createNature({scene, village, crops, camera}) {
     return false;
   }
   let bugMonth = -1;
+  // the insects are posed as little groups (never drawn) and drawn as four instanced meshes: a handful of draw
+  // calls for all of them instead of one per wing
+  const IM = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; bugs.add(m); return m; };
+  const bWings = IM(wingGeo, new THREE.MeshBasicMaterial({side: THREE.DoubleSide}), 18);
+  const bBodies = IM(flies[0].body.geometry, bodyMat, 9);
+  const dWings = IM(dWingGeo, new THREE.MeshBasicMaterial({color: 0xd8eef0, side: THREE.DoubleSide, transparent: true, opacity: 0.75}), 28);
+  const dBodies = IM(flies.find((f) => f.kind === 'dragonfly').body.geometry, new THREE.MeshBasicMaterial(), 7);
+  const bugCol = new THREE.Color();
+  function drawBugs() {
+    let bw = 0, bb = 0, dw = 0, db = 0;
+    for (const f of flies) {
+      if (!f.g.visible) continue;
+      f.g.updateMatrixWorld(true);
+      if (f.kind === 'butterfly') {
+        bugCol.set(f.colour);
+        for (const w of [f.L, f.R]) { bWings.setMatrixAt(bw, w.matrixWorld); bWings.setColorAt(bw++, bugCol); }
+        bBodies.setMatrixAt(bb++, f.body.matrixWorld);
+      } else {
+        for (const w of f.ws) dWings.setMatrixAt(dw++, w.matrixWorld);
+        dBodies.setMatrixAt(db, f.body.matrixWorld); dBodies.setColorAt(db++, bugCol.set(f.colour));
+      }
+    }
+    for (const [m, n] of [[bWings, bw], [bBodies, bb], [dWings, dw], [dBodies, db]]) {
+      m.count = n;
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    }
+  }
 
   return {
     willows,
@@ -185,6 +211,7 @@ export function createNature({scene, village, crops, camera}) {
           if (Math.hypot(f.p.x - f.a.x, f.p.z - f.a.z) > 6) f.v.multiplyScalar(-1);
         }
       }
+      drawBugs();
     },
     setMonth(m, c) {
       if (m === month) return;

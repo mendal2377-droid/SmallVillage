@@ -166,7 +166,7 @@ export function createIsland({scene, village}) {
     root, center: new THREE.Vector3(cx, T, cz),
     /** the grove is hidden from far off (the fog has it) and thinner on the low tier */
     update(camera, low = false) {
-      const far = Math.hypot(camera.position.x - cx, camera.position.z - cz) > 380;
+      const far = Math.hypot(camera.position.x - cx, camera.position.z - cz) > (low ? 220 : 320);
       bamboo.forEach((o, i) => { o.visible = !far; o.count = low ? Math.ceil(full[i] * 0.55) : full[i]; });
     },
   };

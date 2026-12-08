@@ -292,6 +292,7 @@ function restUpdate(dt) {
 const keys = new Set(), touches = new Set();
 addEventListener('keydown', (e) => { if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'Space', 'ControlLeft', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(e.code)) { keys.add(e.code); if (e.code !== 'KeyE') e.preventDefault(); } });
 addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && !rest && !kid.swim) avatar?.jump(); });
 addEventListener('blur', () => keys.clear());
 const view = {yaw: kid.yaw, pitch: 0.18, dist: 4.2};
 let drag = null;
@@ -485,7 +486,7 @@ let elapsed = 0;
 let avatarMood = null;
 function renderFrame(dt) {
   elapsed += dt;
-  avatar?.sync({speed: kid.speed, mood: avatarMood});
+  avatar?.sync({speed: kid.speed, mood: avatarMood, free: !rest && !kid.swim});
   if (sunDirty) applySun();
   if (query.resultCount > 0) camWater = query.result[0];
   floaters.ingest(query, 1);

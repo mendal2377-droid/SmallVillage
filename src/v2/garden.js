@@ -291,7 +291,9 @@ export function createGarden({scene, village}) {
       d.t = 40;
       d.m.material.opacity = 0.32;
     },
-    update(dt, t) {
+    update(dt, t, camera = null) {
+      // the beds are only drawn within a stone's throw (the fog and the fence hide them from further off)
+      if (camera) plantRoot.visible = Math.hypot(camera.position.x - (x0 + x1) / 2, camera.position.z - (z0 + z1) / 2) < 120 && camera.position.y < 60;
       for (const d of damp) {
         if (!d.m.visible) continue;
         d.t -= dt;

@@ -3,6 +3,8 @@
 // lounger...) still poses that rig, which stays as an invisible puppet; each frame, before drawing, its parts'
 // rotations are copied onto BaoDan's skeleton (hips, spine, head, upper arms, thighs, shins; the rest keep a
 // relaxed reference pose), and his face lives on its own: he blinks now and then, smiles, grins when he runs.
+// When he is simply walking about ("free"), his own animations play instead: idle, walk and run blended by speed,
+// and a jump on request; going in and out of an activity crossfades between the two in a quarter of a second.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
@@ -81,6 +83,30 @@ export function wearBaoDan(rig, gltf, {material = null, height = null} = {}) {
   for (const [p] of MAP) { rig.parts[p].position.copy(saved[p][0]); rig.parts[p].quaternion.copy(saved[p][1]); }
   const H = holder.quaternion.clone(), Hinv = H.clone().invert(), scale = holder.scale.x;
 
+  // ---- his own clips (the face tracks are left out: the face is driven below)
+  const mixer = new THREE.AnimationMixer(model);
+  const clipOf = (n) => {
+    const c = gltf.animations.find((x) => x.name === n);
+    if (!c) return null;
+    const k = c.clone();
+    k.tracks = k.tracks.filter((t) => !t.name.endsWith('.morphTargetInfluences'));
+    return k;
+  };
+  const act = {};
+  for (const n of ['Idle', 'Walk', 'Run', 'Jump']) {
+    const c = clipOf(n);
+    if (!c) continue;
+    act[n] = mixer.clipAction(c);
+    if (n === 'Jump') { act[n].setLoop(THREE.LoopOnce, 1); act[n].clampWhenFinished = true; } else act[n].play();
+    act[n].setEffectiveWeight(0);
+  }
+  const jumpLen = act.Jump?.getClip().duration ?? 1;
+  let jumpT = -1, mode = null, blendK = 1;
+  const snap = new Map();
+  const allBones = Object.values(bones);
+  for (const b of allBones) snap.set(b, {q: new THREE.Quaternion(), p: new THREE.Vector3()});
+  const sm = (x) => x * x * (3 - 2 * x);
+
   // ---- the face
   const dict = mesh.morphTargetDictionary || {}, infl = mesh.morphTargetInfluences || [];
   const face = (name, v) => { const i = dict[name]; if (i !== undefined) infl[i] = v; };
@@ -89,7 +115,44 @@ export function wearBaoDan(rig, gltf, {material = null, height = null} = {}) {
   return {
     holder, model, mesh, bones,
     /** copy the puppet's pose onto him; call after everything has posed the rig, just before drawing */
-    sync({speed = 0, mood = null} = {}) {
+    /** start a jump (only seen while walking about freely) */
+    jump() { if (jumpT < 0 && act.Jump) { jumpT = 0; act.Jump.reset().play(); } },
+    get jumping() { return jumpT >= 0; },
+    sync({speed = 0, mood = null, free = false} = {}) {
+      const now = performance.now() / 1000, dt = Math.min(0.1, now - t0);
+      t0 = now;
+      const want = free && act.Walk ? 'clips' : 'puppet';
+      if (want !== mode) {
+        if (mode) { for (const b of allBones) { snap.get(b).q.copy(b.quaternion); snap.get(b).p.copy(b.position); } blendK = 0; }
+        mode = want;
+        if (mode === 'puppet') { jumpT = -1; act.Jump?.stop(); }
+      }
+      if (mode === 'clips') this.playClips(speed, dt); else this.puppet();
+      if (blendK < 1) {
+        // a short crossfade from the last pose of the other mode
+        blendK = Math.min(1, blendK + dt / 0.25);
+        const k = sm(blendK);
+        for (const b of allBones) { const S = snap.get(b); b.quaternion.slerpQuaternions(S.q, b.quaternion.clone(), k); b.position.lerpVectors(S.p, b.position.clone(), k); }
+      }
+      this.face(speed, mood, dt);
+    },
+    playClips(speed, dt) {
+      // idle, walk and run, weighted by speed and played at a pace that matches it; a jump over the top
+      const w = {Idle: Math.max(0, 1 - speed / 0.9), Walk: 0, Run: THREE.MathUtils.clamp((speed - 2.2) / 1.4, 0, 1)};
+      w.Walk = Math.max(0, 1 - w.Idle - w.Run);
+      let jw = 0;
+      if (jumpT >= 0) {
+        jumpT += dt;
+        jw = Math.min(1, jumpT / 0.08, (jumpLen - jumpT) / 0.15);
+        if (jumpT >= jumpLen) { jumpT = -1; jw = 0; act.Jump.stop(); }
+      }
+      for (const n of ['Idle', 'Walk', 'Run']) act[n]?.setEffectiveWeight(w[n] * (1 - jw));
+      act.Jump?.setEffectiveWeight(jw);
+      if (act.Walk) act.Walk.timeScale = THREE.MathUtils.clamp(speed / 1.5, 0.5, 1.6);
+      if (act.Run) act.Run.timeScale = THREE.MathUtils.clamp(speed / 3.8, 0.7, 1.5);
+      mixer.update(dt);
+    },
+    puppet() {
       for (const [b, ql] of refLocal) b.quaternion.copy(ql);
       rig.root.updateMatrixWorld(true);
       rig.root.getWorldQuaternion(rootQ).invert();
@@ -106,9 +169,9 @@ export function wearBaoDan(rig, gltf, {material = null, height = null} = {}) {
       const d = rig.parts.hips.position.clone().sub(hipsRestPos).applyQuaternion(Hinv).divideScalar(scale);
       const hb = bone('hips');
       hb.position.copy(hipsRef).add(d.applyQuaternion(modelQ(hb.parent).invert()));
+    },
+    face(speed, mood, dt) {
       // his face: blinks every few seconds, a smile, a grin when running, other moods when asked
-      const now = performance.now() / 1000, dt = Math.min(0.1, now - t0);
-      t0 = now;
       if ((blinkAt -= dt) <= 0) { blinkT = 0; blinkAt = 2.5 + Math.random() * 3.5; }
       let blink = 0;
       if (blinkT >= 0) { blinkT += dt; blink = Math.max(0, 1 - Math.abs(blinkT - 0.07) / 0.07); if (blinkT > 0.16) blinkT = -1; }
@@ -119,6 +182,7 @@ export function wearBaoDan(rig, gltf, {material = null, height = null} = {}) {
       if (mood === 'surprise') { face('O', 1); face('Brows_Up', 1); face('Smile_Open', 0); }
       if (mood === 'sleep') { face('Blink', 1); face('Smile_Open', 0.15); }
       if (mood === 'happy') { face('Smile_Open', 1); face('Brows_Up', 0.4); }
+      if (jumpT > 0.25 && jumpT < 0.8) { face('O', 0.8); face('Brows_Up', 0.8); face('Smile_Open', 0.2); }
     },
   };
 }
