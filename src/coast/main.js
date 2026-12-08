@@ -27,6 +27,7 @@ import {makeRig, bakeRig, POSE} from '../v2/creatures.js';
 import {paletteTexture, MODELS_V} from '../v2/village.js';
 import {createBeach} from './beach.js';
 import {createSeaLife} from './sealife.js';
+import {loadBaoDan, wearBaoDan} from '../v2/baodan.js';
 import './coast.css';
 
 const REFLECT_LAYER = 1;
@@ -174,7 +175,7 @@ const start = findBeach(Math.atan2(sky.sunDir.z, sky.sunDir.x) - 1.48);
 // ---------------------------------------------------------------- the child and the dog
 const kid = {x: start.x, z: start.z, y: H(start.x, start.z), yaw: Math.atan2(-Math.cos(start.out), -Math.sin(start.out)), speed: 0, phase: 0, swim: false, depth: 0, vy: 0};
 const dog = {x: start.x + 1.2, z: start.z + 0.8, y: 0, yaw: kid.yaw, speed: 0, phase: 0};
-let child = null, dogRig = null;
+let child = null, dogRig = null, avatar = null;
 const blob = (r) => {
   const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false}));
   scene.add(m);
@@ -282,6 +283,8 @@ function restUpdate(dt) {
     child = bakeRig(makeRig(templates.child));
     dogRig = bakeRig(makeRig(templates.dog));
     scene.add(child.root, dogRig.root);
+    // BaoDan, worn over the child's rig (which is still what the walking, swimming and resting pose)
+    try { avatar = wearBaoDan(child, await loadBaoDan(MODELS_V)); } catch (e) { console.warn('BaoDan could not be loaded', e); }
   } catch (e) { console.warn('the child and the dog could not be loaded', e); }
 })();
 
@@ -479,8 +482,10 @@ function surfSound(t) {
 
 // ---------------------------------------------------------------- frame
 let elapsed = 0;
+let avatarMood = null;
 function renderFrame(dt) {
   elapsed += dt;
+  avatar?.sync({speed: kid.speed, mood: avatarMood});
   if (sunDirty) applySun();
   if (query.resultCount > 0) camWater = query.result[0];
   floaters.ingest(query, 1);
@@ -522,6 +527,7 @@ function loop(now) {
   walk(dt);
   restUpdate(dt);
   beach.update(now / 1000);
+  avatarMood = rest ? 'happy' : null;
   sea.update(dt, now / 1000, kid.swim ? new THREE.Vector3(kid.x, kid.y, kid.z) : null);
   poseThem(now / 1000);
   placeCamera(dt);

@@ -3,7 +3,7 @@
 // quality tiers for phones. This is the front page (index.html); the original app lives on as classic.html.
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {loadVillage, createSky} from './village.js';
+import {loadVillage, createSky, MODELS_V} from './village.js';
 import {createCrops} from './crops.js';
 import {createFlora} from './flora.js';
 import {createGrass} from './grass.js';
@@ -14,7 +14,8 @@ import {createBuild} from './build.js';
 import {createGarden} from './garden.js';
 import {createIsland} from './island.js';
 import {createEntrance} from './entrance.js';
-import {toonUniforms} from './toon.js';
+import {toonUniforms, makeToon} from './toon.js';
+import {loadBaoDan, wearBaoDan} from './baodan.js';
 import {createWalkController} from '../walk.js';
 import {createGlider} from './glide.js';
 import {createLanding} from './landing.js';
@@ -198,6 +199,12 @@ const nature = createNature({scene, village, crops, camera});
 const templates = await loadCreatures(village.kitMatDry);
 follow = createFollowCamera(camera, walk);
 life = createLife({scene, templates, walk, player, data: village.data, getMonth: () => Number(monthSel.value), sounds});
+// BaoDan, the boy you play, worn over the child's part rig (which stays as the invisible puppet everything poses)
+let avatar = null;
+try {
+  avatar = wearBaoDan(life.child, await loadBaoDan(MODELS_V), {material: (m) => makeToon({kind: 'color', map: m.map, weather: false})});
+} catch (e) { console.warn('BaoDan could not be loaded; the old child stays', e); }
+const syncAvatar = () => avatar?.sync({speed: life.kid?.speed ?? 0, mood: life.mood ?? null});
 setFirstPerson(false);
 const water = createWater({scene, village, life, camera});
 fishing = createFishing({scene, camera, walk, player, life, village,
@@ -390,7 +397,7 @@ function updateCrops() {
 
 // test and debugging hook: render one frame on demand (the loop pauses while the page is hidden)
 window.__sv2 = {
-  renderer, scene, camera, player, village, walk, crops, flora, grass, water: () => water, nature, build, garden, island, entrance, goView, startWalking, QUALITY, glider, landing, land, backToMap,
+  renderer, scene, camera, player, village, walk, crops, flora, grass, water: () => water, nature, build, garden, island, entrance, avatar: () => avatar, goView, startWalking, QUALITY, glider, landing, land, backToMap,
   life: () => life, setFirstPerson, fishing: () => fishing, acts: () => acts,
   setMonth: (m) => climate.setMonth(m),
   setSky: (n) => { presetSel.value = n; climate.setOverride(n || null); },
@@ -419,6 +426,7 @@ window.__sv2 = {
   },
   frame() {
     build.skip();  // captures and tests see the finished village
+    syncAvatar();
     renderer.info.reset();
     feetInGrass();
     sky.follow(camera);
@@ -481,6 +489,7 @@ renderer.setAnimationLoop(() => {
   buildState();
   build.update(dt);
   if (sample) postState();
+  syncAvatar();
   post.render(camera);
   if (sample) {
     const r = renderer.info.render;
