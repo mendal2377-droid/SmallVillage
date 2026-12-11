@@ -426,6 +426,7 @@ export function createStory(ctx) {
   // ---------------------------------------------------------------- radar
   const roads = Object.values(data.roads).map((r) => r.pts);
   const ponds = Object.values(data.pondShapes || {}).map((P) => P.outline);
+  let radarExtra = null;
   function drawRadar() {
     const W = 300, R = 150, scale = 1.1;  // pixels per metre
     const px = player.position.x, pz = player.position.z, yaw = walk.yaw;
@@ -456,6 +457,7 @@ export function createStory(ctx) {
     const tgt = goalTarget();
     if (tgt) { const [a, b] = P(tgt[0], tgt[1]); const l = Math.hypot(a, b), m = R - 14, k = l > m ? m / l : 1; rc.fillStyle = '#ffcc1a'; rc.strokeStyle = '#7a5a00'; rc.lineWidth = 2; rc.beginPath(); rc.arc(a * k, b * k, 7, 0, 7); rc.fill(); rc.stroke(); }
     if (D.called === D.day && D.done !== D.day) blip(...SPOTS.home, '🍚', 18);
+    radarExtra?.(blip, P, rc);  // the guide's marks: places not yet found, the first visit's next stop
     rc.restore();
     // the child in the middle, and north
     rc.fillStyle = '#e8473a'; rc.beginPath(); rc.moveTo(R, R - 10); rc.lineTo(R + 7, R + 7); rc.lineTo(R, R + 3); rc.lineTo(R - 7, R + 7); rc.closePath(); rc.fill();
@@ -485,6 +487,7 @@ export function createStory(ctx) {
   // ---------------------------------------------------------------- per frame
   let glintT = 0, radarT = 0;
   return {
+    setRadarExtra(fn) { radarExtra = fn; },
     get state() { return S; }, get errand() { return E; }, ERRANDS, OLD, startErrand, journalHtml,
     reset() { S = {money: 5, cards: [], found: [], errands: {}, dinners: 0, late: 0, snacks: {}}; save(); showMoney(); E = null; },
     dinner: D,

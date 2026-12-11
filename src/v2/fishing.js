@@ -384,7 +384,7 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
     }
     return best;
   }
-  let nearCache = null, nearT = 0, padWasHidden = true, journalExtra = null;
+  let nearCache = null, nearT = 0, padWasHidden = true, journalExtra = null, journalTop = null;
   const walkPad = document.getElementById('v2-pad');
   function canFishHere() {
     // in winter the ponds are frozen: the ice activities take over the banks
@@ -758,7 +758,9 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
       const s = SPECIES[e.sp];
       return `<tr><td>${s.zh}</td><td>${e.L} cm</td><td>${POND_NAME[e.pond]?.[0] ?? e.pond}</td><td>${e.month}月 ${e.skyWord ?? ''}</td><td>${e.kept ? '🪣' : '🌊'}</td></tr>`;
     }).join('');
-    jPanel.innerHTML = `<header><h3>鱼谱 · Fishing journal</h3><button type="button" class="v2-journal-close" aria-label="Close">✕</button></header>
+    jPanel.innerHTML = `<header><h3>日记 · Journal</h3><button type="button" class="v2-journal-close" aria-label="Close">✕</button></header>
+      ${journalTop?.() ?? ''}
+      <h3 class="v2-diary-title">鱼谱 · Fishing</h3>
       <p>${total ? `${total} 条鱼 · ${Object.keys(by).length} / ${Object.keys(SPECIES).length} 种` : '还没有钓到鱼。Walk to a pond edge and press F.'}</p>
       <ul class="v2-journal-grid">${cards}</ul>
       ${recent ? `<table><caption>最近 Recent catches</caption>${recent}</table>` : ''}
@@ -1121,7 +1123,7 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
     state: S, start, stop, press, release, setLean, update, updateCamera, toggleJournal, canFishHere,
     finishCatch, get journal() { return journal; },
     /** more pages for the journal (the diary of the other activities) */
-    setJournalExtra(fn) { journalExtra = fn; }, clearJournal() { journal = {entries: []}; saveJournal(journal); },
+    setJournalExtra(fn) { journalExtra = fn; }, setJournalTop(fn) { journalTop = fn; }, get journalOpen() { return !jPanel.hidden; }, clearJournal() { journal = {entries: []}; saveJournal(journal); },
     /** test hooks: make the hooked fish jump now; skip the waiting */
     forceJump() { if (S.phase === 'fight' && fishModel) startJump(); },
     forceBite() { if (S.phase === 'wait' || S.phase === 'nibble') { S.nibblesLeft = 0; S.falseNibble = false; S.nextEvent = 0; setPhase('wait'); } },

@@ -283,3 +283,61 @@ body[data-still] :is(.v2-dock, .v2-money, .v2-radar, .v2-cal, .v2-goal, .v2-pati
   background: linear-gradient(135deg, rgba(60, 110, 100, 0.85), rgba(40, 70, 90, 0.85)); color: #eef6ea; box-shadow: 0 6px 20px rgba(30, 40, 30, 0.25); }
 .v2-citylink small { font-size: 11px; opacity: 0.85; }
 .v2-citylink:hover { filter: brightness(1.1); }
+
+/* ---- the first visit's coach card (top centre, under the goal) */
+.v2-coach { position: fixed; left: 0; right: 0; top: 64px; margin: 0 auto; z-index: 4; width: fit-content; max-width: min(460px, calc(100vw - 32px));
+  display: grid; gap: 3px; padding: 10px 16px 10px; border-radius: 16px; text-align: center; color: var(--glass-ink);
+  background: var(--glass-bg); border: 1px solid var(--glass-line); box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+  backdrop-filter: blur(14px) saturate(1.35); -webkit-backdrop-filter: blur(14px) saturate(1.35); animation: v2-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.v2-coach[hidden] { display: none; }
+.v2-coach b { font-size: 18px; letter-spacing: 0.06em; }
+.v2-coach small { font-size: 13px; color: var(--glass-ink-soft); }
+.v2-coach-step { margin: 0; font-size: 11px; letter-spacing: 0.08em; color: var(--glass-ink-soft); }
+.v2-coach-skip { justify-self: center; margin-top: 4px; font: inherit; font-size: 11px; border: 0; background: none; color: var(--glass-ink-soft); text-decoration: underline; cursor: pointer; }
+.v2-coach.v2-coach-done b { color: #2f8a4a; }
+.v2-todo li small { line-height: 1.3; }
+
+/* ---- touch: a thumb stick, a jump button, the dock up the right edge */
+.v2-pad { position: fixed; inset: auto 0 0 0; height: 0; display: block; z-index: 3; }
+.v2-pad[hidden] { display: none; }
+.v2-stick { position: fixed; left: 22px; bottom: 26px; width: 124px; height: 124px; border-radius: 50%; touch-action: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.32)); border: 2px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 6px 22px rgba(20, 30, 20, 0.25); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.v2-stick i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+  background: rgba(252, 249, 240, 0.9); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25); transition: transform 0.08s; }
+.v2-jump { position: fixed; right: 22px; bottom: 34px; width: 76px; height: 76px; border-radius: 50%; border: 0; touch-action: none;
+  display: grid; place-content: center; font: 700 26px/1 system-ui, sans-serif; color: var(--glass-ink);
+  background: var(--glass-bg); box-shadow: inset 0 1px 0 var(--glass-edge), 0 6px 22px rgba(20, 30, 20, 0.25); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.v2-jump small { font-size: 12px; font-weight: 600; }
+@media (pointer: coarse) {
+  .v2-dock { left: auto !important; right: 12px; top: auto; bottom: 126px; transform: none !important; flex-direction: column; }
+  .v2-dock > button { height: 44px !important; min-width: 44px; justify-content: center; }
+  .v2-offers { bottom: 170px; }
+  .v2-offer, .v2-fish-go { font-size: 17px; padding: 12px 20px; }
+  .v2-coach { top: 150px; }
+}
+/* a phone held sideways: less tall, so everything a little smaller and lower */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .v2-stick { width: 104px; height: 104px; left: 18px; bottom: 16px; }
+  .v2-jump { width: 64px; height: 64px; bottom: 20px; }
+  .v2-dock { bottom: 96px; }
+  .v2-dock > button { height: 38px !important; }
+  .v2-radar { width: 90px !important; height: 90px !important; top: 60px !important; }
+  .v2-offers { bottom: 128px; }
+  .v2-coach { top: 54px; max-width: 360px; }
+  .v2-cal-chip, .v2-money { font-size: 12px; }
+}
+
+/* ---- fixes after the phone check */
+.v2-journal .v2-diary-title { margin: 18px 0 8px; font-size: 17px; }
+.v2-todo .v2-diary-icon { font-size: 24px; }
+.v2-todo .v2-journal-unknown .v2-diary-icon { filter: none; opacity: 0.7; }
+.v2-pad .v2-jump { border-radius: 50%; padding: 0; }
+@media (pointer: coarse) {
+  .v2-hint { display: none !important; }
+  .v2-coach { top: 236px; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .v2-coach { top: 54px; }
+  .v2-dock { flex-direction: row; top: auto; bottom: 18px; right: 104px; }
+}

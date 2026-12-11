@@ -517,6 +517,7 @@ function renderFrame(dt) {
   post.render(frame, dt);
 }
 
+try { localStorage.setItem('sv2-coast-visited', '1'); } catch { /* private window */ }
 resize();
 setSun('day');
 applySun();

@@ -16,6 +16,7 @@ import {createIsland} from './island.js';
 import {createEntrance} from './entrance.js';
 import {toonUniforms, makeToon} from './toon.js';
 import {loadBaoDan, wearBaoDan} from './baodan.js';
+import {createGuide} from './guide.js';
 import {createWalkController} from '../walk.js';
 import {createGlider} from './glide.js';
 import {createLanding} from './landing.js';
@@ -57,7 +58,8 @@ const status = document.getElementById('v2-status');
 const params = new URLSearchParams(location.search);
 const qualitySel = document.getElementById('v2-quality');
 qualitySel.value = params.get('quality') || 'auto';
-const tierName = () => (qualitySel.value === 'auto' ? autoQuality() : qualitySel.value);
+let autoLow = false;  // set when frames keep lagging on the 'auto' setting (see the loop)
+const tierName = () => (qualitySel.value === 'auto' ? (autoLow ? 'low' : autoQuality()) : qualitySel.value);
 let Q = QUALITY[tierName()];
 
 // start-up timings (ms since the page started), for checking the load on slow phones: __sv2.boot
@@ -112,10 +114,41 @@ const walk = createWalkController(player, renderer.domElement, (on) => {
     controls.target.copy(camera.position).addScaledVector(d, 20);
   }
 });
-for (const b of pad.querySelectorAll('[data-dir]')) {
-  const dir = b.dataset.dir;
-  b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); walk.input(dir, true); });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => walk.input(dir, false));
+// on touch screens: a thumb stick at the bottom left (pushed all the way, he runs) and a jump button at the right
+pad.innerHTML = '<div class="v2-stick" aria-label="Walk"><i></i></div><button type="button" class="v2-jump" aria-label="Jump">⤒<small>跳</small></button>';
+{
+  const stick = pad.querySelector('.v2-stick'), knob = stick.querySelector('i'), held = new Set();
+  let id = null;
+  const set = (want) => {
+    for (const d of ['forward', 'back', 'left', 'right', 'fast']) {
+      if (want.has(d) === held.has(d)) continue;
+      walk.input(d, want.has(d));
+      if (want.has(d)) held.add(d); else held.delete(d);
+    }
+  };
+  const move = (e) => {
+    const r = stick.getBoundingClientRect();
+    let dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2);
+    const m = Math.hypot(dx, dy);
+    if (m > 1) { dx /= m; dy /= m; }
+    knob.style.transform = `translate(${dx * 34}px, ${dy * 34}px)`;
+    const want = new Set();
+    if (dy < -0.35) want.add('forward');
+    if (dy > 0.35) want.add('back');
+    if (dx < -0.35) want.add('left');
+    if (dx > 0.35) want.add('right');
+    if (m > 0.92) want.add('fast');
+    set(want);
+  };
+  stick.addEventListener('pointerdown', (e) => { id = e.pointerId; stick.setPointerCapture(id); move(e); });
+  stick.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(ev, (e) => {
+    if (e.pointerId !== id) return;
+    id = null;
+    knob.style.transform = '';
+    set(new Set());
+  });
+  pad.querySelector('.v2-jump').addEventListener('pointerdown', (e) => { e.preventDefault(); if (freeWalking()) avatar?.jump(); });
 }
 
 function freeSpotNear(x, z) {
@@ -251,6 +284,7 @@ bootMark('villagers');
 people = createPeople({scene, templates: villagerTemplates, walk, player, village, getHour: hourNow, getMonth: monthNow, getSky: skyNow});
 bootMark('people');
 story = createStory({scene, camera, walk, player, life, village, people, acts, sounds, getHour: hourNow, getMonth: monthNow, getSky: skyNow, creatureTemplates: templates});
+const guide = createGuide({walk, player, life, acts, fishing, story, getFestival: () => festival});
 photo = createPhoto({renderer, scene, camera, render: () => post.render(camera), getMonth: monthNow, getHour: hourNow, sounds, isWalking: () => walk.enabled && !glider.active});
 const traffic = createTraffic({scene, village, walk, player, villagerTemplates, sounds, getHour: hourNow, getSky: skyNow});
 bootMark('traffic');
@@ -446,7 +480,7 @@ function updateCrops() {
 
 // test and debugging hook: render one frame on demand (the loop pauses while the page is hidden)
 window.__sv2 = {
-  renderer, scene, camera, player, village, walk, crops, get flora() { return flora; }, get grass() { return grass; }, water: () => water, nature, build, garden, island, entrance, avatar: () => avatar, boot: BOOT, goView, startWalking, QUALITY, glider, landing, land, backToMap,
+  renderer, scene, camera, player, village, walk, crops, get flora() { return flora; }, get grass() { return grass; }, water: () => water, nature, build, garden, island, entrance, avatar: () => avatar, guide: () => guide, boot: BOOT, goView, startWalking, QUALITY, glider, landing, land, backToMap,
   life: () => life, setFirstPerson, fishing: () => fishing, acts: () => acts,
   setMonth: (m) => climate.setMonth(m),
   setSky: (n) => { presetSel.value = n; climate.setOverride(n || null); },
@@ -494,10 +528,12 @@ renderer.info.autoReset = false;  // count the whole frame, shadow pass included
 const timer = new THREE.Timer();
 let lodTimer = 0;
 const info = document.getElementById('v2-info');
+let frameMs = 16, lagT = 0;
 const tick = () => {
   renderer.info.reset();
   timer.update();
-  const dt = Math.min(timer.getDelta(), 0.1);
+  const raw = timer.getDelta(), dt = Math.min(raw, 0.1);
+  frameMs = frameMs * 0.9 + raw * 1000 * 0.1;
   fishing.update(dt);
   acts.update(dt);
   climate.update(dt, camera);
@@ -524,6 +560,7 @@ const tick = () => {
   nature.update(sdt, timer.getElapsed(), toonUniforms.uWind.value, toonUniforms.uRain.value);
   nature.updateBugs(sdt, timer.getElapsed(), climate.state.hour, ['clear', 'fair', 'sunny', 'cloudy'].includes(climate.state.override ? 'clear' : climate.state.weather) && toonUniforms.uRain.value < 0.1);
   photo.update();
+  guide.update(dt, Boolean(avatar?.jumping));
   feetInGrass();
   landing.updatePins3d();
   sky.follow(camera);
@@ -533,6 +570,13 @@ const tick = () => {
     village.updateLod(camera);
     updateCrops();
     hudState();
+    // on the 'auto' setting, a device that keeps missing frames drops to the lighter one (once)
+    lagT = qualitySel.value === 'auto' && !autoLow && tierName() === 'high' && timer.getElapsed() > 12 && frameMs > 42 ? lagT + 1 : 0;
+    if (lagT >= 6) {
+      autoLow = true;
+      applyQuality();
+      acts?.api?.toast?.('画质已调轻，更流畅\nSwitched to the lighter setting for smoother play', 4);
+    }
     island.update(camera, tierName() === 'low');
     lodTimer = 0.4;
   }
