@@ -275,10 +275,10 @@ export function createAmbience({getState, button}) {
       // A pan on the stove and short clusters of knife taps behind the gate.
       // The sound stays in the courtyard as the listener turns.
       const listener = st.listener;
-      const dx = listener ? -34 - listener.position.x : 99;
-      const dz = listener ? 112 - listener.position.z : 99;
+      const dx = listener ? -35.82 - listener.position.x : 99;
+      const dz = listener ? 110.5 - listener.position.z : 99;
       const distance = Math.hypot(dx, dz);
-      const supper = Math.max(0, Math.min(1, (st.hour - 16.8)*2, (18.6-st.hour)*3));
+      const supper = st.supper;
       const level = supper * Math.max(0, 1 - distance/22) ** 2;
       if (level > 0) {
         const yaw = listener.rotation.y;

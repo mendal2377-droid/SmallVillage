@@ -133,6 +133,8 @@ export async function loadVillage(scene, {onProgress = () => {}, prepare = null}
   for (const o of plain) {
     const op = Math.round((o.material.opacity ?? 1) * 100) / 100;
     const mname = (o.material.name || '').toLowerCase();
+    // The four original rigid panels are replaced by the flexible door cloths in home.js.
+    if (mname.includes('interior gathered teal door screens')) { o.parent.remove(o); continue; }
     const glass = /glass|glazing/.test(mname) ? 1 : 0;  // window panes light up at night
     const moss = /courtyard concrete|puddles|wet mud/.test(mname);
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();

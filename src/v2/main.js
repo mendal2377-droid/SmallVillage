@@ -4,6 +4,7 @@
 import {installGate} from './gate.js';
 import {createCourtyard} from './courtyard.js';
 import {dressLane} from './lane.js';
+import {createHome,supperAt} from './home.js';
 import {createHearths} from './hearth.js';
 import {createMemories} from './memories.js';
 import * as THREE from 'three';
@@ -324,7 +325,7 @@ let pondNear = 999, pondT = 0;
 ambience = createAmbience({button: climate.soundBtn, getState: () => {
   const st = climate.state;
   return {month: st.month, hour: st.hour, el: st.sun.el, weather: st.override ? 'clear' : st.weather, wind: st.wind, rain: st.rain, afterRain: st.afterRain,
-    listener: walk.enabled ? player : null,
+    supper:supperAt(st.hour), listener: walk.enabled ? player : null,
     nearWater: pondNear, outdoors: camera.position.y < 60};
 }});
 
@@ -382,6 +383,7 @@ const landing = createLanding({
 const courtyard = createCourtyard(scene, village, life, people, acts, ambience, climate);
 const drips=createDrips(scene,ambience);
 const lane = dressLane(scene, village.data.nav.ground);
+const familyHome = createHome(scene);
 const hearths = createHearths(scene, village);
 const memories = createMemories({fishing, ambience, player, climate});
 let hidePlace;
@@ -686,6 +688,7 @@ const tick = () => {
   courtyard(camera, dt, climate.state.wind);
   drips(dt,camera,climate.state);
   lane(camera, climate.state.month, people.byId('washer'), timer.getElapsed());
+  familyHome(dt,camera,player,climate.state);
   hearths(dt, camera, climate.state);
   memories.update(dt, freeWalking() && !avatar?.jumping && !fishing.journalOpen && !document.body.dataset.focus, pondNear);
   landing.updatePins3d();

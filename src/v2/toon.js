@@ -27,6 +27,7 @@ export const toonUniforms = {
   uWind: {value: 0.2},
   // night: lit windows (a share of them, fewer as the night goes on) and glowing lamps
   uNightGlow: {value: 0},
+  uHomeLight: {value: new THREE.Vector2()},
   uLitFrac: {value: 0},
   uGlassRect: {value: new THREE.Vector4(-1, -1, -1, -1)},
   uLampRect: {value: new THREE.Vector4(-1, -1, -1, -1)},
@@ -207,6 +208,7 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
         #endif
         uniform vec3 uStepRipple;
         uniform float uWet; uniform float uSnow; uniform float uRain;
+        uniform vec2 uHomeLight;
         uniform float uNightGlow; uniform float uLitFrac; uniform vec4 uGlassRect; uniform vec4 uLampRect;
         uniform vec3 uSunDir; uniform float uSunGlint;
         #ifdef SV_SHORE
@@ -320,6 +322,18 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
           svToon = mix(svToon, vec3(1.0, 0.94, 0.78) * 1.35, svGlowL * uNightGlow);
           diffuseColor.a = mix(diffuseColor.a, 0.95, svLit);
         }
+        #ifdef SV_GLOWATTR
+          // Soft pools on the family home's plaster, stove tiles and thresholds.
+          if (uHomeLight.x+uHomeLight.y>0.0 && vToonPos.y<3.6 && abs(vToonPos.x+33.)<5. && abs(vToonPos.z-107.)<5.) {
+            vec3 p=vToonPos;
+            float kitchen=1.-smoothstep(.55,2.65,length(p-vec3(-35.55,2.12,109.48)));
+            float living=1.-smoothstep(.65,3.3,length(p-vec3(-31.66,2.,104.66)));
+            float door=1.-smoothstep(.12,1.52,length((p-vec3(-33.18,.5,106.45))*vec3(1.7,.58,1.)));
+            float fire=1.-smoothstep(.08,.88,length(vec3(abs(p.x+35.82)-.46,p.y-.81,p.z-110.28)));
+            svToon+=(svBase+.055)*vec3(.56,.281,.093)*uHomeLight.x*(.32+.68*uNightGlow)*(living+kitchen+door*.7);
+            svToon+=vec3(.31,.065,.012)*fire*fire*uHomeLight.y;
+          }
+        #endif
         bool svWater = false;
         #ifdef SV_WATER
           svWater = true;
