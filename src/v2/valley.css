@@ -13,6 +13,9 @@ body[data-at-gate] .v2-offer{background:#15483f!important;color:#fff5c6!importan
 .v-task span{display:block;font-size:12px;color:#cfeeda}
 .v-arrow{margin-left:-18px;top:78px;font-size:30px;line-height:36px;width:36px;color:#ffde52;text-shadow:1px 2px 4px #333}
 .v-pick{display:flex;bottom:max(16px,env(safe-area-inset-bottom));gap:6px;white-space:nowrap}
+.v-mark{pointer-events:none;position:absolute;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;border:3px solid currentColor;color:#fff9ba;filter:drop-shadow(0 1px 2px #183439)}
+.v-mark.locked{color:#ffce45;border-style:dashed}
+.v-mark:after{content:'';position:absolute;inset:9px;background:currentColor;border-radius:50%}
 .v-pick small{display:block;font-size:11px}
 #valley button[aria-pressed=true],#valley button.v-go,#valley button[data-resume]{background:#ffd263;color:#402e25;border:2px solid #fff6ca;box-shadow:0 4px #a9662b}
 #valley button:active{transform:translateY(2px)}

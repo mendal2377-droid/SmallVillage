@@ -137,7 +137,7 @@ export function valley(api,renderer,ambience,arch){
   panel.innerHTML=`
     <header><button data-home>‹ 回村 Home</button><strong></strong><button data-pause>Ⅱ</button></header>
     <div class="v-task"><b></b><span></span></div>
-    <div class="v-arrow">➤</div>
+    <div class="v-mark" hidden></div><div class="v-arrow">➤</div>
     <div class="v-pick"><button>🫧 泡泡枪<small>1 Bubble gun</small></button><button>🛡️ 小坦克<small>2 Tank</small></button><button>🌈 彩虹弹<small>3 Rocket</small></button></div>
     <div class="v-stick"><i></i></div><button class="v-go">发射<br>Fire</button>
     <div class="v-sheet" hidden><article><h2></h2><p></p><button data-resume></button><button data-home>回村 Home</button></article></div>`;
@@ -150,10 +150,42 @@ export function valley(api,renderer,ambience,arch){
   const enemies=[[-9,1],[15,6],[13,-8],[-22,-8],[-5,-20],[6,-28]].map(([x,z],i)=>({home:new V(x,0,z),p:new V(),rex:i===2||i===4}));
   const shots=[],rings=[];
   let mode='off',tool=0,yaw=0,face=0,t=0,hp,inv,found,cool,held,stickId,dragId,lastX,sx,sy,notice,until,heal,pace;
+  const mark=el('.v-mark'),ray=new T.Raycaster(),cursor=new T.Vector2();
+  const ground=new T.Plane(new V(0,1,0),0),point=new V(),projected=new V();
+  const hit=new T.Sphere(),contact=new V();
+  let lastPulse=-1,pinned=false,tracking=null,mouseFire=false,aiming=false;
+  function releaseAim(){
+    pinned=aiming=false;tracking=null;mark.hidden=true;
+  }
+  function pointAt(e){
+    const rect=panel.getBoundingClientRect();
+    cursor.set(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height);
+    ray.setFromCamera(cursor,camera);
+    tracking=null;
+    let near=Infinity;
+    for(const enemy of enemies){
+      hit.center.copy(enemy.p);hit.center.y=enemy.rex?2:1;
+      hit.radius=enemy.rex?2.15:1.25;
+      if(ray.ray.intersectSphere(hit,contact)){
+        const distance=contact.distanceTo(camera.position);
+        if(distance<near){tracking=enemy;near=distance;}
+      }
+    }
+    if(tracking)point.copy(tracking.p);
+    else if(!ray.ray.intersectPlane(ground,point)){
+      point.copy(ray.ray.direction);point.y=0;point.setLength(35).add(hero);
+    }
+    pinned=true;
+    turnToPoint();
+  }
+  function turnToPoint(){
+    if(tracking)point.copy(tracking.p);
+    if(point.distanceToSquared(hero)>.01)face=atan2(hero.x-point.x,hero.z-point.z);
+  }
   function sound(name){if(ambience.enabled)api.sounds[name]();}
   function message(text,seconds=2){notice=text;until=t+seconds;}
   function clear(){
-    keys.clear();sx=sy=0;held=false;stickId=dragId=null;
+    releaseAim();mouseFire=false;keys.clear();sx=sy=0;held=false;stickId=dragId=null;
     stick.firstChild.style.transform='';
   }
   function choose(i){
@@ -162,12 +194,13 @@ export function valley(api,renderer,ambience,arch){
     message(['连发泡泡 · Rapid bubbles','护盾冲击 · Shield pulse','彩虹爆开 · Rainbow burst'][i]);
   }
   function begin(){
+    lastPulse=-1;delete panel.dataset.pulse;
     clear();hero.set(0,0,19);face=yaw=t=cool=pace=heal=0;hp=5;inv=3;found=0;
     shots.length=rings.length=0;
     enemies.forEach(e=>{e.p.copy(e.home);e.stun=0;e.a=0;e.stride=0});
     eggs.forEach(p=>p.found=false);
     mode='play';delete panel.dataset.won;sheet.hidden=true;choose(tool);
-    message('WASD / 摇杆 · Drag to turn · Space to fire',6);
+    message(matchMedia('(pointer:fine)').matches?'WASD · 左键 Fire · 右键 Aim · Q/R Turn':'摇杆 · Drag to turn · Tap Fire',6);
   }
   function breakTime(next){
     mode=next;clear();sheet.hidden=false;
@@ -195,6 +228,7 @@ export function valley(api,renderer,ambience,arch){
     if(e.code==='Escape')return mode==='play'?breakTime('pause'):resume();
     if(mode!=='play')return;
     keys.add(e.code);
+    if(e.code==='KeyF'){releaseAim();message('自动瞄准 · Auto aim');}
     if(e.code==='Space')fire();
     if(/^Digit[123]$/.test(e.code))choose(Number(e.code.at(-1))-1);
   }
@@ -205,7 +239,23 @@ export function valley(api,renderer,ambience,arch){
     const radius=r.width*.33,d=Math.max(radius,hypot(dx,dy));
     sx=dx/d;sy=dy/d;stick.firstChild.style.transform='translate('+sx*radius+'px,'+sy*radius+'px)';
   }
+  // Mouse events also report the second button when both are held.
+  panel.oncontextmenu=e=>{if(mode==='play')e.preventDefault();};
+  panel.onmousedown=e=>{
+    if(e.sourceCapabilities?.firesTouchEvents||mode!=='play'||e.target.closest('button,.v-stick,header,.v-pick'))return;
+    if(e.button===2){
+      e.preventDefault();aiming=true;pointAt(e);message('F 自动瞄准 · F for auto aim');
+    }else if(e.button===0){mouseFire=true;fire();}
+  };
+  window.addEventListener('mouseup',e=>{
+    if(e.button===0)mouseFire=false;
+    if(e.button===2)aiming=false;
+  });
   panel.onpointerdown=e=>{
+    if(e.pointerType==='mouse'){
+      if(e.button===2)return;
+      if(e.button===0&&!e.target.closest('button,.v-stick'))return;
+    }else releaseAim();
     if(mode!=='play')return;
     if(stick.contains(e.target)){stickId=e.pointerId;steer(e);}
     else if(e.target.closest('.v-go')){held=true;fire();}
@@ -214,6 +264,7 @@ export function valley(api,renderer,ambience,arch){
     panel.setPointerCapture(e.pointerId);
   };
   panel.onpointermove=e=>{
+    if(aiming&&e.pointerType==='mouse'&&(e.buttons&2))pointAt(e);
     if(e.pointerId===stickId)steer(e);
     if(e.pointerId===dragId){yaw-=(e.clientX-lastX)*.008;lastX=e.clientX;}
   };
@@ -233,15 +284,24 @@ export function valley(api,renderer,ambience,arch){
   }
   function fire(){
     if(cool>0 || mode!=='play')return;
+    panel.dataset.pulse=String(t);lastPulse=t;
     cool=[.28,1.5,1.12][tool];
     if(tool===1){burst(hero,7,jade);inv=Math.max(inv,.85);sound('boing');return;}
-    let target=null,d=17;
+    if(pinned)turnToPoint();
+    let target=null,d=pinned?0:17;
     for(const e of enemies){
       const gap=e.p.distanceTo(hero);
       if(e.stun<=0 && gap<d){d=gap;target=e;}
     }
     if(target)face=atan2(hero.x-target.p.x,hero.z-target.p.z);
-    shots.push({p:hero.clone(),dir:new V(-sin(face),0,-cos(face)),age:0,type:tool});
+    const dir=new V(-sin(face),0,-cos(face));
+    const range=pinned?Math.min(18.4,point.distanceTo(hero)):18.4;
+    const end=hero.clone().addScaledVector(dir,range);
+    const offset=tool===2?.56:.48;
+    const p=hero.clone().addScaledVector(dir,Math.min(1.1,range));
+    p.x+=offset*cos(face);p.z-=offset*sin(face);
+    dir.subVectors(end,p);
+    shots.push({p,range:dir.length(),dir:dir.normalize(),age:0,type:tool});
     sound(tool===0?'pick':'swish');
   }
   function tick(dt){
@@ -255,10 +315,11 @@ export function valley(api,renderer,ambience,arch){
       face=atan2(-aim.x,-aim.z);pace+=dt*10;
       hero.addScaledVector(aim,dt*(tool===1?4.7:6.6)).clampLength(0,34);
     }
-    if(held||keys.has('Space'))fire();
+    if(pinned)turnToPoint();
+    if(mouseFire||held||keys.has('Space'))fire();
     for(let i=shots.length-1;i>=0;i--){
-      const s=shots[i];s.age+=dt;s.p.addScaledVector(s.dir,dt*23);
-      if(s.age>.8 || enemies.some(e=>e.stun<=0 && e.p.distanceTo(s.p)<1.55)){
+      const s=shots[i];s.age+=dt;const step=Math.min(s.range,dt*23);s.p.addScaledVector(s.dir,step);s.range-=step;
+      if(s.range<=0 || enemies.some(e=>e.stun<=0 && e.p.distanceTo(s.p)<1.55)){
         burst(s.p,s.type===0?1.2:5.8,s.type===0?0x83edff:0xff72c5);
         shots.splice(i,1);
       }
@@ -314,7 +375,23 @@ export function valley(api,renderer,ambience,arch){
     origin(x,z,face);shadow(1);
     if(tool===1){
       b(0x1e9188,0,.61,0,1.82,.88,2.22,0,0,0,2);
-      for(const s of [-1,1])for(let j=-1;j<=1;j++)b(ink,s*.93,.41,j*.73,.34,.43,.45);
+      for(const s of [-1,1]){
+        b(ink,s*.91,.41,0,.52,.72,1.98,0,0,0,2);
+        for(let j=-1;j<=1;j++){
+          b(ink,s*.91,.41,j*.8,.33,.43,.45);
+          b(0x548684,s*1.15,.41,j*.8,.08,.31,.31);
+          b(honey,s*1.22,.41,j*.8,.035,.12,.12);
+        }
+        for(let j=-2;j<=2;j++)b(0x495466,s*.92,.41+j*.13,1.19-.025*j*j,.49,.07,.12,0,0,0,2);
+        b(jade,s*.91,.88,0,.63,.18,2.34,0,0,0,2);
+        b(cream,s*.9,.94,-1.15,.16,.13,.09);
+        b(red,s*.9,.94,1.15,.16,.1,.07);
+        b(0x276366,s*.57,1.04,.65,.19,.13,.43);
+      }
+      for(let j=-2;j<=2;j++)b(ink,j*.13,.65,1.12,.07,.26,.04,0,0,0,2);
+      b(ink,-.65,1.55,.68,.024,1.31,.024,0,0,0,1);
+      b(honey,-.65,2.21,.68,.075);
+      b(red,-.88,2.04,.68,.45,.23,.045,0,0,0,2);
       b(jade,0,1.05,0,.78,.45,.86);
     }
     origin(x,z,face,tool===1?.68:0);
@@ -329,7 +406,31 @@ export function valley(api,renderer,ambience,arch){
     b(ink,0,1.43,.06,.4,.32,.35);
     b(red,0,1.59,0,.45,.22,.43);
     b(red,0,1.52,-.35,.39,.06,.27);
-    if(tool!==1)b(tool?0xe86cb4:0x41ccea,.42,.84,-.35,.17,.76,.17,0,PI/2,0,1);
+    if(tool!==1){
+      const rainbow=tool===2, color=rainbow?0xb763ce:0x279fbb;
+      const flash=Math.max(0,1-(t-lastPulse)/.19);
+      const y=rainbow?1.12:.88,dx=rainbow?.56:.48;
+      const band=(c,z,r,len)=>b(c,dx,y,z+.095*flash,r,len,r,0,PI/2,0,1);
+      b(cream,.39,.79,-.14,.14,.14,.25);
+      b(ink,dx,.79,-.2,.105,.37,.12,0,.22,0,2);
+      band(color,-.34,rainbow?.265:.205,1.25);
+      band(ink,-.89,.247,.24);
+      band(honey,-1,.26,.105);
+      band(cream,-.71,.21,.09);
+      band(ink,.24,.24,.14);
+      band(honey,.32,.18,.055);
+      b(0xb7ffff,dx,y,.355,.115,.115,.055);
+      if(rainbow){
+        [red,honey,jade,0x61dfff].forEach((c,i)=>band(c,-.54+i*.115,.285,.12));
+        for(const s of [-1,1])b(honey,dx,y+s*.24,.1,.09,.28,.32,0,-s*.55,0,2);
+      }else{
+        b(ink,dx,1.08,-.27,.155,.16,.16);
+        b(0x73eafb,dx,1.24,-.27,.19,.21,.24);
+        b(0xffffff,dx+.12,1.32,-.17,.047);
+        b(honey,dx,1.43,-.27,.1,.065,.1);
+      }
+      if(flash>0)b(0xfff7a3,dx,y,-1.1,.24*flash,.24*flash,.24*flash,0,0,0,4);
+    }
     if(inv>0)for(let i=0;i<8;i++)b(0x91fafa,sin(t*3+i*.785),.74,cos(t*3+i*.785),.062,.062,.062,0,0,0,4);
   }
   function drawWorld(x,z){
@@ -364,7 +465,19 @@ export function valley(api,renderer,ambience,arch){
     }
     butterfly(6*sin(t*.41),5+cos(t),-4,.43,1.7);
     butterfly(-12,3.4+sin(t),9,1.7,1.17);
-    for(const s of shots){origin(s.p.x,s.p.z);b(s.type?0xff8abd:0x74feff,0,1,0,.31,.31,.31,0,0,0,4);}
+    for(const s of shots){
+      origin(s.p.x,s.p.z,atan2(-s.dir.x,-s.dir.z));
+      if(s.type){
+        b(0xff8abd,0,1.12,0,.24,.24,.39);
+        [honey,jade,0x8aeaff].forEach((c,i)=>{
+          if(s.age>.023*(i+1))b(c,0,1.12,.48+i*.29,.15-i*.03,.15-i*.03,.22,0,0,0,4);
+        });
+      }else{
+        b(0x58d8f4,0,.93,0,.245);
+        b(0xf4ffff,.11,1.08,.15,.068,.068,.068,0,0,0,4);
+        b(0xffcbeb,-.14,.82,.15,.048);
+      }
+    }
     for(const r of rings){
       origin(r.p.x,r.p.z);
       for(let j=0;j<20;j++){
@@ -389,6 +502,16 @@ export function valley(api,renderer,ambience,arch){
     camera.lookAt(x-sin(yaw)*2,1.98,z-cos(yaw)*2);
     if(mode==='won'){camera.position.set(0,2.32,aspect<1?24+5.3/aspect:27.85);camera.lookAt(0,.86,22);}
     gate.visible=mode!=='won' && !(camera.position.z>=25.6 && hero.z<26 && Math.abs(camera.position.x)<3);
+    if(pinned){
+      camera.updateMatrixWorld();
+      projected.copy(point);
+      projected.y=tracking?(tracking.rex?2:1):.08;
+      projected.project(camera);
+      mark.hidden=projected.z>1||projected.z< -1;
+      mark.style.left=(1+projected.x)*50+'%';
+      mark.style.top=(1-projected.y)*50+'%';
+      mark.classList.toggle('locked',!!tracking);
+    }
     renderer.render(scene,camera);
   }
   return {
