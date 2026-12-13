@@ -5,6 +5,7 @@
 // relaxed reference pose), and his face lives on its own: he blinks now and then, smiles, grins when he runs.
 // When he is simply walking about ("free"), his own animations play instead: idle, walk and run blended by speed,
 // and a jump on request; going in and out of an activity crossfades between the two in a quarter of a second.
+import {shadeCharacter} from './toon.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
@@ -30,7 +31,7 @@ export function wearBaoDan(rig, gltf, {material = null, height = null} = {}) {
   model.traverse((o) => {
     if (o.isSkinnedMesh) mesh = o;
     if (o.isBone) bones[clean(o.name)] = o;
-    if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
+    if (o.isMesh) { shadeCharacter(o.material); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
   });
   const bone = (n) => bones[clean(n)];
   if (material) mesh.material = material(mesh.material);

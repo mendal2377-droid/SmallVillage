@@ -12,6 +12,9 @@ export const toonUniforms = {
   uT0: {value: 0.22},
   uT1: {value: 0.38},
   uTime: {value: 0},
+  uShadeMap: {value:null},
+  uCrowns: {value:Array.from({length:3},()=>new THREE.Vector4())},
+  uShadeStrength: {value:0},
   uSkyHorizon: {value: new THREE.Color(0.9, 0.88, 0.8)},
   uWaterRect: {value: new THREE.Vector4(-1, -1, -1, -1)},
   uFieldA: {value: new THREE.Color(0.2, 0.42, 0.1)},
@@ -38,6 +41,48 @@ export const toonUniforms = {
   // ground over w metres of the wave's front (z >= 1e5: built, nothing happens)
   uBuild: {value: new THREE.Vector4(0, 0, 1e6, 40)},
 };
+
+// Project a shared painted mask through the canopy onto world-space surfaces.
+// Heights above a crown receive no shade from it. The same coordinates are used on skin.
+const DAPPLE = `
+  uniform sampler2D uShadeMap;
+  uniform vec4 uCrowns[3];
+  uniform float uShadeStrength;
+  vec3 leafLight(vec3 p) {
+    if(uShadeStrength<.001 || p.y>9.) return vec3(1.);
+    vec2 slope=uSunDir.xz/max(.72,uSunDir.y);
+    vec2 q=p.xz-p.y*slope;
+    vec2 uv=vec2(0.);
+    float weight=0.;
+    for(int i=0;i<3;i++){
+      vec4 crown=uCrowns[i];
+      vec2 delta=(q-crown.xy+crown.z*slope)*crown.w;
+      float influence=(1.-smoothstep(.31,.495,dot(delta,delta)*2.))*(1.-smoothstep(crown.z-1.,crown.z,p.y));
+      if(influence>weight){uv=delta;weight=influence;}
+    }
+    if(weight<.001)return vec3(1.);
+    float t=uTime*(.8+.6*uWind);
+    // A second layer of leaves breaks up elongated gaps on walls at grazing angles.
+    vec2 sway=vec2(sin(t+q.y*1.8),cos(t*.78+q.x*1.4))*(.003+.008*uWind);
+    sway+=vec2(.012*sin(p.y*5.+q.y),.016*sin(p.y*6.+q.x*.8))*smoothstep(.12,1.,p.y);
+    float shadow=texture2D(uShadeMap,.5+uv+sway).a;
+    float hole=1.-smoothstep(.08,.36,shadow);
+    hole*=.64+.36*smoothstep(.4,.9,uSunDir.y);
+    vec3 tint=vec3(1.)-vec3(.78,.64,.43)*shadow+vec3(.32,.22,.08)*hole;
+    return mix(vec3(1.),tint,uShadeStrength*weight);
+  }
+`;
+
+export function shadeCharacter(mat) {
+  mat.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,toonUniforms);
+    shader.vertexShader='varying vec3 vShadePos;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',
+      '#include <worldpos_vertex>\n vShadePos=(modelMatrix*vec4(transformed,1.)).xyz;');
+    shader.fragmentShader='varying vec3 vShadePos; uniform float uTime,uWind; uniform vec3 uSunDir;\n'+DAPPLE+
+      shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight*=leafLight(vShadePos);\n#include <opaque_fragment>');
+  };
+  mat.needsUpdate=true;
+}
 
 const NOISE = /* glsl */`
 varying vec3 vToonPos;
@@ -168,6 +213,8 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
         #ifdef SV_GLOWATTR
           varying float vGlow;
         #endif
+        uniform float uWind;
+        ${DAPPLE}
         ${NOISE}
         // is this window lit tonight? one draw per pane-sized cell, so neighbours differ
         float svWindowLit(vec3 p) {
@@ -311,6 +358,9 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
           float svGl = smoothstep(0.6, 0.74, svSp) * (0.02 + svAlign) * uSunGlint * (1.0 - alg) * (1.0 - 0.5 * uRain);
           svToon += vec3(1.0, 0.96, 0.85) * svGl * 2.2;
         }
+        #ifndef SV_WATER
+          svToon *= leafLight(vToonPos);
+        #endif
         outgoingLight = svToon;
         #include <opaque_fragment>`);
   };

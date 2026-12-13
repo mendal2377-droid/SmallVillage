@@ -170,9 +170,6 @@ function oldTree(api,x,z,ginkgo,maps,rand,paulownia=false) {
     leaves.setMatrixAt(i,m);
     leaves.setColorAt(i,new THREE.Color().setScalar(Math.min(1,.46+m.elements[13]*.057)));
   });
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(15,15).rotateX(-Math.PI/2),
-    new THREE.MeshBasicMaterial({map:maps.shade,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
-  shadow.position.y=.014;
   // One continuous, tapered trunk, with a slight flare where the roots meet it.
   const stem=new THREE.CylinderGeometry(.22,.72,1,12,levels*4,true);
   const path=new THREE.CatmullRomCurve3(spine);
@@ -183,10 +180,10 @@ function oldTree(api,x,z,ginkgo,maps,rand,paulownia=false) {
     pos.setXYZ(i,center.x+pos.getX(i)*width,center.y,center.z+pos.getZ(i)*width);
   }
   stem.computeVertexNormals();
-  root.add(new THREE.Mesh(stem,new THREE.MeshLambertMaterial({map:maps.bark,color:0x806c54})),wood,leaves,shadow);
+  root.add(new THREE.Mesh(stem,new THREE.MeshLambertMaterial({map:maps.bark,color:0x806c54})),wood,leaves);
   const flowers=paulownia ? trumpets(buds,rand) : null;
   if(flowers) root.add(flowers);
-  return {root,leaves,shadow,ginkgo,flowers,fullness};
+  return {root,leaves,ginkgo,flowers,fullness};
 }
 
 // Take a few samples from the actual leafy meshes, preserving their distinct outlines.
@@ -298,15 +295,20 @@ export function createShade(api) {
       wash.addColorStop(0,'#272540bc'); wash.addColorStop(.7,'#252f4b91'); wash.addColorStop(1,'#38455700');
       c.fillStyle=wash; c.fillRect(-256,-256,512,512);
       c.globalCompositeOperation='destination-out';
-      for(let i=0;i<900;i++){
+      for(let i=0;i<2450;i++){
         const a=rand()*6.28, d=220*Math.sqrt(rand());
         c.fillStyle='rgba(0,0,0,.72)';
-        c.beginPath();c.ellipse(Math.cos(a)*d,Math.sin(a)*d,1+rand()*6,2+rand()*10,a,0,6.29);c.fill();
+        c.beginPath();c.ellipse(Math.cos(a)*d,Math.sin(a)*d,1+rand()*3,1.5+rand()*5,a+rand(),0,6.29);c.fill();
       }
     })};
   const trees=[oldTree(api,-56,89.5,false,maps,rand),oldTree(api,-56,-164.5,true,maps,rand),oldTree(api,-73,89,false,maps,rand,true)];
   const cam=smoothCamera(), eye=new V(), look=new V();
   let tree,age,time=0;
+  toonUniforms.uShadeMap.value=maps.shade;
+  trees.forEach((t,i)=>{
+    const {x,z}=t.root.position;
+    toonUniforms.uCrowns.value[i].set(x,z+(i===0?1.25:0),t.ginkgo?8:6,t.ginkgo?1/12:1/19);
+  });
   const updateGrove=paintedGrove(api,maps);
   const nearby=()=>trees.find(t=>t.root.position.distanceToSquared(api.player.position)<24);
   return {
@@ -316,12 +318,15 @@ export function createShade(api) {
       time+=dt;
       const month=api.month();
       updateGrove(month);
+      const leafy=month>=4 && month<=11;
+      toonUniforms.uShadeStrength.value=leafy && !api.night() && trees.some(t=>t.root.position.distanceToSquared(api.camera.position)<70*70)
+        ? toonUniforms.uSunGlint.value*(1-toonUniforms.uRain.value) : 0;
       for(const t of trees){
         const distanceSq=t.root.position.distanceToSquared(api.camera.position);
         t.root.visible=distanceSq<150*150;
         if(!t.root.visible)continue;
         const leaves=t.leaves;
-        leaves.visible=t.shadow.visible=month>=4 && month<=11;
+        leaves.visible=leafy;
         if(t.flowers){
           t.flowers.visible=(month===4||month===5) && distanceSq<55*55;
           t.flowers.material.color.setScalar(1-.9*toonUniforms.uNightGlow.value);
@@ -330,8 +335,6 @@ export function createShade(api) {
         leaves.material.map=month>=(t.ginkgo?10:11)?maps.gold:maps.green;
         leaves.material.color.setScalar(1-.86*toonUniforms.uNightGlow.value);
         leaves.rotation.z=.009*Math.sin(time*1.1)*(1+api.wind());
-        t.shadow.rotation.y=.023*Math.sin(time*.91);
-        t.shadow.material.opacity=.75*(1-toonUniforms.uNightGlow.value);
       }
     },
     start(){
