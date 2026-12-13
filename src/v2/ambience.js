@@ -170,6 +170,13 @@ export function createAmbience({getState, button}) {
       src.connect(filter).connect(gain).connect(pan??master);
       src.start(t,Math.random()*.28,.64);
     },
+    drip(x,z) {
+      if(!master || !enabled)return;
+      const ear=relative(x,z);
+      if(!ear || ear.d>13)return;
+      const f=560+rnd()*350;
+      blip(f,f*1.72,.078,.055/(1+ear.d*.5),'sine',0,ear.pan);
+    },
     purr() {
       if(!master || !enabled)return;
       const src=ctx.createBufferSource(), band=ctx.createBiquadFilter(), g=ctx.createGain();
@@ -301,6 +308,10 @@ export function createAmbience({getState, button}) {
       if (timers.frog <= 0) {
         timers.frog = 0.4 + rnd() * 1.6;
         if ((night || el < 2) && warm && nearWater < 120) frog(0.03 * Math.max(0.15, 1 - nearWater / 120));
+        else if (!wet && warm && nearWater<55 && st.afterRain>.15) {
+          frog(.023*st.afterRain*(1-nearWater/60));
+          timers.frog=1.2+rnd()*2.3;
+        }
         else if (wet && warm && nearWater < 60 && rnd() < 0.4) frog(0.02);
       }
       if (timers.rooster <= 0) { timers.rooster = 25 + rnd() * 40; if (el > -8 && el < 10 && st.hour < 10) rooster(); }

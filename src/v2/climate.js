@@ -75,7 +75,7 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, th
     choice: params.get('weather') || 'auto',  // 'auto' lets the calendar choose
     weather: 'clear', runs: !params.has('hour'),  // the village day runs unless a test pins the hour
     override: params.get('sky') || null,
-    wet: 0, snow: 0, rain: 0, wind: 0.3, gust: 0, flash: 0, flashT: 6, thunder: [],
+    afterRain: 0, wet: 0, snow: 0, rain: 0, wind: 0.3, gust: 0, flash: 0, flashT: 6, thunder: [],
     sun: {el: 40, az: 200}, cloudsFor: '', clouds: null,
   };
 
@@ -398,8 +398,12 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, th
       const wetTarget = {rain: 1, storm: Math.max(S.wet, front), snow: 0.25, fog: 0.3}[w] ?? 0;
       const snowTarget = w === 'snow' ? 0.85 : [1, 2].includes(S.month) && !S.override && w !== 'rain' ? 0.35 : S.month === 12 && w === 'fog' ? 0.2 : 0;
       const rainTarget = {rain: 0.7, storm: Math.max(S.rain, front)}[w] ?? 0;
+      // A recent shower leaves water in the tiles and low spots in the road.
+      if(S.snap || S.override || w==='snow') S.afterRain=0;
+      else if(rainTarget>0) S.afterRain=Math.max(S.afterRain,S.wet);
+      else S.afterRain=Math.max(0,S.afterRain-dt/65);
       if (S.snap) { S.snap = false; S.wet = wetTarget; S.snow = snowTarget; }
-      S.wet = damp(S.wet, wetTarget, wetTarget > S.wet ? 0.5 : 0.25, dt);  // wets quickly, dries more slowly
+      S.wet = damp(S.wet, Math.max(wetTarget,S.afterRain), wetTarget > S.wet ? 0.5 : 0.25, dt);  // wets quickly, dries more slowly
       S.snow = damp(S.snow, snowTarget, snowTarget > S.snow ? 0.25 : 0.5, dt);
       S.rain = damp(S.rain, rainTarget, 1.5, dt);
       // wind: the month's breeze, the weather's push, and gusts

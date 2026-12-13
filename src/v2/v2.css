@@ -399,6 +399,7 @@ body[data-fishing] :is(.v2-dock,.v2-cal,.v2-coach,.v2-goal,.v2-radar,.v2-money,.
   .v2-memory { padding-top: 6vh; background: linear-gradient(#28241a99, transparent 36%, transparent 75%, #4b2e1542); }
 }
 .v2-memory:empty { display: none; }
+body[data-memory] .v2-coach { visibility:hidden; }
 body[data-memory] .v2-memory { opacity: 1; animation: reminisce 7s ease both; }
 @keyframes reminisce { 0%,100% { opacity: 0 } 20%,80% { opacity: 1 } }
 .v2-memory strong, .v2-fragment strong { font: 500 clamp(17px, 2.2vw, 29px)/1.5 KaiTi, STKaiti, serif; letter-spacing: .07em; }

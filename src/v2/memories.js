@@ -1,3 +1,4 @@
+import {toonUniforms} from './toon.js';
 import {SPOTS} from './people.js';
 import {STOP} from './entrance.js';
 
@@ -10,6 +11,7 @@ const pages = {
   school: ['学校', 'School', '铃声一响，整条路都是脚步声。', 'One bell, then a whole road full of footsteps.'],
   bus: ['村口', 'The bus stop', '车开远了，还在挥手。', 'The bus was out of sight. We were still waving.'],
   pond: ['塘边', 'The pond', '石子沉下去，天又慢慢合上了。', 'The pebble sank. The sky slowly closed over it.'],
+  afterRain: ['雨停了', 'After the rain', '雨明明停了，屋檐还在一滴一滴地数。', 'The rain had stopped. The eaves kept counting.'],
   rain: ['雨天', 'Rain', '檐下伸出一只手，接满了就倒掉。', 'A palm under the eaves. Fill it, tip it out, repeat.'],
   snow: ['雪天', 'Snow', '回去时，踩着来时的脚印。', 'On the way back, I stepped in my own tracks.'],
   night: ['天黑了', 'Nightfall', '再玩一会儿，就一会儿。', 'Five more minutes. Just five.'],
@@ -18,6 +20,7 @@ const pages = {
 };
 function pageAt(p, state, water) {
   const near = ([x, z], r) => Math.hypot(p.x - x, p.z - z) < r;
+  if (state.afterRain>.2 && state.rain<.05 && near([-54,97.4],8)) return 'afterRain';
   if (state.month>=6 && state.month<=9 && state.hour>=17 && state.hour<18.75 &&
       !['storm','rain'].includes(state.weather) && p.x>-67 && p.x<-42 && Math.abs(p.z-93.5)<6) return 'evening';
   if (p.x>-34 && p.x<-28 && p.z>107 && p.z<115 && p.y<3 && !['rain','storm','snow'].includes(state.weather)) return 'linen';
@@ -118,7 +121,8 @@ export function createMemories({fishing, ambience, player, climate}) {
       stride += distance;
       if (stride >= (speed > 3 ? 0.96 : 0.68)) {
         stride = 0;
-        ambience.step(speed, climate.state.weather);
+        if(climate.state.wet>.12 && p.y<2.1)toonUniforms.uStepRipple.value.set(p.x,p.z,toonUniforms.uTime.value);
+        ambience.step(speed, climate.state.afterRain>.32?'rain':climate.state.weather);
       }
       return;
     }

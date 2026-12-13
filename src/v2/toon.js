@@ -20,6 +20,7 @@ export const toonUniforms = {
   uFieldA: {value: new THREE.Color(0.2, 0.42, 0.1)},
   uFieldB: {value: new THREE.Color(0.27, 0.48, 0.12)},
   // climate (Phase 8): wet ground and puddles, lying snow, rain rings on the ponds, wind in the trees and crops
+  uStepRipple: {value:new THREE.Vector3(0,0,-10)},
   uWet: {value: 0},
   uSnow: {value: 0},
   uRain: {value: 0},
@@ -204,6 +205,7 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
         #if defined(SV_SWAY) && defined(SV_PALETTE)
           uniform sampler2D uLeafWash;
         #endif
+        uniform vec3 uStepRipple;
         uniform float uWet; uniform float uSnow; uniform float uRain;
         uniform float uNightGlow; uniform float uLitFrac; uniform vec4 uGlassRect; uniform vec4 uLampRect;
         uniform vec3 uSunDir; uniform float uSunGlint;
@@ -277,11 +279,22 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
           if (uWet > 0.001) {
             // wet things go darker; puddles collect on flat low ground and mirror the sky
             svToon *= 1.0 - uWet * (0.22 + 0.14 * svUp);
-            float svPud = smoothstep(0.66, 0.71, svFbm(vToonPos.xz * 0.22)) * step(0.9, svUp) * step(vToonPos.y, 0.5) * uWet;
+            float basin = svFbm(vToonPos.xz * 0.22);
+            // A wheel rut below the neighbour's door holds a little sky.
+            vec2 rut = (vToonPos.xz-vec2(-54.,93.65))*vec2(.49,1.48);
+            basin=max(basin,.79-.19*dot(rut,rut)+.074*svB);
+            float edge = .71-.14*uWet;
+            float svPud = smoothstep(edge,edge+.036,basin) * step(.9,svUp) * step(vToonPos.y,.5) * uWet;
             vec3 svV = normalize(cameraPosition - vToonPos);
             float svFr = pow(1.0 - clamp(svV.y, 0.0, 1.0), 2.0);
             float svDrop = uRain * smoothstep(0.92, 1.0, svNoise(vToonPos.xz * 5.0 + vec2(uTime * 7.0, -uTime * 5.0)));
-            svToon = mix(svToon, uSkyHorizon * (0.32 + 0.3 * svFr) + svDrop * 0.15, svPud * (0.45 + 0.4 * svFr));
+            svToon = mix(svToon, uSkyHorizon * mix(vec3(.45,.62,.79),vec3(.85,.91,.96),svFr) + svDrop * .15, svPud * (.56 + .34 * svFr));
+            float age=uTime-uStepRipple.z;
+            if(svPud>.01 && age>=0. && age<.78) {
+              float wave=length(vToonPos.xz-uStepRipple.xy)-age*.84;
+              float ring=1.-smoothstep(.005,.029,min(abs(wave),abs(wave+.105)));
+              svToon+=vec3(.41,.48,.49)*ring*svPud*(1.-age/.78);
+            }
           }
           if (uSnow > 0.001) {
             // lying snow on upward faces, patchy while it is thin

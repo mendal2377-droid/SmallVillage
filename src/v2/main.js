@@ -29,6 +29,7 @@ import {createFishing} from './fishing.js';
 import {createActivities} from './activities.js';
 import {createClimate} from './climate.js';
 import {prepareLamps, createNightLights} from './nightlights.js';
+import {createDrips} from './drips.js';
 import {createAmbience} from './ambience.js';
 import {sounds} from './sounds.js';
 import {nearestPond} from './acts/common.js';
@@ -315,7 +316,7 @@ presetSel.value = params.get('sky') || '';
 let pondNear = 999, pondT = 0;
 ambience = createAmbience({button: climate.soundBtn, getState: () => {
   const st = climate.state;
-  return {month: st.month, hour: st.hour, el: st.sun.el, weather: st.override ? 'clear' : st.weather, wind: st.wind, rain: st.rain,
+  return {month: st.month, hour: st.hour, el: st.sun.el, weather: st.override ? 'clear' : st.weather, wind: st.wind, rain: st.rain, afterRain: st.afterRain,
     listener: walk.enabled ? player : null,
     nearWater: pondNear, outdoors: camera.position.y < 60};
 }});
@@ -372,6 +373,7 @@ const landing = createLanding({
   onLand: (x, z, place) => land(x, z, place),
 });
 const courtyard = createCourtyard(scene, village, life, people, acts, ambience, climate);
+const drips=createDrips(scene,ambience);
 const lane = dressLane(scene, village.data.nav.ground);
 const hearths = createHearths(scene, village);
 const memories = createMemories({fishing, ambience, player, climate});
@@ -620,6 +622,7 @@ const tick = () => {
   guide.update(dt, Boolean(avatar?.jumping));
   feetInGrass();
   courtyard(camera, dt, climate.state.wind);
+  drips(dt,camera,climate.state);
   lane(camera, climate.state.month, people.byId('washer'), timer.getElapsed());
   hearths(dt, camera, climate.state);
   memories.update(dt, freeWalking() && !avatar?.jumping && !fishing.journalOpen, pondNear);
