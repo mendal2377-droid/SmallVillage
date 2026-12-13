@@ -68,7 +68,7 @@ export function createPost(renderer, scene) {
     },
     /** state from the world: sun elevation (degrees), how much of the night glow is on, camera height above ground */
     update({sunEl = 40, night = 0, height = 2} = {}) {
-      grade.uniforms.uWarm.value = (1 - night) * THREE.MathUtils.smoothstep(32, 6, sunEl) * 0.9;
+      grade.uniforms.uWarm.value = (1 - night) * (1 - THREE.MathUtils.smoothstep(sunEl, 6, 32)) * 0.9;
       // by day only the sparkles on the water and the sun's glare glow (white walls must not); at night the lamps
       bloom.strength = 0.22 + night * 0.45;
       bloom.threshold = THREE.MathUtils.lerp(1.3, 0.85, night);

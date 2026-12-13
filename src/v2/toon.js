@@ -138,6 +138,13 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
           float svPh = uTime * (1.3 + uWind * 1.6) + svBase.x * 0.21 + svBase.z * 0.17;
           float svWave = sin(svPh) + 0.45 * sin(svPh * 2.3 + 1.7);
           float svAmt = (0.035 * svH + 0.0035 * svH * svH) * (0.15 + uWind) * 0.5;
+          #ifdef SV_EARS
+            svAmt += .074*svH*svH;
+            vec2 away=svBase.xz-uPlayer.xz;
+            float radius=length(away);
+            vec2 push=away/max(.025,radius)*(.65-.65*smoothstep(.04,.65,radius))*svH;
+            transformed.xz+=vec2(dot(push,instanceMatrix[0].xz),dot(push,instanceMatrix[2].xz));
+          #endif
           transformed.x += svWave * svAmt;
           transformed.z += cos(svPh * 0.8 + 0.6) * svAmt * 0.6;
         #endif
@@ -208,6 +215,9 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
         #endif
         uniform vec3 uStepRipple;
         uniform float uWet; uniform float uSnow; uniform float uRain;
+        #ifdef SV_EARS
+          uniform vec3 uPlayer;
+        #endif
         uniform vec2 uHomeLight;
         uniform float uNightGlow; uniform float uLitFrac; uniform vec4 uGlassRect; uniform vec4 uLampRect;
         uniform vec3 uSunDir; uniform float uSunGlint;
@@ -273,6 +283,18 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
           svToon *= 1.0 + svB * 0.12;
         #endif
         svToon *= mix(0.8, 1.0, clamp(vToonPos.y / 1.2, 0.0, 1.0));
+        #ifdef SV_EARS
+          vec2 sunAxis=normalize(uSunDir.xz);
+          vec2 delta=vToonPos.xz-uPlayer.xz;
+          float along=-dot(delta,sunAxis);
+          float across=abs(dot(delta,vec2(-sunAxis.y,sunAxis.x)));
+          float shadeLength=max(0.,1.54-vToonPos.y)*length(uSunDir.xz)/max(.06,uSunDir.y);
+          float shade=(1.-smoothstep(.15,.43,across))*smoothstep(-.26,.06,along)
+                     *(1.-smoothstep(shadeLength*.72,shadeLength+.05,along))*uSunGlint;
+          svToon*=mix(vec3(1.),vec3(.46,.51,.69),shade);
+          float sweep=.5+.5*sin(dot(vToonPos.xz,vec2(.82,.36))-uTime*1.65);
+          svToon*=mix(vec3(.63,.48,.35),vec3(1.13,1.05,.91),smoothstep(.2,.94,vToonPos.y+.13*sweep));
+        #endif
         // ---- climate on the ground (not the clouds high up)
         #ifndef SV_DRY
         if (vToonPos.y < 60.0) {

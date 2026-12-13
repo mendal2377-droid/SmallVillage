@@ -212,6 +212,7 @@ export function createActivities(ctx) {
     ['bugs', '🪰', '捉蜻蜓 Dragonflies', (r) => r.best ? `一次最多 ${r.best} 只 · 共 ${r.total}` : ''],
     ['fireflies', '✨', '萤火虫 Fireflies', (r) => r.best ? `一瓶最多 ${r.best} 只 · 共 ${r.total}` : ''],
     ['roast', '🍠', '烤红薯 Sweet potatoes', (r) => r.count ? `烤好 ${r.count} 个${r.burnt ? ` · 烤糊 ${r.burnt}` : ''}` : ''],
+    ['wheat','☀','麦田落日 Field at dusk',r=>r.sunset?'最后一缕光 · Last light':r.watched?'五月 · May':''],
     ['glean', '🌾', '拾麦穗 Gleaning', (r) => r.best ? `一篮最多 ${r.best} 穗 · 共 ${r.total}` : ''],
     ['ice', '⛸', '打出溜滑 Ice slide', (r) => r.best ? `最远 ${r.best} m · 摔了 ${r.falls || 0} 次` : ''],
     ['firecrackers', '🧨', '放鞭炮 Firecrackers', (r) => r.count ? `放了 ${r.count} 挂${r.fountains ? ` · 花炮 ${r.fountains}` : ''}` : ''],

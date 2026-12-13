@@ -1,6 +1,7 @@
 // Crops scattered around the player at run time, at the growth stage of the chosen month.
 // Field parcels and road corridors come from village.json. Placement uses a world-aligned grid with
 // hash jitter, so plants stay put as the player moves; full detail near, LOD1 further out.
+import {makeWheatHeads} from './wheat-heads.js';
 import * as THREE from 'three';
 
 const CELL = 50;  // spatial index cell (m)
@@ -78,13 +79,16 @@ export function createCrops(scene, village) {
   let at = null, month = -1, radii = [25, 60], cut = null;  // cut(x, z): harvested ground shows stubble
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
 
+  let watch=null,ears=null;
   function pool(name, need) {
     let m = pools.get(name);
     if (m && m.instanceMatrix.count >= need) return m;
-    const g = village.geometryByName(name);
+    const detailed=name==='Wheat close up';
+    if(detailed)ears??=makeWheatHeads();
+    const g = detailed?ears.geo:village.geometryByName(name);
     if (!g) return null;
     if (m) { root.remove(m); m.dispose(); }
-    m = new THREE.InstancedMesh(g, village.kitMatSway, Math.ceil(need * 1.3) + 64);  // crops ripple in the wind
+    m = new THREE.InstancedMesh(g, detailed?ears.mat:village.kitMatSway, Math.ceil(need * 1.3) + 64);  // crops ripple in the wind
     m.name = name;
     m.castShadow = false;  // thousands of small casters: shading alone reads well and saves the shadow pass
     m.receiveShadow = true;
@@ -109,6 +113,7 @@ export function createCrops(scene, village) {
         const kind = fieldAt(x, z);
         if (!kind || onRoad(x, z)) continue;
         const a = cut?.(x, z) ? {name: `KIT wheat stubble L${lod}`, spacing: [0.5, 0.8]} : cropAsset(kind, month, lod, hash(i, j, 3) < 0.5 ? 0 : 1);
+        if(watch && a.name==='KIT wheat ripe L0' && Math.hypot(x-watch.x,z-watch.z)<4.4)a.name='Wheat close up';
         const keep = (step * step) / (a.spacing[lod] * a.spacing[lod]);  // thin to the crop's own spacing
         if (hash(i, j, 4) > keep) continue;
         if (!buckets.has(a.name)) buckets.set(a.name, []);
@@ -141,6 +146,7 @@ export function createCrops(scene, village) {
     },
     setRadii(r) { radii = r; at = null; },
     fieldAt, onRoad,
+    sunsetView(center){watch=center;at=null;},
     /** mark harvested ground (a predicate on x, z), or null; the crops around the player are rebuilt */
     setCut(fn) { cut = fn; at = null; },
     count: () => [...pools.values()].reduce((a, m) => a + m.count, 0),

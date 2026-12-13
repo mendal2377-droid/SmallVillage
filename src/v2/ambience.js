@@ -185,6 +185,11 @@ export function createAmbience({getState, button}) {
         blip(hz,hz*.996,.31,volume,'triangle',[0,.31,.52,1.07,1.42][i],ear.pan);
       }
     },
+    fieldCall(){
+      if(!master || !enabled)return;
+      for(const [t,hz,pan] of [[0,2700,-.55],[.13,3300,-.43],[.38,3100,-.32],[1.3,2360,.28],[1.45,2800,.36]])
+        blip(hz,hz*.71,.11,.015,'sine',t,pan);
+    },
     basinDrop(x,z){
       if(!master || !enabled)return;
       const ear=relative(x,z);
