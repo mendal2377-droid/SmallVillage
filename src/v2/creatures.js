@@ -433,6 +433,9 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
       if (a.react <= dt) { if (!a.yard) a.anchor.copy(a.pos); if (sp.startsWith('hen')) a.fly = 0; }
       return;
     }
+    // A long frame can end a hen's startle before the last flap clears.
+    // Hens flap in place and never have a bird flight destination.
+    if (sp.startsWith('hen')) a.fly = 0;
     if (a.fly > 0) {
       a.flyT += dt;
       const d = a.goal.clone().sub(a.pos);

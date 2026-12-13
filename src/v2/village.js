@@ -88,7 +88,7 @@ export async function loadVillage(scene, {onProgress = () => {}, prepare = null}
   toonUniforms.uLampRect.value.copy(slotRect(pal, 'lamp'));
   prepare?.(data);  // e.g. street lamps added to the instances before they are grouped
   const kitMat = makeToon({kind: 'palette', map: textures.summer});
-  const kitMatSway = makeToon({kind: 'palette', map: textures.summer, sway: true});  // trees and crops in the wind
+  const kitMatSway = makeToon({kind: 'palette', map: textures.summer, sway: true, local: {uLeafWash:{value:null}}});  // trees and crops in the wind
   const kitMatDry = makeToon({kind: 'palette', map: textures.summer, weather: false});  // creatures and props they carry
 
   // ---- kit geometries by asset name

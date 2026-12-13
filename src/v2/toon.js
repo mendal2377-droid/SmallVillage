@@ -156,6 +156,9 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
         uniform vec3 uLit; uniform vec3 uShadow; uniform vec3 uShadowTint; uniform float uT0; uniform float uT1;
         uniform float uTime; uniform vec3 uSkyHorizon; uniform vec4 uWaterRect; uniform float uAlgae;
         uniform vec3 uFieldA; uniform vec3 uFieldB;
+        #if defined(SV_SWAY) && defined(SV_PALETTE)
+          uniform sampler2D uLeafWash;
+        #endif
         uniform float uWet; uniform float uSnow; uniform float uRain;
         uniform float uNightGlow; uniform float uLitFrac; uniform vec4 uGlassRect; uniform vec4 uLampRect;
         uniform vec3 uSunDir; uniform float uSunGlint;
@@ -203,6 +206,15 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
           float fleck = smoothstep(.16, .39, svB) * svF;
           svToon *= mix(vec3(.92,.97,1.03), vec3(1.12,1.045,.92), crown);
           svToon *= 1.0 + svB*.18 + fleck*.12;
+          // Cool the green leaf masses between the sunlit tips. Leave bark and grain alone.
+          float leaf = smoothstep(2.1,3.4,vToonPos.y)*smoothstep(.012,.075,svBase.g-svBase.r);
+          float nearLeaf = leaf * (1.-smoothstep(28.,68.,distance(cameraPosition,vToonPos)));
+          if(nearLeaf>.001) {
+            vec2 uv = vToonPos.xz * .19 + vToonPos.y * vec2(.08,-.21);
+            vec3 wash = texture2D(uLeafWash,.5+.44*(abs(fract(uv)*2.-1.)-.5)).rgb;
+            vec3 tint = mix(vec3(.23,.47,.73),vec3(1.32,1.22,.88),smoothstep(.08,.74,wash.g));
+            svToon *= mix(vec3(1.),tint,nearLeaf);
+          }
         #elif defined(SV_PALETTE) && !defined(SV_DRY)
           float wear = (1.0 - smoothstep(.05,1.3,vToonPos.y)) * smoothstep(.16,.43,-svB);
           svToon *= (1.0 + svB*.14) * mix(vec3(1.),vec3(.91,.84,.76),wear);

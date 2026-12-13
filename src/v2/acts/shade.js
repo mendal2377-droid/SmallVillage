@@ -118,6 +118,7 @@ function oldTree(api,x,z,ginkgo,maps,rand,paulownia=false) {
     for (const sign of [-1,1]) fork(tip,a+sign*(.33+rand()*.76),length*.65,r*.54,depth-1);
   }
   let trunk = new V();
+  const spine=[trunk];
   for (let i=0;i<9;i++) {
     const a = i*2.4;
     limb(new V(0,.32,0),new V(Math.cos(a)*1.44,-.11,Math.sin(a)*1.44),.22);
@@ -125,7 +126,7 @@ function oldTree(api,x,z,ginkgo,maps,rand,paulownia=false) {
   const levels = ginkgo ? 12 : 6;
   for (let i=0;i<levels;i++) {
     const top = new V(Math.sin(i*1.2)*.19,i+1,Math.cos(i*.73)*.15);
-    limb(trunk,top,.78-.54*i/levels);
+    spine.push(top);
     trunk=top;
     if (i<2) continue;
     for (let j=0;j<(ginkgo?1:2);j++) {
@@ -172,10 +173,108 @@ function oldTree(api,x,z,ginkgo,maps,rand,paulownia=false) {
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(15,15).rotateX(-Math.PI/2),
     new THREE.MeshBasicMaterial({map:maps.shade,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
   shadow.position.y=.014;
-  root.add(wood,leaves,shadow);
+  // One continuous, tapered trunk, with a slight flare where the roots meet it.
+  const stem=new THREE.CylinderGeometry(.22,.72,1,12,levels*4,true);
+  const path=new THREE.CatmullRomCurve3(spine);
+  const pos=stem.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const u=pos.getY(i)+.5, center=path.getPoint(u);
+    const width=1+.19*Math.exp(-u*levels*2)+.035*Math.cos(21*pos.getX(i));
+    pos.setXYZ(i,center.x+pos.getX(i)*width,center.y,center.z+pos.getZ(i)*width);
+  }
+  stem.computeVertexNormals();
+  root.add(new THREE.Mesh(stem,new THREE.MeshLambertMaterial({map:maps.bark,color:0x806c54})),wood,leaves,shadow);
   const flowers=paulownia ? trumpets(buds,rand) : null;
   if(flowers) root.add(flowers);
   return {root,leaves,shadow,ginkgo,flowers,fullness};
+}
+
+// Take a few samples from the actual leafy meshes, preserving their distinct outlines.
+// Only nearby trees need individual sprays. The original meshes carry the distant colour.
+function paintedGrove(api,maps) {
+  const {village,camera}=api;
+  const trees=[];
+  village.kitMatSway.userData.svUniforms.uLeafWash.value=maps.green;
+  for(const [key,records] of Object.entries(village.data.instances)){
+    const asset=village.data.assets[key];
+    if(!asset?.lods.leafy || !['poplar','broadleaf'].includes(asset.family))continue;
+    const g=village.geometryByName(asset.lods.leafy[0]);
+    if(!g)continue;
+    const points=g.attributes.position;
+    g.computeBoundingBox();
+    const top=g.boundingBox.max.y;
+    const poplar=asset.family==='poplar';
+    const samples=[];
+    // Farthest-point sampling distributes tufts evenly without favouring dense geometry.
+    const gaps=new Float32Array(points.count).fill(Infinity);
+    const seed=new V(0,top*.28,0), p=new V();
+    for(let k=0;k<20;k++){
+      let best=-1, index=-1;
+      for(let j=0;j<points.count;j++){
+        p.fromBufferAttribute(points,j);
+        if(p.y<top*(poplar?.32:.47))continue;
+        gaps[j]=Math.min(gaps[j],p.distanceToSquared(seed));
+        if(gaps[j]>best){best=gaps[j];index=j;}
+      }
+      if(index<0 || best<.09)break;
+      seed.fromBufferAttribute(points,index);
+      samples.push(seed.clone());
+    }
+    for(const r of records)trees.push({r,samples,poplar,months:asset.months.leafy,d:0});
+  }
+  const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(),
+    new THREE.MeshBasicMaterial({map:maps.green,alphaTest:.46}),1600);
+  mesh.name='Painted grove';
+  mesh.frustumCulled=false;
+  mesh.count=0;
+  api.scene.add(mesh);
+  mesh.material.onBeforeCompile=shader=>{
+    shader.uniforms.uTime=toonUniforms.uTime;
+    shader.uniforms.uWind=toonUniforms.uWind;
+    shader.vertexShader='uniform float uTime, uWind;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+      vec3 center=instanceMatrix[3].xyz;
+      float fade=1.-smoothstep(25.,44.,distance(cameraPosition,center));
+      float phase=uTime*(1.3+uWind*1.6)+center.x*.21+center.z*.17;
+      float amount=(.035*center.y+.0035*center.y*center.y)*(.15+uWind)*.5;
+      center.xz+=amount*vec2(sin(phase)+.45*sin(phase*2.3+1.7),.6*cos(phase*.8+.6));
+      vec4 mvPosition=modelViewMatrix*vec4(center,1.);
+      // Bring the painted surface just in front of the angular crown.
+      mvPosition.xyz*=1.-min(.17,.38*length(instanceMatrix[0].xy)*fade/max(.1,length(mvPosition.xyz)));
+      mvPosition.xy+=mat2(instanceMatrix)*position.xy*fade;
+      gl_Position=projectionMatrix*mvPosition;
+    `);
+  };
+  const last=new V(Infinity,0,0), brush=new THREE.Object3D(), near=[];
+  let previous=0;
+  return month=>{
+    mesh.material.color.setScalar(.88-.76*toonUniforms.uNightGlow.value);
+    if(previous===month && last.distanceToSquared(camera.position)<16)return;
+    last.copy(camera.position);
+    previous=month;
+    mesh.material.map=month===10?maps.gold:maps.green;
+    near.length=0;
+    for(const t of trees){
+      if(!t.months.includes(month))continue;
+      t.d=(last.x-t.r[0])**2+(last.z-t.r[2])**2;
+      if(t.d<52**2 && last.y<60)near.push(t);
+    }
+    near.sort((a,b)=>a.d-b.d);
+    let n=0;
+    for(const {r,samples,poplar} of near){
+      if(n+samples.length>mesh.instanceMatrix.count)break;
+      const [x,y,z,a,sx,sz,sy]=r, c=Math.cos(a),s=Math.sin(a);
+      for(const p of samples){
+        brush.position.set(x+.96*(c*p.x*sx+s*p.z*sz),y+p.y*sy-.12,z+.96*(-s*p.x*sx+c*p.z*sz));
+        brush.scale.set((poplar?1.82:3.12)*sx,(poplar?2.36:2.52)*sy,1);
+        brush.rotation.z=.29*Math.sin(p.y*5+a);
+        brush.updateMatrix();
+        mesh.setMatrixAt(n++,brush.matrix);
+      }
+    }
+    mesh.count=n;
+    mesh.visible=n>0;
+    mesh.instanceMatrix.needsUpdate=true;
+  };
 }
 
 export function createShade(api) {
@@ -208,6 +307,7 @@ export function createShade(api) {
   const trees=[oldTree(api,-56,89.5,false,maps,rand),oldTree(api,-56,-164.5,true,maps,rand),oldTree(api,-73,89,false,maps,rand,true)];
   const cam=smoothCamera(), eye=new V(), look=new V();
   let tree,age,time=0;
+  const updateGrove=paintedGrove(api,maps);
   const nearby=()=>trees.find(t=>t.root.position.distanceToSquared(api.player.position)<24);
   return {
     id:'shade',icon:'🍃',zh:'树下歇一会',en:'Rest in shade',priority:5,pauseWalk:true,
@@ -215,6 +315,7 @@ export function createShade(api) {
     always(dt){
       time+=dt;
       const month=api.month();
+      updateGrove(month);
       for(const t of trees){
         const distanceSq=t.root.position.distanceToSquared(api.camera.position);
         t.root.visible=distanceSq<150*150;
