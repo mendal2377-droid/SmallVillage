@@ -109,6 +109,7 @@ export function createActivities(ctx) {
     toast.hidden = true;
     hud.hidden = false;
     hud.dataset.act = a.id;
+    hud.querySelector('.v2-act-stop').textContent = a.stopLabel || '✕ 不玩了 Stop · Esc';
     hud.toggleAttribute('data-walking', !a.pauseWalk);
     api.leanButtons(Boolean(a.lean) && a.pauseWalk);
     api.second(null);
@@ -199,6 +200,7 @@ export function createActivities(ctx) {
   // ---------------------------------------------------------------- the diary page of the journal
   const RECORDS = [
     ['valley','🦕','恐龙谷 Dino Valley',r=>r.rescued?'三颗蛋 · Three eggs home':''],
+    ['rooftop','☾','屋顶乘凉 Rooftop',r=>r.month ? Number(r.month)+' 月 · '+r.hour+':00' : ''],
     ['evening', '🌙', '乘凉 Summer evening', r => r.month ? Number(r.month) + ' 月 · One more minute' : ''],
     ['cat', '🐾', '陪小猫 Sit with cat', r => r.month ? Number(r.month) + ' 月 · A slow blink' : ''],
     ['shade', '🍃', '树下歇一会 Under the tree', r => r.month ? Number(r.month) + ' 月 · Dappled light' : ''],

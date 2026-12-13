@@ -172,7 +172,7 @@ export function createAmbience({getState, button}) {
     },
     eveningSound(kind) {
       if(!master || !enabled)return;
-      const ear=relative(-56,97.8);
+      const ear=kind==='rooftop'?{d:10,pan:-.54}:relative(-56,97.8);
       if(!ear || ear.d>12)return;
       if(kind==='buzz'){
         blip(476,535,.52,.006,'sine',0,-.7);

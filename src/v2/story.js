@@ -498,7 +498,8 @@ export function createStory(ctx) {
       if (!on) { goalEl.hidden = true; marker.visible = false; patEl.hidden = true; return; }
       placeOld();
       updateHen(dt, t);
-      updateDinner(dt);
+      // Sitting at home should never cost Mum's patience.
+      if (acts.current?.id !== 'rooftop') updateDinner(dt);
       // the errand: arrival steps, the goal line and the marker
       const tgt = goalTarget();
       if (E) {
