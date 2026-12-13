@@ -170,6 +170,26 @@ export function createAmbience({getState, button}) {
       src.connect(filter).connect(gain).connect(pan??master);
       src.start(t,Math.random()*.28,.64);
     },
+    purr() {
+      if(!master || !enabled)return;
+      const src=ctx.createBufferSource(), band=ctx.createBiquadFilter(), g=ctx.createGain();
+      src.buffer=sounds.noise();src.loop=true;
+      band.type='lowpass';band.frequency.value=240;
+      src.connect(band).connect(g).connect(master);
+      const t=ctx.currentTime;
+      for(let i=0;i<64;i++){
+        const pulse=t+i*.042;
+        const volume=.19*Math.sin(Math.PI*i/64)*(.7+.3*Math.cos(i*.21));
+        g.gain.setValueAtTime(.001,pulse);
+        g.gain.linearRampToValueAtTime(volume,pulse+.009);
+        g.gain.linearRampToValueAtTime(.001,pulse+.04);
+      }
+      src.start(t);src.stop(t+2.7);
+      return ()=>{
+        const now=ctx.currentTime;
+        g.gain.cancelScheduledValues(now);g.gain.setTargetAtTime(0,now,.018);
+      };
+    },
     breeze() {
       if (!master || !enabled) return;
       const src=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), g=ctx.createGain();

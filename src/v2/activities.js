@@ -6,6 +6,7 @@
 //    lean(dir, on)?, second()?, camera(cam, dt)?, posture(rig, t)?, timeScale?}
 import * as THREE from 'three';
 import {sounds, buzz} from './sounds.js';
+import {createCat} from './acts/cat.js';
 import {createShade} from './acts/shade.js';
 import {createStones} from './acts/stones.js';
 import {createFeed} from './acts/feed.js';
@@ -96,7 +97,7 @@ export function createActivities(ctx) {
   };
   let toastT = 0;
 
-  const all = [createShade, createStones, createFeed, createBoat, createKite, createBugs, createRoast, createGlean, createIce, createFirecrackers, createTricycle,
+  const all = [createCat, createShade, createStones, createFeed, createBoat, createKite, createBugs, createRoast, createGlean, createIce, createFirecrackers, createTricycle,
     ...(ctx.garden ? [createGardenWork, createStill] : []), ...(ctx.entrance ? [createCity] : [])].map((f) => f(api));
   let current = null, offers = [], offerT = 0;
   const moreJournal = [];  // pages from the story and the camera
@@ -197,6 +198,7 @@ export function createActivities(ctx) {
 
   // ---------------------------------------------------------------- the diary page of the journal
   const RECORDS = [
+    ['cat', '🐾', '陪小猫 Sit with cat', r => r.month ? Number(r.month) + ' 月 · A slow blink' : ''],
     ['shade', '🍃', '树下歇一会 Under the tree', r => r.month ? Number(r.month) + ' 月 · Dappled light' : ''],
     ['stones', '◌', '打水漂 Skipping stones', r => r.month ? Number(r.month) + ' 月 · Rings on the pond' : ''],
     ['feed', '🌾', '喂鸡 Feed hens', r => r.month ? Number(r.month) + ' 月 · The little white hen' : ''],

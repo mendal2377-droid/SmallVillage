@@ -1,0 +1,30 @@
+import {chromium} from '@playwright/test';
+import {preview} from 'vite';
+import assert from 'node:assert/strict';
+const server = await preview({preview:{host:'127.0.0.1',port:4187,strictPort:true}});
+let browser;
+try {
+ browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const page=await browser.newPage({viewport:{width:850,height:520}});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ await page.goto('http://127.0.0.1:4187/?month=7&hour=17.8&weather=clear&quality=low');
+ await page.waitForSelector('[data-full]',{state:'attached',timeout:60000});
+ await page.locator('#v2-map .v2-pin-home').first().click();
+ await page.keyboard.press('Space');
+ await page.waitForSelector('[data-navigation-mode="walk"]');
+ await page.evaluate(()=>{__sv2.build.skip();__sv2.setFirstPerson(true)});
+ await page.evaluate(()=>__sv2.startWalking(-31.7,110.8,0));
+ await page.locator('.v2-offer').filter({hasText:'Sit with cat'}).click({timeout:12000});
+ await page.waitForTimeout(600);
+ await page.screenshot({path:'test-results/tabby.png'});
+ await page.waitForSelector('body[data-cat="awake"]');
+ await page.setViewportSize({width:390,height:790});
+ await page.screenshot({path:'test-results/tabby-phone.png'});
+ await page.locator('#v2-act .v2-fish-act').click();
+ assert.ok(await page.locator('#v2-act').innerText().then(t=>t.includes('purr')));
+ await page.keyboard.press('Escape');
+ assert.ok(await page.evaluate(()=>!__sv2.walk.paused && __sv2.acts().api.diary.cat.month===7));
+ assert.deepEqual(errors,[]);
+}finally{await browser?.close();await server.close()}

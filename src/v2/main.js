@@ -257,7 +257,7 @@ setFirstPerson(false);
 let water = null;  // the stones by the water and the ripples: built after the first picture (loadLater)
 fishing = createFishing({scene, camera, walk, player, life, village,
   getMonth: () => Number(monthSel.value), getSky: () => climate.skyName(), busy: () => Boolean(acts?.active)});
-acts = createActivities({wind: () => climate.state.wind, breeze: () => ambience?.breeze(), scene, camera, walk, player, life, village, crops, fishing, garden, entrance,
+acts = createActivities({purr: () => ambience?.purr(), wind: () => climate.state.wind, breeze: () => ambience?.breeze(), scene, camera, walk, player, life, village, crops, fishing, garden, entrance,
   getMonth: () => Number(monthSel.value), getSky: () => climate.skyName(),
   onStop: () => { if (walk.enabled) setFirstPerson(life.firstPerson); }});
 const endFishing = fishing.stop;

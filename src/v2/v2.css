@@ -335,19 +335,19 @@ body[data-still] :is(.v2-dock, .v2-money, .v2-radar, .v2-cal, .v2-goal, .v2-pati
   .v2-cal-chip, .v2-money { font-size: 12px; }
 }
 
-body:is([data-boat],[data-feed],[data-stones],[data-shade]) :is(.v2-dock,.v2-cal,.v2-coach,.v2-goal,.v2-radar,.v2-money,.v2-patience,.v2-hint,.v2-bubbles,.v2-toast,.v2-where) { display:none !important; }
+body:is([data-boat],[data-feed],[data-stones],[data-shade],[data-cat]) :is(.v2-dock,.v2-cal,.v2-coach,.v2-goal,.v2-radar,.v2-money,.v2-patience,.v2-hint,.v2-bubbles,.v2-toast,.v2-where) { display:none !important; }
 body[data-shade] #v2-act { background:transparent !important; border:none !important; box-shadow:none !important; backdrop-filter:none !important; color:white; text-shadow:0 1px 5px #213928; transition:opacity 2s; }
 body[data-shade] #v2-act .v2-fish-small { display:none; }
 body[data-shade] #v2-act .v2-fish-msg span { color:white; }
 body[data-shade="quiet"] #v2-act { opacity:.12; }
 body[data-shade="quiet"] #v2-act:hover { opacity:1; }
-#v2-act:is([data-act="boat"],[data-act="feed"],[data-act="stones"]) {
+#v2-act:is([data-act="boat"],[data-act="feed"],[data-act="stones"],[data-act="cat"]) {
   background:linear-gradient(105deg,#fff8e8f5,#fae8c8ea);
   color:#563a27; text-align:center; width:min(370px,92vw); gap:4px;
 }
-#v2-act:is([data-act="boat"],[data-act="feed"],[data-act="stones"]) .v2-fish-msg b { font: 18px/1.5 KaiTi,serif; }
-#v2-act:is([data-act="boat"],[data-act="feed"],[data-act="stones"]) .v2-fish-msg span { font: italic 14px/1.4 Georgia,serif; }
-#v2-act:is([data-act="boat"],[data-act="feed"],[data-act="stones"]) .v2-fish-act { color:white; background:#994938 !important; }
+#v2-act:is([data-act="boat"],[data-act="feed"],[data-act="stones"],[data-act="cat"]) .v2-fish-msg b { font: 18px/1.5 KaiTi,serif; }
+#v2-act:is([data-act="boat"],[data-act="feed"],[data-act="stones"],[data-act="cat"]) .v2-fish-msg span { font: italic 14px/1.4 Georgia,serif; }
+#v2-act:is([data-act="boat"],[data-act="feed"],[data-act="stones"],[data-act="cat"]) .v2-fish-act { color:white; background:#994938 !important; }
 @media (orientation:landscape) and (max-height:520px) {
   #v2-act[data-act="boat"] { left:auto; right:10px; transform:none; bottom:10px; width:33vw; }
 }
