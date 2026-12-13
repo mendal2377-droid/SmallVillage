@@ -143,12 +143,12 @@ export function wearBaoDan(rig, gltf, {material = null, height = null} = {}) {
       let jw = 0;
       if (jumpT >= 0) {
         jumpT += dt;
-        jw = Math.min(1, jumpT / 0.08, (jumpLen - jumpT) / 0.15);
+        jw = THREE.MathUtils.clamp(Math.min(jumpT / 0.08, (jumpLen - jumpT) / 0.15), 0, 1);
         if (jumpT >= jumpLen) { jumpT = -1; jw = 0; act.Jump.stop(); }
       }
       for (const n of ['Idle', 'Walk', 'Run']) act[n]?.setEffectiveWeight(w[n] * (1 - jw));
       act.Jump?.setEffectiveWeight(jw);
-      if (act.Walk) act.Walk.timeScale = THREE.MathUtils.clamp(speed / 1.5, 0.5, 1.6);
+      if (act.Walk) act.Walk.timeScale = THREE.MathUtils.clamp(speed / 1.5, 0.32, 1.6);
       if (act.Run) act.Run.timeScale = THREE.MathUtils.clamp(speed / 3.8, 0.7, 1.5);
       mixer.update(dt);
     },

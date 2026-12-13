@@ -1,6 +1,10 @@
 // SmallVillage 2.0 page: choose a place on the painted map or the 3D map, glide down by paraglider and walk
 // (shared walk controller + exported v2 navigation), with crops around the player, month/sky controls and
 // quality tiers for phones. This is the front page (index.html); the original app lives on as classic.html.
+import {createCourtyard} from './courtyard.js';
+import {dressLane} from './lane.js';
+import {createHearths} from './hearth.js';
+import {createMemories} from './memories.js';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {loadVillage, createSky, MODELS_V} from './village.js';
@@ -113,40 +117,27 @@ const walk = createWalkController(player, renderer.domElement, (on) => {
     camera.getWorldDirection(d);
     controls.target.copy(camera.position).addScaledVector(d, 20);
   }
-});
+}, {smooth: true});
 // on touch screens: a thumb stick at the bottom left (pushed all the way, he runs) and a jump button at the right
 pad.innerHTML = '<div class="v2-stick" aria-label="Walk"><i></i></div><button type="button" class="v2-jump" aria-label="Jump">⤒<small>跳</small></button>';
 {
-  const stick = pad.querySelector('.v2-stick'), knob = stick.querySelector('i'), held = new Set();
+  const stick = pad.querySelector('.v2-stick'), knob = stick.querySelector('i');
   let id = null;
-  const set = (want) => {
-    for (const d of ['forward', 'back', 'left', 'right', 'fast']) {
-      if (want.has(d) === held.has(d)) continue;
-      walk.input(d, want.has(d));
-      if (want.has(d)) held.add(d); else held.delete(d);
-    }
-  };
   const move = (e) => {
     const r = stick.getBoundingClientRect();
     let dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2);
     const m = Math.hypot(dx, dy);
     if (m > 1) { dx /= m; dy /= m; }
     knob.style.transform = `translate(${dx * 34}px, ${dy * 34}px)`;
-    const want = new Set();
-    if (dy < -0.35) want.add('forward');
-    if (dy > 0.35) want.add('back');
-    if (dx < -0.35) want.add('left');
-    if (dx > 0.35) want.add('right');
-    if (m > 0.92) want.add('fast');
-    set(want);
+    walk.setStick(dx, -dy);
   };
-  stick.addEventListener('pointerdown', (e) => { id = e.pointerId; stick.setPointerCapture(id); move(e); });
+  stick.addEventListener('pointerdown', (e) => { if(id !== null) return; id = e.pointerId; stick.setPointerCapture(id); move(e); });
   stick.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(ev, (e) => {
     if (e.pointerId !== id) return;
     id = null;
     knob.style.transform = '';
-    set(new Set());
+    walk.setStick(0, 0);
   });
   pad.querySelector('.v2-jump').addEventListener('pointerdown', (e) => { e.preventDefault(); if (freeWalking()) avatar?.jump(); });
 }
@@ -241,14 +232,19 @@ bootMark('entrance');
 let grass = null, festival = null;
 const nature = createNature({scene, village, crops, camera});
 bootMark('nature');
-const templates = await loadCreatures(village.kitMatDry);
+// Decode independently. BaoDan has a fallback if his model is missing.
+const [templates, boy, villagerTemplates] = await Promise.all([
+  loadCreatures(village.kitMatDry).then(t => { bootMark('animals ready'); return t; }),
+  loadBaoDan(MODELS_V).catch(error => { console.warn('Using the child rig', error); return null; }),
+  loadVillagers(village.kitMatDry),
+]);
 bootMark('creatures');
 follow = createFollowCamera(camera, walk);
 life = createLife({scene, templates, walk, player, data: village.data, getMonth: () => Number(monthSel.value), sounds});
 // BaoDan, the boy you play, worn over the child's part rig (which stays as the invisible puppet everything poses)
 let avatar = null;
 try {
-  avatar = wearBaoDan(life.child, await loadBaoDan(MODELS_V), {material: (m) => makeToon({kind: 'color', map: m.map, weather: false})});
+  if (boy) avatar = wearBaoDan(life.child, boy, {material: (m) => makeToon({kind: 'color', map: m.map, weather: false})});
 } catch (e) { console.warn('BaoDan could not be loaded; the old child stays', e); }
 // free: just walking about (no activity, no fishing, no posture, the child upright): his own clips play
 const freeWalking = () => walk.enabled && !glider.active && !acts?.active && !fishing?.active && !life.posture &&
@@ -261,7 +257,7 @@ setFirstPerson(false);
 let water = null;  // the stones by the water and the ripples: built after the first picture (loadLater)
 fishing = createFishing({scene, camera, walk, player, life, village,
   getMonth: () => Number(monthSel.value), getSky: () => climate.skyName(), busy: () => Boolean(acts?.active)});
-acts = createActivities({scene, camera, walk, player, life, village, crops, fishing, garden, entrance,
+acts = createActivities({wind: () => climate.state.wind, breeze: () => ambience?.breeze(), scene, camera, walk, player, life, village, crops, fishing, garden, entrance,
   getMonth: () => Number(monthSel.value), getSky: () => climate.skyName(),
   onStop: () => { if (walk.enabled) setFirstPerson(life.firstPerson); }});
 const endFishing = fishing.stop;
@@ -274,19 +270,18 @@ for (const name of Object.keys(village.data.sky)) presetSel.add(new Option(name,
 for (const name of Object.keys(village.data.views)) viewSel.add(new Option(name, name));
 presetSel.add(new Option('（日历 calendar）', ''), 0);
 // the calendar: month, hour and weather (the developer sky presets override it when chosen)
-climate = createClimate({scene, camera, village, sky, quality: () => Q, sounds,
+climate = createClimate({thunder: () => ambience?.thunder(), scene, camera, village, sky, quality: () => Q, sounds,
   onMonth: (m) => { monthSel.value = String(m); applyMonth(); landing?.setSeason(village.data.seasonOfMonth[String(m)]); }});
 monthSel.value = String(climate.month);
 // Phase 10: the villagers, the little open world (money, shop, errands, old things, supper) and the old camera
 const hourNow = () => climate.state.hour, monthNow = () => Number(monthSel.value), skyNow = () => climate.skyName();
-const villagerTemplates = await loadVillagers(village.kitMatDry);
 bootMark('villagers');
-people = createPeople({scene, templates: villagerTemplates, walk, player, village, getHour: hourNow, getMonth: monthNow, getSky: skyNow});
+people = createPeople({sweepSound: (x,z) => ambience?.sweep(x,z), scene, templates: villagerTemplates, walk, player, village, getHour: hourNow, getMonth: monthNow, getSky: skyNow});
 bootMark('people');
-story = createStory({scene, camera, walk, player, life, village, people, acts, sounds, getHour: hourNow, getMonth: monthNow, getSky: skyNow, creatureTemplates: templates});
+story = createStory({supperSound: () => ambience?.bowls(), scene, camera, walk, player, life, village, people, acts, sounds, getHour: hourNow, getMonth: monthNow, getSky: skyNow, creatureTemplates: templates});
 const guide = createGuide({walk, player, life, acts, fishing, story, getFestival: () => festival});
 photo = createPhoto({renderer, scene, camera, render: () => post.render(camera), getMonth: monthNow, getHour: hourNow, sounds, isWalking: () => walk.enabled && !glider.active});
-const traffic = createTraffic({scene, village, walk, player, villagerTemplates, sounds, getHour: hourNow, getSky: skyNow});
+const traffic = createTraffic({ringBell: (x,z) => ambience?.bell(x,z), scene, village, walk, player, villagerTemplates, sounds, getHour: hourNow, getSky: skyNow});
 bootMark('traffic');
 // after the village is on screen: flowers, grass, the festival, one at a time in the idle moments while the map
 // (or the glide in) is showing; host.dataset.full says when everything is there (the clip captures wait for it)
@@ -321,6 +316,7 @@ let pondNear = 999, pondT = 0;
 ambience = createAmbience({button: climate.soundBtn, getState: () => {
   const st = climate.state;
   return {month: st.month, hour: st.hour, el: st.sun.el, weather: st.override ? 'clear' : st.weather, wind: st.wind, rain: st.rain,
+    listener: walk.enabled ? player : null,
     nearWater: pondNear, outdoors: camera.position.y < 60};
 }});
 
@@ -375,7 +371,30 @@ const landing = createLanding({
   getSeason: () => village.data.seasonOfMonth[monthSel.value],
   onLand: (x, z, place) => land(x, z, place),
 });
+const courtyard = createCourtyard(scene, village, life, people, acts, ambience, climate);
+const lane = dressLane(scene, village.data.nav.ground);
+const hearths = createHearths(scene, village);
+const memories = createMemories({fishing, ambience, player, climate});
+let hidePlace;
+const summer = document.createElement('button');
+summer.type = 'button';
+summer.className = 'v2-summer';
+summer.textContent = '夏日归途 · Summer walk';
+summer.title = '七月傍晚五点半 · July, 5:30 pm';
+document.querySelector('.v2-mode').append(summer);
+let beforeSummer;
+summer.addEventListener('click', () => {
+  const s = climate.state;
+  beforeSummer = {month:s.month, hour:s.hour, choice:s.choice, override:s.override, runs:s.runs};
+  climate.setRunning(false);
+  climate.setMonth(7);
+  climate.setWeather('clear');
+  climate.setHour(17.5);
+  land(-62,93.2,{id:'summer-walk',zh:'夏日归途',en:'Summer walk',look:[-43,94]});
+});
 function land(x, z, place) {
+  clearTimeout(hidePlace);
+  memories.leave();
   lastMode = landing.mode === 'flying' ? lastMode : landing.mode;
   landing.hideAll();
   if (walk.enabled) walk.exit();
@@ -388,18 +407,42 @@ function land(x, z, place) {
   glider.fly(new THREE.Vector3(x, 0, z), {
     groundY: village.data.nav.ground, facing,
     onLand: (lx, lz, yaw) => {
+      if (place.id === 'summer-walk') {
+        document.body.dataset.summerWalk='1';
+        climate.setRunning(true);
+        traffic.startEvening();
+      }
       startWalking(lx, lz, yaw);
-      setTimeout(() => { where.hidden = true; }, 2500);
+      hidePlace = setTimeout(() => { where.hidden = true; }, 2500);
     },
   });
 }
 function backToMap() {
-  if (glider.active) glider.skip();
+  glider.cancel();
+  clearTimeout(hidePlace);
+  memories.leave();
+  controls.enabled = true;
+  host.dataset.navigationMode = 'orbit';
+  camera.fov = 42;
+  camera.updateProjectionMatrix();
   if (walk.enabled) walk.exit();
   backBtn.hidden = true;
   where.hidden = true;
+  if (beforeSummer) {
+    delete document.body.dataset.summerWalk;
+    const old=beforeSummer;
+    beforeSummer=null;
+    climate.setMonth(old.month);
+    climate.setWeather(old.choice);
+    climate.setHour(old.hour);
+    climate.setOverride(old.override);
+    climate.setRunning(old.runs);
+  }
   goView('overview');
   landing.setMode(lastMode);
+  // Run one last update to close walking HUDs before idling on the map.
+  lodTimer = 0;
+  mapIdle = false;
 }
 backBtn.addEventListener('click', backToMap);
 for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, (e) => {
@@ -447,12 +490,18 @@ dock.append(helpBtn);
 const toggleHelp = () => { if (document.body.dataset.help) delete document.body.dataset.help; else document.body.dataset.help = '1'; };
 helpBtn.addEventListener('click', toggleHelp);
 addEventListener('keydown', (e) => { if (e.key === '?' && !e.target.closest?.('input, textarea')) toggleHelp(); });
-let wasWalking = false;
+let wasWalking = false, sessionHelpShown = false;
 function hudState() {
   const walking = walk.enabled && !glider.active;
   dock.hidden = !walking;
   if (walking) document.body.dataset.walking = '1'; else delete document.body.dataset.walking;
-  if (walking && !wasWalking) { document.body.dataset.help = '1'; setTimeout(() => delete document.body.dataset.help, 9000); }  // the keys, briefly, each time you start walking
+  if (walking && !wasWalking && !sessionHelpShown) {
+    sessionHelpShown = true;
+    if (!beforeSummer && !document.querySelector('.v2-coach:not([hidden])')) {
+      document.body.dataset.help = '1';
+      setTimeout(() => delete document.body.dataset.help, 4000);
+    }
+  }
   wasWalking = walking;
   if (toonUniforms.uNightGlow.value > 0.5) document.body.dataset.night = '1'; else delete document.body.dataset.night;
 }
@@ -526,13 +575,21 @@ window.__sv2 = {
 // ---------------------------------------------------------------- loop
 renderer.info.autoReset = false;  // count the whole frame, shadow pass included
 const timer = new THREE.Timer();
-let lodTimer = 0;
+let lodTimer = 0, mapIdle = false;
 const info = document.getElementById('v2-info');
 let frameMs = 16, lagT = 0;
 const tick = () => {
   renderer.info.reset();
   timer.update();
   const raw = timer.getDelta(), dt = Math.min(raw, 0.1);
+  // The opaque map owns the whole screen. Keep the calendar and sound alive.
+  const covered = document.body.dataset.mode === 'map' && !walk.enabled && !glider.active;
+  if (covered && mapIdle) {
+    climate.update(dt, camera);
+    ambience.update(dt);
+    return;
+  }
+  mapIdle = covered;
   frameMs = frameMs * 0.9 + raw * 1000 * 0.1;
   fishing.update(dt);
   acts.update(dt);
@@ -562,6 +619,10 @@ const tick = () => {
   photo.update();
   guide.update(dt, Boolean(avatar?.jumping));
   feetInGrass();
+  courtyard(camera, dt, climate.state.wind);
+  lane(camera, climate.state.month, people.byId('washer'), timer.getElapsed());
+  hearths(dt, camera, climate.state);
+  memories.update(dt, freeWalking() && !avatar?.jumping && !fishing.journalOpen, pondNear);
   landing.updatePins3d();
   sky.follow(camera);
   lodTimer -= dt;
@@ -584,7 +645,7 @@ const tick = () => {
   build.update(dt);
   if (sample) postState();
   syncAvatar();
-  post.render(camera);
+  if (!covered) post.render(camera);
   if (sample) {
     const r = renderer.info.render;
     info.textContent = `${r.calls} draw calls · ${(r.triangles / 1e6).toFixed(2)} M triangles · ${crops.count()} plants · ${grass?.count() ?? 0} tufts`;

@@ -197,7 +197,18 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
         vec3 svToon = mix(svBase * uShadowTint * uShadow, svBase * uLit, svF);
         // brush-like variation and soft grime toward the ground
         float svB = svFbm(vToonPos.xz * 0.35 + vToonPos.y * 0.2) + svNoise(vToonPos.xz * 6.0 + vToonPos.y * 3.0) - 1.0;
-        svToon *= 1.0 + svB * 0.12;
+        // Reuse the brush noise for warm broken edges in crowns and worn limewash.
+        #if defined(SV_SWAY) && defined(SV_PALETTE)
+          float crown = smoothstep(1.8, 8.5, vToonPos.y);
+          float fleck = smoothstep(.16, .39, svB) * svF;
+          svToon *= mix(vec3(.92,.97,1.03), vec3(1.12,1.045,.92), crown);
+          svToon *= 1.0 + svB*.18 + fleck*.12;
+        #elif defined(SV_PALETTE) && !defined(SV_DRY)
+          float wear = (1.0 - smoothstep(.05,1.3,vToonPos.y)) * smoothstep(.16,.43,-svB);
+          svToon *= (1.0 + svB*.14) * mix(vec3(1.),vec3(.91,.84,.76),wear);
+        #else
+          svToon *= 1.0 + svB * 0.12;
+        #endif
         svToon *= mix(0.8, 1.0, clamp(vToonPos.y / 1.2, 0.0, 1.0));
         // ---- climate on the ground (not the clouds high up)
         #ifndef SV_DRY

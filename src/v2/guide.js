@@ -94,7 +94,7 @@ export function createGuide({walk, player, life, acts, fishing, story, getFestiv
     island: [-226, -172], school: [-37, -173], bus: [STOP.x, STOP.z]};
   story?.setRadarExtra?.((blip, P, rc) => {
     for (const [id, at] of Object.entries(PLACE_AT)) if (!found.has(id)) blip(at[0], at[1], '❔', 15, false);
-    const st = !tour.done && STEPS[tour.step];
+    const st = !tour.done && !document.body.dataset.summerWalk && STEPS[tour.step];
     const tgt = st?.target?.();
     if (tgt) {
       const [a, b] = P(tgt[0], tgt[1]), l = Math.hypot(a, b), m = 136, k = l > m ? m / l : 1;
@@ -109,7 +109,8 @@ export function createGuide({walk, player, life, acts, fishing, story, getFestiv
     update(dt, jumped = false) {
       if (!walk.enabled) { card.hidden = true; return; }
       // the first walk
-      if (!tour.done) {
+      if (document.body.dataset.summerWalk) { card.hidden = true; S.last = null; S.yaw = null; }
+      else if (!tour.done) {
         card.hidden = false;
         const p = player.position;
         if (S.last) S.moved += Math.hypot(p.x - S.last.x, p.z - S.last.z);

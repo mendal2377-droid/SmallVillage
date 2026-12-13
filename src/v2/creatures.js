@@ -125,6 +125,10 @@ export const POSE = {
     P['wing R'].rotation.z = flap;
     P.head.position.z += -Math.sin(phase * 2) * 0.012 * s;
     P.head.rotation.x = -peck * 0.9;
+    if (rig.root.name.includes('hen')) {
+      P.head.position.y -= peck * .18;
+      P.head.position.z -= peck * .045;
+    }
     if (swim) P.body.position.y += Math.sin(t * 1.7 + phase) * 0.008;
   },
 };
@@ -193,6 +197,22 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
   scene.add(dogRig.root);
   const dog = {pos: new THREE.Vector3(), yaw: 0, speed: 0, phase: 0, sit: 0, idle: 0, sniff: 0, goal: null, active: false, ride: null};
 
+  // The red pedestrian gate is half-way down the lane. Leave the opening clear.
+  const byGate = new THREE.Vector3(-38.04, nav.ground, 114.1);
+  const meetingSpot = new THREE.Vector3();
+  function meetAtHome() {
+    dog.speed = dog.idle = dog.sniff = dog.sit = 0;
+    dog.goal = null;
+    dog.greeting = null;
+    if (Math.abs(kid.pos.x + 38.7) < .9 && kid.pos.z > 118 && kid.pos.z < 126 &&
+        !solid(byGate.x, byGate.z) && clearLine(byGate, kid.pos)) {
+      dog.pos.copy(byGate);
+      dog.yaw = Math.atan2(byGate.x - kid.pos.x, byGate.z - kid.pos.z);
+      dog.sit = 1;
+      dog.greeting = 'waiting';
+    } else placeDog(kid.pos, 14);
+  }
+
   function clearLine(a, b) {
     const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.4);
     for (let i = 1; i < n; i++) if (solid(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false;
@@ -219,7 +239,8 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
 
   function updateDog(dt, t) {
     if (!dog.active) return;
-    if (dog.ride) {  // riding along (the tricycle's cargo bed): sit, wag and look ahead
+    if (dog.ride) {
+      dog.greeting = null;  // riding along (the tricycle's cargo bed): sit, wag and look ahead
       dog.pos.copy(dog.ride.pos);
       dogRig.root.position.copy(dog.ride.pos);
       dogRig.root.rotation.y = dog.ride.yaw;
@@ -232,7 +253,26 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
     const toKid = dog.pos.distanceTo(kid.pos);
     if (toKid > 28) placeDog(kid.pos, 4);
     let target = heel;
-    if (kid.speed < 0.2) {
+    if (dog.greeting && (Math.abs(kid.pos.x + 38.7) > 1 || kid.pos.z < 115 || kid.pos.z > 126 || dog.idle > 11 ||
+        (dog.greeting === 'beside' && kid.pos.z < dog.pos.z - .4))) {
+      dog.greeting = null;
+      dog.idle = 0;
+    }
+    if (dog.greeting) {
+      dog.idle += dt;
+      if (dog.greeting === 'waiting' && (dog.idle > 2.2 || toKid < 5)) {
+        dog.greeting = 'running';
+        meetingSpot.set(-38.02, nav.ground, kid.pos.z - 2.3);
+      }
+      target = byGate;
+      if (dog.greeting !== 'waiting') {
+        // Stay in the child's sight, off the walking line, until they pass.
+        if (dog.greeting === 'running') meetingSpot.z = Math.min(meetingSpot.z, kid.pos.z - .8);
+        target = meetingSpot;
+        if (solid(target.x, target.z)) { dog.greeting = null; target = heel; }
+        else if (dog.pos.distanceTo(target) < .55) dog.greeting = 'beside';
+      }
+    } else if (kid.speed < 0.2) {
       dog.idle += dt;
       if (dog.idle > 3 && (!dog.goal || dog.pos.distanceTo(dog.goal) < 0.4) && rnd() < 0.01) {
         const a = rnd() * 6.283;
@@ -252,11 +292,13 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
       dog.yaw = lerpAngle(dog.yaw, Math.atan2(-(kid.pos.x - dog.pos.x), -(kid.pos.z - dog.pos.z)), 1 - Math.exp(-3 * dt));
     }
     dog.phase += dt * (3 + dog.speed * 4.2);
-    dog.sit = THREE.MathUtils.damp(dog.sit, kid.speed < 0.2 && dog.speed < 0.1 && dog.idle > 1.5 && !dog.goal ? 1 : 0, 4, dt);
+    const resting = kid.speed < .2 && dog.speed < .1 && dog.idle > 1.5 && !dog.goal;
+    dog.sit = THREE.MathUtils.damp(dog.sit, dog.greeting === 'waiting' || resting ? 1 : 0, 4, dt);
     dog.sniff = THREE.MathUtils.damp(dog.sniff, dog.goal ? 1 : 0, 3, dt);
     dogRig.root.position.set(dog.pos.x, walk.feet ?? nav.ground, dog.pos.z);
     dogRig.root.rotation.y = dog.yaw;
     POSE.quad(dogRig, t, dog.speed, dog.phase, {sit: dog.sit, wag: kid.speed > 0.2 ? 0.9 : 0.5 + 0.5 * dog.sit, sniff: dog.sniff});
+    if (dog.greeting === 'beside') dogRig.parts.head.rotation.z = .21 * Math.sin(Math.min(Math.PI, Math.max(0, dog.idle - 4)*1.6));
   }
 
   // ---- village animals near the player
@@ -294,16 +336,16 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
       }
     }
   }
-  const home = new THREE.Vector3(-31, 0.2, 111.5);
+  const home = new THREE.Vector3(-31.6, .2, 110.8);
 
   function near(list, c, rmin, rmax) {
     const out = list.filter((p) => { const d = Math.hypot(p.x - c.x, p.z - c.z); return d >= rmin && d <= rmax; });
     return out.length ? out[Math.floor(rnd() * out.length)] : null;
   }
-  function spawn(sp, c) {
+  function spawn(sp, c, yard = false) {
     const conf = SPECIES[sp];
     let anchor = null;
-    if (sp.startsWith('hen')) anchor = rnd() < 0.3 && c.distanceTo(home) < 120 ? home : near(plots, c, 8, 90);
+    if (sp.startsWith('hen')) anchor = yard ? home : near(plots, c, 8, 90);
     else if (sp === 'duck' || sp === 'goose') anchor = near(ponds, c, 0, 160);
     else if (sp === 'goat') anchor = near(roadPts, c, 15, 120);
     else if (sp === 'cat') anchor = near(plots, c, 6, 70);
@@ -319,11 +361,20 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
     return a;
   }
 
+  // Keep the same three hens at home within the existing instance budget.
+  for (const [i, sp] of ['hen brown', 'hen white', 'hen brown'].entries()) {
+    const a = spawn(sp, home, true);
+    a.yard = true;
+    a.radius = .85;
+    a.anchor.x += (i - 1) * .95;
+    a.pos.copy(a.anchor);
+    animals.push(a);
+  }
   let lastFill = null;
   function refill(c) {
     if (lastFill && lastFill.distanceTo(c) < 25 && animals.length) return;
     lastFill = c.clone();
-    for (let i = animals.length - 1; i >= 0; i--) if (animals[i].pos.distanceTo(c) > 140) animals.splice(i, 1);
+    for (let i = animals.length - 1; i >= 0; i--) if (!animals[i].yard && animals[i].pos.distanceTo(c) > 140) animals.splice(i, 1);
     const winter = [12, 1, 2].includes(getMonth());
     for (const [sp, conf] of Object.entries(SPECIES)) {
       const want = winter && (sp === 'duck' || sp === 'goose') ? Math.ceil(conf.count / 2) : conf.count;
@@ -341,6 +392,7 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
   function thinkAnimal(a, dt, t) {
     const sp = a.sp;
     a.wait -= dt;
+    if (a.paddle) a.paddle = Math.max(0, a.paddle - dt);
     const toKid = Math.hypot(a.pos.x - kid.pos.x, a.pos.z - kid.pos.z);
     // small birds scatter when the child comes close
     if ((sp === 'sparrow' || sp === 'magpie') && toKid < (sp === 'sparrow' ? 4 : 7) && a.fly === 0) {
@@ -352,7 +404,7 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
     // the bigger animals mind the child too: geese come at him honking, ducks paddle off, hens and cats scatter
     a.react = Math.max(0, (a.react || 0) - dt);
     a.cool = Math.max(0, (a.cool || 0) - dt);
-    if (kid.speed !== undefined && walk.enabled && a.cool === 0) {
+    if (!a.feeding && kid.speed !== undefined && walk.enabled && a.cool === 0) {
       if (sp === 'goose' && toKid < 4.5) {
         a.react = 3; a.cool = 9; a.mood = 'chase';
         sounds?.honk();
@@ -372,13 +424,13 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
       const nx = a.pos.x + ux * v * dt, nz = a.pos.z + uz * v * dt;
       // swimmers keep to their pond (a goose stops at the edge and honks from there)
       const ok = a.pose === 'swim' ? pondAt(nx, nz) : !solid(nx, nz, a.pos.y, 0.1);
-      if (ok && (toward || a.mood === 'away')) { a.pos.x = nx; a.pos.z = nz; a.speed = v; } else a.speed = 0;
+      if (ok && (!a.yard || Math.hypot(nx - a.anchor.x, nz - a.anchor.z) < 1.6) && (toward || a.mood === 'away')) { a.pos.x = nx; a.pos.z = nz; a.speed = v; } else a.speed = 0;
       a.yaw = lerpAngle(a.yaw, Math.atan2(-ux, -uz), 1 - Math.exp(-10 * dt));
       if (a.mood === 'chase' && a.react > 0.4 && rnd() < dt * 1.2) sounds?.honk();
       a.phase += dt * (4 + a.speed * 10);
       a.fly = sp.startsWith('hen') ? Math.min(0.5, a.react) : a.fly;
       a.goal = null;
-      if (a.react <= dt) { a.anchor.copy(a.pos); if (sp.startsWith('hen')) a.fly = 0; }
+      if (a.react <= dt) { if (!a.yard) a.anchor.copy(a.pos); if (sp.startsWith('hen')) a.fly = 0; }
       return;
     }
     if (a.fly > 0) {
@@ -401,8 +453,8 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
       const d = a.goal.clone().sub(a.pos);
       d.y = 0;
       const dist = d.length();
-      const v = {goat: 0.6, cat: 0.7, duck: 0.45, goose: 0.4, sparrow: 1.2, magpie: 1.0}[sp] ?? 0.55;
-      if (dist < 0.15) { a.goal = null; a.wait = 1 + rnd() * 4; a.speed = 0; }
+      const v = a.feeding ? 1.28 : a.paddle ? 1.65 : {goat: 0.6, cat: 0.7, duck: 0.45, goose: 0.4, sparrow: 1.2, magpie: 1.0}[sp] ?? 0.55;
+      if (dist < (a.feeding ? .025 : .15)) { a.goal = null; a.wait = 1 + rnd() * 4; a.speed = 0; }
       else {
         const yaw = Math.atan2(-d.x, -d.z), step = Math.min(dist, v * dt);
         const nx = a.pos.x - Math.sin(yaw) * step, nz = a.pos.z - Math.cos(yaw) * step;
@@ -411,6 +463,12 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
         a.yaw = lerpAngle(a.yaw, yaw, 1 - Math.exp(-6 * dt));
       }
     } else a.speed = 0;
+    if (a.feeding && !a.goal) {
+      a.yaw = lerpAngle(a.yaw, a.feeding.yaw, 1 - Math.exp(-8 * dt));
+      a.peck = Math.max(0, Math.sin(a.feeding.age * 9)) ** 3;
+      a.phase += dt * 4;
+      return;
+    }
     a.phase += dt * (4 + a.speed * 10);
     a.peck = (sp.startsWith('hen') || sp === 'sparrow' || sp === 'magpie') && a.speed === 0 ? Math.max(0, Math.sin((t + a.t0) * 3)) ** 8 : 0;
   }
@@ -438,7 +496,7 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
       child.root.visible = !firstPerson;
       dog.active = true;
       dogRig.root.visible = true;
-      placeDog(kid.pos, 14);  // the dog comes running to meet you
+      meetAtHome();
       lastFill = null;
     },
     stop() {
@@ -479,6 +537,7 @@ function lerpAngle(a, b, t) {
 /** Third-person follow camera with a boom that shortens against walls (uses the walk controller's collisions). */
 export function createFollowCamera(camera, walk) {
   const want = new THREE.Vector3(), look = new THREE.Vector3();
+  const head = new THREE.Vector3(), back = new THREE.Vector3(), probe = new THREE.Vector3();
   let boom = 3.2, tight = false;
   return {
     /** true while the camera is too boxed in to sit behind the child (it then looks through the child's eyes) */
@@ -488,12 +547,12 @@ export function createFollowCamera(camera, walk) {
       // on stairs and upstairs (narrow, low ceilings) the camera comes in closer and higher, over the shoulder
       const careful = walk.careful;
       const maxBoom = careful ? 2.1 : 3.2, lift = careful ? 0.5 : 0.28;
-      const head = new THREE.Vector3(player.position.x, (walk.feet ?? 0) + 1.25, player.position.z);
-      const back = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch) + lift, Math.cos(yaw) * Math.cos(pitch)).normalize();
+      head.set(player.position.x, (walk.feet ?? 0) + 1.25, player.position.z);
+      back.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch) + lift, Math.cos(yaw) * Math.cos(pitch)).normalize();
       // shorten the boom where a wall or tree is behind the child
       let len = maxBoom;
       for (let d = 0.6; d <= maxBoom; d += 0.2) {
-        const p = head.clone().addScaledVector(back, d);
+        const p = probe.copy(head).addScaledVector(back, d);
         if (walk.solidAt(p.x, p.z, p.y - 0.2, p.y + 0.2, 0.2)) { len = Math.max(0.6, d - 0.3); break; }
       }
       // ease in and out (no snapping): pulling in is quicker than letting out
@@ -507,7 +566,7 @@ export function createFollowCamera(camera, walk) {
       }
       want.copy(head).addScaledVector(back, boom);
       if (snap) camera.position.copy(want); else camera.position.lerp(want, 1 - Math.exp(-8 * dt));
-      look.copy(head).add(new THREE.Vector3(-Math.sin(yaw), Math.sin(pitch), -Math.cos(yaw)).multiplyScalar(2));
+      look.set(-Math.sin(yaw), Math.sin(pitch), -Math.cos(yaw)).multiplyScalar(2).add(head);
       camera.lookAt(look);
     },
   };

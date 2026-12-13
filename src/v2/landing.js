@@ -45,6 +45,7 @@ export function createLanding({data, camera, renderer, onLand, getSeason}) {
   function makePin(layer, place, extraClass = '') {
     const b = document.createElement('button');
     b.type = 'button';
+    b.dataset.place = place.id;
     b.className = `v2-pin v2-pin-${place.kind} ${extraClass}`;
     b.innerHTML = `<span class="v2-pin-dot"></span><span class="v2-pin-label"><b>${place.zh}</b><small>${place.en}</small></span>`;
     b.setAttribute('aria-label', `Land at ${place.en} (${place.zh})`);

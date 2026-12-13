@@ -3,12 +3,13 @@ import {inCoastWater} from './coast-layout.js';
 
 // A grounded camera with a small circular footprint. Axis separation lets it slide along walls.
 // The same floor/collision queries serve vehicles and thrown toys while the game layer is active.
-export function createWalkController(camera, canvas, onChange) {
+export function createWalkController(camera, canvas, onChange, {smooth = false} = {}) {
   let enabled=false, paused=false, driving=false, nav, boxes=[], yaw=0, pitch=0, drag=null, feet=0, sensitivity=1, captureMouse=false;
   const eyeHeight=1.65, maxStep=.26;let activityPace=1;
   const keys=new Set(), touches=new Set(), dynamic=new Map();
   const radius=.16;
-  function clearInput(){keys.clear();touches.clear();drag=null;}
+  let stickX=0, stickY=0, vx=0, vz=0;
+  function clearInput(){stickX=stickY=vx=vz=0;keys.clear();touches.clear();drag=null;}
   function tightSpace(){return feet>1||(nav?.surfaces||[]).some(s=>s.rise&&camera.position.x>=s.rect[0]&&camera.position.x<=s.rect[2]&&camera.position.z>=s.rect[1]&&camera.position.z<=s.rect[3]);}
   function look(dx,dy){const rate=(tightSpace()?.0015:.002)*sensitivity;yaw-=THREE.MathUtils.clamp(dx,-160,160)*rate;pitch=THREE.MathUtils.clamp(pitch-THREE.MathUtils.clamp(dy,-160,160)*rate,-1.15,1.15);if(!driving)camera.rotation.set(pitch,yaw,0,'YXZ');}
   function floorAt(x,z,level=feet,step=maxStep){
@@ -90,8 +91,9 @@ export function createWalkController(camera, canvas, onChange) {
     if(!enabled||paused||document.pointerLockElement===canvas||drag?.id!==e.pointerId)return;
     look(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;
   });
-  for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,()=>drag=null);
-  window.addEventListener('pointerup',()=>drag=null);
+  function endLook(e){if(drag?.id===e.pointerId)drag=null;}
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,endLook);
+  window.addEventListener('pointerup',endLook);
   document.addEventListener('mousemove',e=>{if(enabled&&!paused&&document.pointerLockElement===canvas)look(e.movementX,e.movementY);});
   return {
     get enabled(){return enabled;},get paused(){return paused;},get nav(){return nav;},
@@ -109,13 +111,32 @@ export function createWalkController(camera, canvas, onChange) {
     enter(data){nav=data;boxes=nav.boxes.map(([cx,cz,hx,hz,a,low=-100,high=100])=>({cx,cz,hx,hz,c:Math.cos(a),s:Math.sin(a),low,high}));indexBoxes();enabled=true;paused=false;driving=false;clearInput();yaw=nav.yaw||0;pitch=nav.pitch||0;camera.position.fromArray(nav.spawn);feet=camera.position.y-eyeHeight;camera.rotation.set(pitch,yaw,0,'YXZ');camera.fov=64;camera.near=.04;camera.updateProjectionMatrix();canvas.focus({preventScroll:true});onChange(true);},
     exit(){enabled=false;driving=false;clearInput();if(document.pointerLockElement===canvas)document.exitPointerLock();onChange(false);},
     pause(value){paused=value;if(value){clearInput();if(document.pointerLockElement===canvas)document.exitPointerLock();}},
+    setStick(x,y){
+      if(!enabled||paused)return;
+      const m=Math.hypot(x,y), gain=m>.14 ? Math.min(1,(m-.14)/.86)/m : 0;
+      stickX=x*gain; stickY=y*gain;
+    },
     input(direction,pressed){if(!enabled||paused)return;if(pressed)touches.add(direction);else touches.delete(direction);},
     reset(){if(enabled)this.enter(nav);},
     update(dt){
       if(!enabled||paused||driving)return;
-      const {forward,strafe,fast}=axis();
+      let {forward,strafe,fast}=axis();
+      const analog=Math.hypot(stickX,stickY);
+      if(analog){strafe=stickX;forward=stickY;}
       const length=Math.hypot(forward,strafe);
-      if(length){const speed=(activityPace<1?2*activityPace:tightSpace()?1.15:fast?3.8:2)*Math.min(dt,.1)/length;
+      if(smooth && length){
+        const pace=analog ? (analog<.7 ? 2*analog/.7 : 2+1.8*(analog-.7)/.3) : fast?3.8:2;
+        const speed=Math.min(pace,activityPace<1?2*activityPace:tightSpace()?1.15:3.8)/length;
+        const x=(strafe*Math.cos(yaw)-forward*Math.sin(yaw))*speed;
+        const z=(-forward*Math.cos(yaw)-strafe*Math.sin(yaw))*speed;
+        const step=Math.min(dt,.1);
+        // Integrate exponential acceleration over the frame. Stop on release for precise footing.
+        const rate=vx*x+vz*z<0 ? 32 : 19;
+        const blend=1-Math.exp(-rate*step);
+        move(x*step+(vx-x)*blend/rate,z*step+(vz-z)*blend/rate);
+        vx+=(x-vx)*blend; vz+=(z-vz)*blend;
+      }else if(!length){vx=vz=0;}
+      else if(length){const speed=(activityPace<1?2*activityPace:tightSpace()?1.15:fast?3.8:2)*Math.min(dt,.1)/length;
       move((strafe*Math.cos(yaw)-forward*Math.sin(yaw))*speed,(-forward*Math.cos(yaw)-strafe*Math.sin(yaw))*speed);}
       // Collision follows the actual floor; the eye eases over stair treads and landings.
       camera.position.y=THREE.MathUtils.damp(camera.position.y,feet+eyeHeight,14,Math.min(dt,.1));

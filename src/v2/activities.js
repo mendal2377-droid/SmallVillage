@@ -6,6 +6,9 @@
 //    lean(dir, on)?, second()?, camera(cam, dt)?, posture(rig, t)?, timeScale?}
 import * as THREE from 'three';
 import {sounds, buzz} from './sounds.js';
+import {createStones} from './acts/stones.js';
+import {createFeed} from './acts/feed.js';
+import {createBoat} from './acts/boat.js';
 import {createKite} from './acts/kite.js';
 import {createBugs} from './acts/bugs.js';
 import {createRoast} from './acts/roast.js';
@@ -92,7 +95,7 @@ export function createActivities(ctx) {
   };
   let toastT = 0;
 
-  const all = [createKite, createBugs, createRoast, createGlean, createIce, createFirecrackers, createTricycle,
+  const all = [createStones, createFeed, createBoat, createKite, createBugs, createRoast, createGlean, createIce, createFirecrackers, createTricycle,
     ...(ctx.garden ? [createGardenWork, createStill] : []), ...(ctx.entrance ? [createCity] : [])].map((f) => f(api));
   let current = null, offers = [], offerT = 0;
   const moreJournal = [];  // pages from the story and the camera
@@ -193,6 +196,9 @@ export function createActivities(ctx) {
 
   // ---------------------------------------------------------------- the diary page of the journal
   const RECORDS = [
+    ['stones', '◌', '打水漂 Skipping stones', r => r.month ? Number(r.month) + ' 月 · Rings on the pond' : ''],
+    ['feed', '🌾', '喂鸡 Feed hens', r => r.month ? Number(r.month) + ' 月 · The little white hen' : ''],
+    ['boat', '✉', '放纸船 Paper boat', r => r.month ? `${Number(r.month)} 月 · A letter on the water` : ''],
     ['kite', '🪁', '放风筝 Kite', (r) => r.best ? `线放到 ${r.best} m · ${r.count} 次` : ''],
     ['bugs', '🪰', '捉蜻蜓 Dragonflies', (r) => r.best ? `一次最多 ${r.best} 只 · 共 ${r.total}` : ''],
     ['fireflies', '✨', '萤火虫 Fireflies', (r) => r.best ? `一瓶最多 ${r.best} 只 · 共 ${r.total}` : ''],

@@ -159,6 +159,7 @@ function makeFloat() {
   body.scale.set(1, 2.1, 1);
   const top = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.11, 6), red);
   top.position.y = 0.1;
+  top.scale.set(1.65,1,1.65);
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.006, 0.08, 5), white);
   stem.position.y = -0.09;
   grp.add(body, top, stem);
@@ -416,6 +417,7 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
     bucket.position.copy(S.stand).addScaledVector(S.side, -0.75).addScaledVector(S.n, -0.35);
     bucket.rotation.y = rnd() * 6;
     bucket.visible = true;
+    document.body.dataset.fishing = 'true';
     hud.hidden = false;
     goBtn.hidden = true;
     padWasHidden = walkPad?.hidden ?? true;
@@ -432,6 +434,8 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
   }
   function stop() {
     if (S.phase === 'off') return;
+    delete document.body.dataset.fishing;
+    castPointer = null;
     setPhase('off');
     for (const o of props) o.visible = false;
     if (fishModel) { scene.remove(fishModel.root); fishModel = null; }
@@ -510,7 +514,8 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
   function bite() {
     const sp = SPECIES[S.sp];
     S.biteKind = sp.bite;
-    S.window = sp.window * (0.9 + rnd() * 0.3);
+    S.window = Math.max(1.05, sp.window * (.95 + rnd() * .25));
+    if (!journal.entries.length) S.window += .4;
     rings.add(S.floatPos.x, S.water, S.floatPos.z, 0.45, 1.1);
     buzz([40, 30, 40]);
     sounds.tick();
@@ -521,7 +526,6 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
     // too early: the float flies out of the water and over the child's head, the fish swims off
     S.missFrom = S.floatPos.clone();
     sounds.whoosh();
-    sounds.boing();
     setPhase('missed');
     say('太早了！', 'Too early: it was only nibbling. Tap to cast again.');
   }
@@ -532,6 +536,7 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
     S.W = sp.a * S.L ** 3;
     S.d = S.floatPos.distanceTo(new THREE.Vector3(S.edge.x, S.water, S.edge.z));
     S.lat = (S.floatPos.clone().sub(S.edge)).dot(S.side);
+    S.bankRun = false; S.warning = 0; S.overload = 0; S.pull = true;
     S.stamina = 1; S.tension = 0.35; S.surge = 0; S.clock = 0.6 + rnd(); S.runSide = rnd() < 0.5 ? -1 : 1; S.jumps = 0;
     S.size = clamp((S.L - 10) / 60, 0, 1);  // 0 tiny .. 1 huge
     S.strength = sp.strength * (0.55 + 0.9 * S.size);
@@ -552,6 +557,7 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
 
   // ---------------------------------------------------------------- the fight
   function fightText() {
+    if (S.warning) return say('水面动了，松一松', 'A swirl. Ease the rod before it runs.');
     if (S.size < 0.12) return say('小鱼！', 'A little one: lift it out (hold).');
     if (S.surge) {
       const dir = S.runSide > 0 ? '右' : '左';
@@ -573,14 +579,26 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
   function fight(dt) {
     const sp = SPECIES[S.sp];
     S.clock -= dt;
-    if (S.clock <= 0) {
-      S.surge = S.surge ? 0 : (rnd() < 0.15 + S.size * 0.8 ? 1 : 0);
-      S.clock = S.surge ? 1.6 + rnd() * 1.6 * S.size : 1.8 + rnd() * 2.2;
-      S.runSide = rnd() < 0.5 ? -1 : 1;
-      if (S.surge) {
+    // A fish turns before it bolts. Surface rings and a sideways pull give time to respond.
+    const nearBank = !S.bankRun && S.d < 2.4 && S.size >= .3 && S.stamina > .35;
+    if (S.warning > 0) {
+      S.warning = Math.max(0, S.warning - dt);
+      S.lat += S.runSide * dt * .55;
+      if (!S.warning) {
+        S.surge = 1;
+        S.clock = 1.2 + rnd() * 1.4 * S.size;
         buzz(50);
-        if (S.jumps < 2 && S.stamina < 0.85 && rnd() < sp.jump) return startJump();
+        if (S.jumps < 2 && S.stamina < .85 && rnd() < sp.jump) return startJump();
       }
+    } else if (!S.surge && (nearBank || (S.clock <= 0 && S.size >= .12 && rnd() < (.15 + S.size*.8)*S.stamina))) {
+      if (nearBank) S.bankRun = true;
+      S.warning = .72;
+      S.runSide = rnd() < .5 ? -1 : 1;
+      rings.add(fishPos.x, S.water, fishPos.z, .55, .9);
+      buzz(20);
+    } else if (S.clock <= 0) {
+      S.surge = 0;
+      S.clock = 1.8 + rnd() * 2.2;
     }
     const surge = S.surge && S.size >= 0.12;
     const brace = S.lean === -S.runSide;
@@ -601,21 +619,15 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
     } else if (S.pull) S.d -= dt * (0.45 + (1 - S.size) * 1.6) * (0.5 + 0.8 * (1 - S.stamina));  // a fresh big fish gives ground slowly
     else S.d += dt * 0.12 * str;
     S.lat *= 1 - dt * 0.15;
-    if (S.d > maxD) { S.d = maxD; if (surge) S.tension = clamp(S.tension + dt * 0.5); }
+    if (S.d > maxD) { S.d = maxD; if (surge && S.pull) S.tension = clamp(S.tension + dt * .3); }
     S.d = Math.max(0.6, S.d);
     S.lat = clamp(S.lat, -6, 6);
     placeFish();
     if (surge && rnd() < dt * 6) rings.add(fishPos.x, S.water, fishPos.z, 0.25 + S.size * 0.4, 0.9);
-    if (S.pull && rnd() < dt * 5) sounds.creak();
-    if (S.tension >= 0.999) return lose('线断了！', S.size > 0.5 ? 'The line snapped. It was a big one! Let it run next time.' : 'The line snapped. Lower the rod when it runs.', S.size > 0.5);
+    if (S.pull && S.tension > .62 && rnd() < dt * 1.8) sounds.creak();
+    S.overload = S.tension > .98 && S.pull ? S.overload + dt : 0;
+    if (S.overload > .35) return lose('线断了！', S.size > 0.5 ? 'The line snapped. It was a big one! Let it run next time.' : 'The line snapped. Lower the rod when it runs.', S.size > 0.5);
     if (S.t > 90) return lose('鱼脱钩了', 'It slipped the hook after a long fight.');
-    // a big fish that is not yet tired bolts when it sees the bank
-    if (!S.surge && S.d < 2.4 && S.size >= 0.3 && S.stamina > 0.35 && S.clock > 0.3) {
-      S.surge = 1; S.clock = 1.4 + rnd(); S.runSide = rnd() < 0.5 ? -1 : 1;
-      spray.burst(fishPos.x, S.water, fishPos.z, 10, 0.6);
-      sounds.splash(0.5);
-      buzz(60);
-    }
     if (S.d <= 1.3) return startLanding();
     fightText();
   }
@@ -649,7 +661,7 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
     fishPos.y = S.water + Math.sin(k * Math.PI) * J.h - 0.05;
     // slow motion around the top of the leap
     S.slowTarget = k > 0.12 && k < 0.85 ? 0.3 : 1;
-    if (S.pull) S.tension = clamp(S.tension + dt * 2.4);
+    if (S.pull && J.t > .25) S.tension = clamp(S.tension + dt * 1.8);
     else S.tension = clamp(S.tension - dt * 0.8, 0.1, 1);
     if (S.tension >= 0.999) {
       S.slowTarget = 1;
@@ -759,6 +771,7 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
       return `<tr><td>${s.zh}</td><td>${e.L} cm</td><td>${POND_NAME[e.pond]?.[0] ?? e.pond}</td><td>${e.month}月 ${e.skyWord ?? ''}</td><td>${e.kept ? '🪣' : '🌊'}</td></tr>`;
     }).join('');
     jPanel.innerHTML = `<header><h3>日记 · Journal</h3><button type="button" class="v2-journal-close" aria-label="Close">✕</button></header>
+      ${fragments()}
       ${journalTop?.() ?? ''}
       <h3 class="v2-diary-title">鱼谱 · Fishing</h3>
       <p>${total ? `${total} 条鱼 · ${Object.keys(by).length} / ${Object.keys(SPECIES).length} 种` : '还没有钓到鱼。Walk to a pond edge and press F.'}</p>
@@ -767,6 +780,7 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
       ${journalExtra?.() ?? ''}`;
     jPanel.querySelector('.v2-journal-close').addEventListener('click', () => { jPanel.hidden = true; });
   }
+  let fragments = () => '';
   function toggleJournal(on = jPanel.hidden) {
     if (on) renderJournal();
     jPanel.hidden = !on;
@@ -898,6 +912,7 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
       case 'show': case 'away': elev = -0.1; side = -1.2; break;
       case 'lost': elev = S.t < 0.15 ? 0.3 : lerp(1.3, 0.6, clamp(S.t / 1.2, 0, 1)); break;
     }
+    if (S.phase === 'fight' && S.warning) side += S.runSide * .19 * Math.sin(Math.PI*S.warning/.72);
     const k = S.phase === 'cast' || S.phase === 'missed' ? 1 : 1 - Math.exp(-10 * dt);
     S.elev = lerp(S.elev, elev, k);
     S.yawOff = lerp(S.yawOff, side, 1 - Math.exp(-6 * dt));
@@ -1027,10 +1042,11 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
 
   function updateHud() {
     const ph = S.phase;
-    const labels = {ready: '甩竿 Cast · hold', charge: '松手 Release', cast: '…', wait: '提竿 Strike', nibble: '提竿 Strike', bite: '提竿！ Strike!',
-      fight: S.pull ? '拉 Pulling…' : '拉 Pull · hold', jump: '松！ Ease off', landing: '…', show: '…', away: '…',
+    const labels = {ready: '甩竿 Cast · hold', charge: '松手 Release', cast: '…', wait: '看漂 Watch', nibble: '再等等 Wait', bite: '提竿！ Strike!',
+      fight: S.warning || S.surge || S.tension > .75 ? '松线 Ease off' : S.pull ? '拉 Pulling…' : '拉 Pull · hold', jump: '松！ Ease off', landing: '…', show: '…', away: '…',
       missed: '再来 Cast again', lost: '再来 Cast again', gone: '再来 Cast again', frozen: '❄'};
-    actBtn.textContent = labels[ph] ?? '';
+    hud.classList.toggle('v2-ease', ph === 'jump' || (ph === 'fight' && !!(S.warning || S.surge || S.tension > .75)));
+    if (actBtn.textContent !== labels[ph]) actBtn.textContent = labels[ph] ?? '';
     actBtn.disabled = ['cast', 'landing', 'show', 'away', 'frozen'].includes(ph);
     actBtn.classList.toggle('v2-fish-urgent', ph === 'bite' || ph === 'jump');
     hud.classList.toggle('v2-fish-fighting', ph === 'fight' || ph === 'jump');
@@ -1086,8 +1102,18 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
   jBtn.addEventListener('click', () => toggleJournal());
   hud.querySelector('.v2-fish-stop').addEventListener('click', stop);
   baitBtn.addEventListener('click', () => { if (S.phase === 'ready') { S.bait = S.bait === 'worm' ? 'dough' : 'worm'; updateBait(); } });
-  actBtn.addEventListener('pointerdown', (e) => { actBtn.setPointerCapture(e.pointerId); press(); });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) actBtn.addEventListener(ev, release);
+  let castPointer = null;
+  function startPull(e) {
+    if (S.phase === 'off' || e.button !== 0 || castPointer !== null) return;
+    castPointer = e.pointerId;
+    e.currentTarget.setPointerCapture(castPointer);
+    press();
+  }
+  function endPull(e) {
+    if (e.pointerId !== castPointer) return;
+    castPointer = null;
+    release();
+  }
   for (const b of hud.querySelectorAll('[data-lean]')) {
     const d = Number(b.dataset.lean);
     b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); setLean(d, true); });
@@ -1095,8 +1121,10 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
   }
   // holding the mouse on the view works like the action button
   const canvas = document.querySelector('#v2-canvas canvas');
-  canvas?.addEventListener('pointerdown', (e) => { if (S.phase !== 'off' && e.button === 0) press(); });
-  addEventListener('pointerup', () => { if (S.phase !== 'off') release(); });
+  for (const target of [actBtn, canvas]) {
+    target?.addEventListener('pointerdown', startPull);
+    for (const ev of ['pointerup','pointercancel','lostpointercapture']) target?.addEventListener(ev, endPull);
+  }
   addEventListener('keydown', (e) => {
     if (e.target.closest?.('input,select,textarea')) return;
     if (e.code === 'KeyJ' && walk.enabled) toggleJournal();
@@ -1123,6 +1151,7 @@ export function createFishing({scene, camera, walk, player, life, village, getMo
     state: S, start, stop, press, release, setLean, update, updateCamera, toggleJournal, canFishHere,
     finishCatch, get journal() { return journal; },
     /** more pages for the journal (the diary of the other activities) */
+    setFragments(fn) { fragments = fn; },
     setJournalExtra(fn) { journalExtra = fn; }, setJournalTop(fn) { journalTop = fn; }, get journalOpen() { return !jPanel.hidden; }, clearJournal() { journal = {entries: []}; saveJournal(journal); },
     /** test hooks: make the hooked fish jump now; skip the waiting */
     forceJump() { if (S.phase === 'fight' && fishModel) startJump(); },

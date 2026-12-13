@@ -2,6 +2,7 @@
 //  - every kit asset is drawn as InstancedMeshes grouped in TILE x TILE metre tiles
 //  - each tile picks its level of detail from the camera distance
 //  - seasons swap the palette texture, leafy/bare tree geometry, crop colours and seasonal props
+import {prepareLaundry} from './courtyard.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
@@ -94,6 +95,7 @@ export async function loadVillage(scene, {onProgress = () => {}, prepare = null}
   const geom = {};
   // GLTFLoader sanitises node names (spaces -> '_') and keeps the original in userData.name
   assetsGltf.scene.traverse(o => { if (o.isMesh) geom[o.userData.name || o.name] = o.geometry; });
+  if (geom['KIT laundry line']) geom['KIT laundry line'] = prepareLaundry(geom['KIT laundry line']);
   for (const g of Object.values(geom)) g.computeBoundingSphere();
 
   // ---- static meshes: terrain, ponds, fields, home quarter

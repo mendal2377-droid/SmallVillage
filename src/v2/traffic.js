@@ -43,6 +43,7 @@ export function splitWheels(geo, specs) {
 }
 
 const FLEET = [
+  {kit:'bicycle', road:'lane home north', speed:3.25, rider:'teen', seat:[0,1,.2], offset:.29, hours:[16.5,19], bell:true, pedal:true, evening:true},
   {kit: 'walking tractor', road: 'main road', speed: 3.2, rider: 'driver', seat: [0, 0.86, 0.25], lean: 0, offset: 0.1, hours: [6, 18.5]},
   {kit: 'electric tricycle', road: 'east road', speed: 5.5, rider: 'woman', seat: [0, 0.98, -0.82], offset: 0.45, hours: [7, 20]},
   {kit: 'e-scooter', road: 'main road', speed: 6.5, rider: 'young man', seat: [0, 0.86, 0.2], offset: 0.7, hours: [7, 21], beep: true},
@@ -50,7 +51,7 @@ const FLEET = [
   {kit: 'bicycle', road: 'east road', speed: 3.6, rider: 'teen', seat: [0, 1.0, 0.2], offset: 0.8, hours: [6.5, 19], bell: true, pedal: true},
 ];
 
-export function createTraffic({scene, village, walk, player, villagerTemplates, sounds, getHour, getSky}) {
+export function createTraffic({ringBell, scene, village, walk, player, villagerTemplates, sounds, getHour, getSky}) {
   const data = village.data, ground = data.nav.ground;
   const root = new THREE.Group();
   root.name = 'traffic';
@@ -105,6 +106,11 @@ export function createTraffic({scene, village, walk, player, villagerTemplates, 
 
   return {
     root, list,
+    startEvening() {
+      const bike=list.find(c=>c.evening);
+      if (!bike) return;
+      bike.d=-76-bike.pts[0][0]; bike.v=bike.speed; bike.yaw=-Math.PI/2; bike.honkT=0;
+    },
     update(dt, t) {
       const h = getHour(), wet = ['rain', 'summer storm', 'snow day'].includes(getSky());
       const kx = player.position.x, kz = player.position.z;
@@ -112,13 +118,18 @@ export function createTraffic({scene, village, walk, player, villagerTemplates, 
         const out = walk.enabled && h >= c.hours[0] && h < c.hours[1] && !(wet && (c.kit === 'bicycle' || c.kit === 'motorbike'));
         // the child in the way (ahead, within a few metres): slow down and stop, beep or ring once
         const ahead = {x: c.x - Math.sin(c.yaw) * 3, z: c.z - Math.cos(c.yaw) * 3};
-        const block = Math.hypot(kx - ahead.x, kz - ahead.z) < 2.6 || Math.hypot(kx - c.x, kz - c.z) < 1.6;
+        const block = c.bell
+          ? Math.abs((kx-c.x)*Math.cos(c.yaw)-(kz-c.z)*Math.sin(c.yaw)) < .83 &&
+            (Math.hypot(kx-ahead.x,kz-ahead.z)<2.3 || Math.hypot(kx-c.x,kz-c.z)<1.4)
+          : Math.hypot(kx - ahead.x, kz - ahead.z) < 2.6 || Math.hypot(kx - c.x, kz - c.z) < 1.6;
         const want = block ? 0 : c.speed;
         c.v = THREE.MathUtils.damp(c.v, want, block ? 6 : 1.2, dt);
         c.honkT -= dt;
-        if (block && c.honkT <= 0 && c.g.visible) {
-          c.honkT = 4;
-          if (c.beep) sounds.beep(); else if (c.bell) sounds.chime(); else if (c.kit !== 'walking tractor') sounds.beep();
+        const approaching = c.bell && c.v>1 && Math.hypot(kx-ahead.x,kz-ahead.z)<6 &&
+          (c.x-kx)*Math.sin(c.yaw)+(c.z-kz)*Math.cos(c.yaw)>0;
+        if (out && (block || approaching) && c.honkT <= 0 && c.g.visible) {
+          c.honkT = c.bell ? 18 : 4;
+          if (c.beep) sounds.beep(); else if (c.bell) ringBell(c.x,c.z); else if (c.kit !== 'walking tractor') sounds.beep();
         }
         c.d += c.v * dt;
         const p = at(c, c.d);

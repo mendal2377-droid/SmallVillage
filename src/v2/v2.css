@@ -49,6 +49,12 @@ html, body { margin: 0; height: 100%; background: #e9e4d6; font-family: system-u
 .v2-title p { margin: 2px 0 0; font-size: 12px; opacity: 0.8; }
 .v2-mode { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(250, 247, 238, 0.9); box-shadow: 0 4px 16px rgba(30, 40, 30, 0.18); }
 .v2-mode button { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 9px; border: 0; background: transparent; cursor: pointer; }
+.v2-mode .v2-summer { color:#873e25; white-space:nowrap; background:#ffedc7; }
+.v2-mode .v2-summer:hover { background:#ffdda0; }
+@media(max-width:540px){
+  .v2-mode { width:max-content; max-width:96vw; }
+  .v2-mode button { padding:7px 8px; white-space:nowrap; font-size:12px; }
+}
 .v2-mode button[aria-pressed="true"] { background: #2f4a3a; color: #fbf6e6; }
 body[data-mode="flying"] .v2-title, body[data-mode="flying"] .v2-mode { display: none; }
 .v2-back { position: fixed; top: 14px; right: 16px; z-index: 3; font: inherit; font-size: 13px; padding: 8px 12px; border-radius: 10px; border: 0; background: rgba(250, 247, 238, 0.92); box-shadow: 0 4px 16px rgba(30, 40, 30, 0.18); cursor: pointer; }
@@ -67,7 +73,8 @@ body[data-mode="flying"] .v2-panel { display: none; }
 /* offers: what can be done here (fishing and the other activities), a row of bobbing buttons */
 .v2-offers { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); }
 .v2-offers[hidden] { display: none; }
-.v2-fish-go, .v2-offer { font: inherit; font-size: 16px; padding: 10px 18px; border-radius: 14px; border: 0; background: #fbf6e6; box-shadow: 0 6px 20px rgba(30, 40, 30, 0.25); cursor: pointer; animation: v2-bob 1.6s ease-in-out infinite; }
+.v2-fish-go, .v2-offer { font: inherit; font-size: 16px; padding: 10px 18px; border-radius: 14px; border: 0; background: #fbf6e6; box-shadow: 0 6px 20px rgba(30, 40, 30, 0.25); cursor: pointer; animation: offer-in .32s ease-out; }
+@keyframes offer-in { from { opacity:0; } }
 @keyframes v2-bob { 50% { translate: 0 -4px; } }
 .v2-journal-btn { position: fixed; top: 14px; right: 208px; z-index: 3; font: inherit; font-size: 13px; padding: 8px 12px; border-radius: 10px; border: 0; background: rgba(250, 247, 238, 0.92); box-shadow: 0 4px 16px rgba(30, 40, 30, 0.18); cursor: pointer; }
 .v2-fish-go[hidden], .v2-journal-btn[hidden], .v2-fish[hidden], .v2-catch[hidden], .v2-journal[hidden], .v2-fish-meter[hidden] { display: none; }
@@ -326,6 +333,113 @@ body[data-still] :is(.v2-dock, .v2-money, .v2-radar, .v2-cal, .v2-goal, .v2-pati
   .v2-offers { bottom: 128px; }
   .v2-coach { top: 54px; max-width: 360px; }
   .v2-cal-chip, .v2-money { font-size: 12px; }
+}
+
+body:is([data-boat],[data-feed],[data-stones]) :is(.v2-dock,.v2-cal,.v2-coach,.v2-goal,.v2-radar,.v2-money,.v2-patience,.v2-hint,.v2-bubbles,.v2-toast,.v2-where) { display:none !important; }
+#v2-act:is([data-act="boat"],[data-act="feed"],[data-act="stones"]) {
+  background:linear-gradient(105deg,#fff8e8f5,#fae8c8ea);
+  color:#563a27; text-align:center; width:min(370px,92vw); gap:4px;
+}
+#v2-act:is([data-act="boat"],[data-act="feed"],[data-act="stones"]) .v2-fish-msg b { font: 18px/1.5 KaiTi,serif; }
+#v2-act:is([data-act="boat"],[data-act="feed"],[data-act="stones"]) .v2-fish-msg span { font: italic 14px/1.4 Georgia,serif; }
+#v2-act:is([data-act="boat"],[data-act="feed"],[data-act="stones"]) .v2-fish-act { color:white; background:#994938 !important; }
+@media (orientation:landscape) and (max-height:520px) {
+  #v2-act[data-act="boat"] { left:auto; right:10px; transform:none; bottom:10px; width:33vw; }
+}
+/* Separate the map controls from the calendar at narrow widths. */
+@media (max-width:920px) {
+  body:not([data-mode="flying"]) .v2-title { display:none; }
+  .v2-mode { top:10px; left:auto; right:10px; transform:none; }
+}
+@media (max-width:640px) {
+  body:not([data-mode="flying"]) .v2-panel.collapsed { right:auto; max-width:33vw; }
+  .v2-panel h1 { font-size:13px; }
+  body:not([data-mode="flying"]) .v2-cal { left:auto; right:8px; top:8px; justify-items:end; }
+  .v2-mode { top:54px; left:50%; right:auto; transform:translateX(-50%); }
+  .v2-cal:has(.v2-cal-chip[aria-expanded=true]) { z-index:6; }
+  .v2-map-pins .v2-pin-label { padding:3px 5px; white-space:nowrap; }
+  .v2-map-pins [data-place="north-pond"] .v2-pin-label { transform:translateX(-20px); }
+  .v2-map-pins [data-place="school"] .v2-pin-label { transform:translateX(13px); }
+  .v2-map-pins [data-place="south-pond"] .v2-pin-label { transform:translateX(-7px); }
+  .v2-map-pins [data-place="wheat"] .v2-pin-label { transform:translateX(12px); }
+  .v2-map-pins .v2-pin-label b { font-size:11px; }
+  .v2-map-pins .v2-pin-label small { font-size:9px; }
+}
+body[data-summer-walk] :is(.v2-hint,.v2-money) {display:none;}
+/* At the pond, keep the casting area clear. */
+body[data-fishing] :is(.v2-dock,.v2-cal,.v2-coach,.v2-goal,.v2-radar,.v2-money,.v2-patience,.v2-hint,.v2-bubbles,.v2-toast,.v2-where) { display:none !important; }
+#v2-fish .v2-fish-act { color:#fff; background:#286962 !important; font-weight:650; }
+#v2-fish .v2-fish-act.v2-fish-urgent, #v2-fish.v2-ease .v2-fish-act { background:#a13f26 !important; }
+#v2-fish:not(.v2-fish-fighting) [data-lean] { display:none; }
+#v2-fish .v2-fish-msg span { font-size:13px; opacity:1; }
+#v2-fish .v2-fish-small button { min-height:36px; }
+@media (orientation:landscape) and (max-height:520px) {
+  #v2-fish { left:auto; right:8px; bottom:8px; transform:none; width: min(42vw,330px); gap:4px; }
+  #v2-fish .v2-fish-row button { padding:8px; }
+  .v2-catch { max-height:90vh; overflow:auto; }
+}
+@media (prefers-reduced-motion:reduce) { .v2-fish-act.v2-fish-urgent { animation:none; } }
+
+/* A few seconds of stillness. Leave all controls usable, even while dimmed. */
+.v2-memory {
+  position: fixed; z-index: 3; inset: 0; pointer-events: none;
+  display: grid; align-content: start; justify-items: center; gap: 6px;
+  padding: clamp(74px, 17vh, 210px) 14px 0;
+  background: radial-gradient(ellipse at 50% 58%, transparent 32%, #48290736 100%),
+    linear-gradient(#181a16a8, #24271b80 22%, transparent 48%, transparent 76%, #36220b42);
+  color: #fff9e7; text-align: center; text-shadow: 0 1px 6px #261b0f;
+  opacity: 0; transition: opacity 1.3s;
+}
+@media (min-aspect-ratio: 4/3) {
+  .v2-memory { padding-top: 6vh; background: linear-gradient(#28241a99, transparent 36%, transparent 75%, #4b2e1542); }
+}
+.v2-memory:empty { display: none; }
+body[data-memory] .v2-memory { opacity: 1; animation: reminisce 7s ease both; }
+@keyframes reminisce { 0%,100% { opacity: 0 } 20%,80% { opacity: 1 } }
+.v2-memory strong, .v2-fragment strong { font: 500 clamp(17px, 2.2vw, 29px)/1.5 KaiTi, STKaiti, serif; letter-spacing: .07em; }
+.v2-memory small, .v2-fragment small { font: 13px/1.4 system-ui; letter-spacing: .14em; }
+.v2-memory span, .v2-fragment span { font: italic clamp(14px, 1.45vw, 19px)/1.35 Georgia, serif; }
+.v2-fragment { margin: 16px 0; padding-left: 16px; border-left: 2px solid #ba784e; display: grid; gap: 4px; }
+.v2-fragment strong { font-size: 18px; }
+.v2-memory strong { max-width: min(92vw, 32em); overflow-wrap: anywhere; white-space: pre-line; }
+.v2-pages > summary { padding: 12px 0; cursor: pointer; font: 600 18px Georgia, serif; }
+.v2-pages { border-bottom: 1px solid #9b805c55; }
+.v2-pages[open] .v2-fragment {
+  position: relative; margin: 16px 3px; padding: 22px 20px 18px; border: 0;
+  color: #513c2d; background-color: #fff2d3;
+  background-image: linear-gradient(115deg,#fffcf091,transparent 62%,#dfb46d33),
+    repeating-linear-gradient(transparent 0 29px,#ad815c21 29px 30px);
+  box-shadow: 0 4px 12px #5f36151c, inset 0 0 19px #c28c4029;
+}
+.v2-pages .v2-fragment::after {
+  content: '念'; position: absolute; top: 12px; right: 15px; padding: 3px;
+  color: #a53d2c; border: 2px solid; font: 19px/1 KaiTi,serif; transform: rotate(5deg);
+}
+.v2-pages .v2-fragment > small { padding-right: 34px; color: #885635; }
+.v2-pages .v2-fragment > strong { margin-top: 7px; line-height: 30px; }
+.v2-pages .v2-fragment summary { color: #853824; }
+.v2-fragment details { margin-top: 6px; font: 14px/1.55 system-ui; }
+.v2-fragment summary { cursor: pointer; padding: 6px 0; }
+.v2-fragment textarea {
+  display: block; box-sizing: border-box; width: 100%; margin: 6px 0; padding: 8px;
+  color: inherit; background: #ffffff30; border: 1px solid #97836699; border-radius: 6px;
+  font: 17px/1.5 KaiTi, STKaiti, Georgia, serif; resize: vertical;
+}
+.v2-fragment details small { letter-spacing: 0; }
+.v2-fragment output { display: block; font-weight: 600; }
+body[data-memory] :is(.v2-radar, .v2-money, .v2-coach, .v2-goal, .v2-patience, .v2-dock, .v2-offers, .v2-pad, .v2-cal, .v2-back, .v2-bubbles):not(:focus-visible) {
+  opacity: 0; transition: opacity 1.1s;
+}
+body[data-memory] :is(.v2-dock, .v2-coach, .v2-offers, .v2-back, .v2-cal, .v2-pad),
+body[data-memory] :is(.v2-dock, .v2-coach, .v2-offers, .v2-cal, .v2-pad) * {
+  pointer-events: none !important;
+}
+.v2-memory small::before, .v2-memory small::after {
+  content: ""; display: inline-block; width: 24px; margin: 0 10px;
+  vertical-align: middle; border-top: 1px solid #f5e2baab;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-memory] .v2-memory { animation: none; transition: none; }
 }
 
 /* ---- fixes after the phone check */

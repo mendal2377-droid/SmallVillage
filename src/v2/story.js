@@ -262,7 +262,7 @@ export function createStory(ctx) {
       if (atHome()) { D.done = D.day; return; }
       D.called = D.day; D.patience = 3; D.t = 0;
       api.toast('📣 “娃——回家吃饭喽——！” Mum is calling you home for supper', 5);
-      sounds.beep();
+      ctx.supperSound?.();
     }
     if (D.called === D.day && D.done !== D.day) {
       D.t += dt;

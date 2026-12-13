@@ -176,6 +176,7 @@ export function createGrass(scene, village, crops) {
       if (x > HOME[0] && x < HOME[2] && z > HOME[1] && z < HOME[3]) continue;
       if (CLEARINGS.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r)) continue;
       if (inGarden(x, z, 0.15)) continue;
+      if (x > -53.25 && x < -49.25 && z > 95.75 && z < 98.1) continue; // the swept doorstep
       const pe = pondEdge(x, z);
       if (pe && pe.d < 4.5) {
         if (pe.d < 0.25) continue;  // the water

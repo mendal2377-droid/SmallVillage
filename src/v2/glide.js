@@ -93,6 +93,7 @@ export function createGlider(scene, camera) {
       camera.fov = 60;
       camera.updateProjectionMatrix();
     },
+    cancel() { flight = null; canopy.visible = false; },
     skip() { if (flight) flight.time = flight.duration; },
     update(dt) {
       if (!flight) return false;

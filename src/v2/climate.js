@@ -65,7 +65,7 @@ function mixP(A, B, t) {
   return out;
 }
 
-export function createClimate({scene, camera, village, sky, quality, onMonth, sounds}) {
+export function createClimate({scene, camera, village, sky, quality, onMonth, thunder}) {
   const data = village.data;
   const presets = data.sky;
   const params = new URLSearchParams(location.search);
@@ -259,8 +259,9 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, so
     }
   }
 
+  let stormAge = 0;
   function stepLightning(dt) {
-    if (S.weather !== 'storm' || S.override) { S.flash = 0; return; }
+    if (S.weather !== 'storm' || S.override) { S.flash = 0; S.flashT = 6; S.thunder.length = 0; return; }
     S.flashT -= dt;
     if (S.flashT <= 0) {
       S.flashT = 5 + Math.random() * 10;
@@ -279,7 +280,7 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, so
     }
     for (let i = S.thunder.length - 1; i >= 0; i--) {
       S.thunder[i] -= dt;
-      if (S.thunder[i] <= 0) { S.thunder.splice(i, 1); sounds?.bang(); }
+      if (S.thunder[i] <= 0) { S.thunder.splice(i, 1); thunder?.(); }
     }
   }
 
@@ -361,6 +362,7 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, so
     get month() { return S.month; },
     get weather() { return S.weather; },
     setMonth, refresh,
+    setRunning(value) { runIn.checked = S.runs = value; },
     setHour(h) { S.hour = ((h % 24) + 24) % 24; S.override = null; refresh(false); },
     /** a festival's name in place of the month on the calendar chip (null to clear) */
     setTag(t) { S.tag = t; updateCard(); },
@@ -389,9 +391,13 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, so
         if ((skyT -= dt) <= 0) { skyT = 0.5; applySky(); updateCard(); }
       }
       const w = S.override ? 'clear' : S.weather;
-      const wetTarget = {rain: 1, storm: 1, snow: 0.25, fog: 0.3}[w] ?? 0;
+      // First the wind, then a few drops, then the downpour. Keep wet ground
+      // if the storm follows steady rain.
+      stormAge = w === 'storm' ? stormAge + dt : 0;
+      const front = THREE.MathUtils.smoothstep(stormAge, 3, 9);
+      const wetTarget = {rain: 1, storm: Math.max(S.wet, front), snow: 0.25, fog: 0.3}[w] ?? 0;
       const snowTarget = w === 'snow' ? 0.85 : [1, 2].includes(S.month) && !S.override && w !== 'rain' ? 0.35 : S.month === 12 && w === 'fog' ? 0.2 : 0;
-      const rainTarget = {rain: 0.7, storm: 1}[w] ?? 0;
+      const rainTarget = {rain: 0.7, storm: Math.max(S.rain, front)}[w] ?? 0;
       if (S.snap) { S.snap = false; S.wet = wetTarget; S.snow = snowTarget; }
       S.wet = damp(S.wet, wetTarget, wetTarget > S.wet ? 0.5 : 0.25, dt);  // wets quickly, dries more slowly
       S.snow = damp(S.snow, snowTarget, snowTarget > S.snow ? 0.25 : 0.5, dt);

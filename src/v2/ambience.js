@@ -13,7 +13,9 @@ export function createAmbience({getState, button}) {
   let ctx = null, master = null, wind = null, rain = null, cicada = null;
   const timers = {bird: 2, cricket: 1, frog: 2, crow: 5, rooster: 3, dog: 20};
 
-  function loop(type, freq, q) {
+  let leaves, shore, phrase = 0, nextPhrase = 0;
+  let kitchen, nextChop = 0, chops = 0;
+  function loop(type, freq, q, output = master) {
     const s = ctx.createBufferSource();
     s.buffer = sounds.noise();
     s.loop = true;
@@ -21,7 +23,7 @@ export function createAmbience({getState, button}) {
     f.type = type; f.frequency.value = freq; f.Q.value = q;
     const g = ctx.createGain();
     g.gain.value = 0;
-    s.connect(f).connect(g).connect(master);
+    s.connect(f).connect(g).connect(output);
     s.start();
     return {f, g};
   }
@@ -32,7 +34,12 @@ export function createAmbience({getState, button}) {
     master.gain.value = enabled ? 1 : 0;
     master.connect(ctx.destination);
     wind = loop('bandpass', 380, 0.6);
+    leaves = loop('bandpass', 1650, .55);
+    shore = loop('bandpass', 520, .88);
     rain = loop('highpass', 1400, 0.4);
+    const pan = ctx.createStereoPanner?.();
+    pan?.connect(master);
+    kitchen = {...loop('bandpass', 2400, .65, pan ?? master), pan};
     // cicadas: a bright buzz pulsing many times a second, swelling and fading in long waves
     const o = ctx.createOscillator();
     o.type = 'sawtooth'; o.frequency.value = 4400;
@@ -72,6 +79,13 @@ export function createAmbience({getState, button}) {
 
   function set(gain, v) { gain.gain.setTargetAtTime(v, ctx.currentTime, 0.4); }
 
+  function relative(x,z) {
+    const p=getState().listener;
+    if(!p)return null;
+    const dx=x-p.position.x,dz=z-p.position.z,d=Math.hypot(dx,dz);
+    const pan=(dx*Math.cos(p.rotation.y)-dz*Math.sin(p.rotation.y))/Math.max(1,d);
+    return {d,pan:pan*.88};
+  }
   function updateButton() {
     if (!button) return;
     button.textContent = enabled ? '🔊 声音 Sound on' : '🔇 声音 Sound off';
@@ -85,20 +99,172 @@ export function createAmbience({getState, button}) {
     updateButton();
   });
   updateButton();
-  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (enabled) build(); }, {once: true});
+  const resume = () => { if (enabled && ctx?.state !== 'running') build(); };
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, resume, {passive:true});
+  document.addEventListener('visibilitychange', () => {
+    if (master) master.gain.setTargetAtTime(enabled && !document.hidden ? 1 : 0, ctx.currentTime, .15);
+  });
 
   return {
+    // Two answering phrases, spaced well apart. A soft attack and a decaying
+    // second partial give each note the round edge of a felted piano.
+    letter() {
+      if (!master || !enabled || ctx.currentTime < nextPhrase) return;
+      nextPhrase = ctx.currentTime + 80;
+      const notes = phrase++ % 2 ? [69, 67, 64, 62, 60] : [60, 64, 67, 69, 64];
+      for (const [i, midi] of notes.entries()) {
+        const at = ctx.currentTime + [0, .62, 1.54, 2.93, 3.82][i];
+        for (const ratio of [1, 2.003, .5]) {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.frequency.value = 440 * 2 ** ((midi-69)/12) * ratio;
+          g.gain.setValueAtTime(.0001, at);
+          g.gain.exponentialRampToValueAtTime(ratio === 1 ? .033 : .007, at+.035);
+          g.gain.exponentialRampToValueAtTime(.0001, at+(ratio > 1 ? 1.6 : 4.4));
+          o.connect(g).connect(master);
+          o.start(at); o.stop(at+4.5);
+        }
+      }
+    },
+    step(speed, weather) {
+      if (!master || !enabled) return;
+      const t = ctx.currentTime, src = ctx.createBufferSource();
+      const filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+      const wet = weather === 'rain' || weather === 'storm', snow = weather === 'snow';
+      src.buffer = sounds.noise();
+      filter.type = 'bandpass';
+      filter.frequency.value = (wet ? 1700 : snow ? 930 : 520) * (0.85 + rnd() * 0.3);
+      filter.Q.value = 0.7;
+      const duration = snow ? 0.21 : 0.13;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(speed > 3 ? 0.085 : 0.055, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+      src.connect(filter).connect(gain).connect(master);
+      src.start(t, rnd() * 0.7, duration);
+      blip(128 + rnd() * 18, 62, 0.105, snow ? 0.012 : 0.027);
+    },
+    bell(x,z) {
+      if(!master || !enabled)return;
+      const ear=relative(x,z);
+      if(!ear || ear.d>18)return;
+      const volume=.075/(1+ear.d*.16);
+      for(const delay of [0,.155]){
+        blip(1450,1448,1.38,volume,'sine',delay,ear.pan);
+        blip(1461,1457,.85,volume*.44,'sine',delay,ear.pan);
+        blip(3320,3318,.48,volume*.26,'sine',delay,ear.pan);
+      }
+    },
+    sweep(x,z) {
+      if(!master || !enabled)return;
+      const ear=relative(x,z);
+      if(!ear || ear.d>12)return;
+      const t=ctx.currentTime, src=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), gain=ctx.createGain();
+      src.buffer=sounds.noise();
+      filter.type='bandpass'; filter.Q.value=.66;
+      filter.frequency.setValueAtTime(780,t);
+      filter.frequency.exponentialRampToValueAtTime(2800,t+.42);
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(.105*(1-ear.d/12),t+.18);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+.62);
+      const pan=ctx.createStereoPanner?.();
+      if(pan){pan.pan.value=ear.pan;pan.connect(master);}
+      src.connect(filter).connect(gain).connect(pan??master);
+      src.start(t,Math.random()*.28,.64);
+    },
+    breeze() {
+      if (!master || !enabled) return;
+      const src=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), g=ctx.createGain();
+      const t=ctx.currentTime;
+      src.buffer=sounds.noise();
+      filter.type='bandpass';
+      filter.frequency.setValueAtTime(950,t);
+      filter.frequency.exponentialRampToValueAtTime(350,t+.7);
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(.085,t+.13);
+      g.gain.exponentialRampToValueAtTime(.0001,t+.75);
+      src.connect(filter).connect(g).connect(master);
+      src.start(t);src.stop(t+.76);
+    },
+    knock() {
+      if (!master || !enabled) return;
+      for (const at of [.21, .54]) {
+        blip(163, 89, .21, .105, 'triangle', at);
+        blip(820, 730, .28, .031, 'sine', at);
+        blip(1440, 1410, .14, .014, 'sine', at+.084);
+      }
+    },
+    bowls() {
+      if (!master || !enabled) return;
+      for (const at of [0, .16, .83]) {
+        const f = at === .83 ? 910 : 1040;
+        blip(f, f, .37, .028, 'sine', at);
+        blip(f*2.72, f*2.72, .15, .012, 'sine', at);
+        blip(210, 120, .075, .022, 'triangle', at);
+      }
+    },
+    thunder() {
+      if (!master || !enabled) return;
+      const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+      const t = ctx.currentTime;
+      src.buffer = sounds.noise(); src.loop = true;
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(240, t);
+      filter.frequency.exponentialRampToValueAtTime(65, t + 3);
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(.54, t+.09);
+      gain.gain.linearRampToValueAtTime(.19, t+.45);
+      gain.gain.linearRampToValueAtTime(.37, t+.8);
+      gain.gain.exponentialRampToValueAtTime(.0001, t+4);
+      src.connect(filter).connect(gain).connect(master);
+      src.start(t); src.stop(t+4);
+    },
+    schoolBell() {
+      if (!master || !enabled) return;
+      for (const at of [0, 0.52]) {
+        for (const [hz, vol] of [[640, 0.029], [646, 0.014], [1510, 0.009], [2480, 0.004]]) {
+          blip(hz, hz, 2.8, vol, 'sine', at, -0.18);
+        }
+      }
+    },
     get enabled() { return enabled; },
     update(dt) {
       if (!master || !enabled) return;
       const st = getState();
       const {month, el, weather, wind: w, rain: r, nearWater, outdoors} = st;
+      // A pan on the stove and short clusters of knife taps behind the gate.
+      // The sound stays in the courtyard as the listener turns.
+      const listener = st.listener;
+      const dx = listener ? -34 - listener.position.x : 99;
+      const dz = listener ? 112 - listener.position.z : 99;
+      const distance = Math.hypot(dx, dz);
+      const supper = Math.max(0, Math.min(1, (st.hour - 16.8)*2, (18.6-st.hour)*3));
+      const level = supper * Math.max(0, 1 - distance/22) ** 2;
+      if (level > 0) {
+        const yaw = listener.rotation.y;
+        const pan = .82 * (dx*Math.cos(yaw) - dz*Math.sin(yaw)) / Math.max(1, distance);
+        kitchen.pan?.pan.setTargetAtTime(pan, ctx.currentTime, .12);
+        if ((nextChop -= dt) <= 0) {
+          const at = rnd() * .012;
+          blip(430 + rnd()*70, 145, .078, level*.09, 'triangle', at, pan);
+          blip(1220, 820, .045, level*.023, 'sine', at, pan);
+          if (--chops <= 0) { nextChop = 4 + rnd()*7; chops = 3 + Math.floor(rnd()*4); }
+          else nextChop = .20 + rnd()*.09;
+        }
+      }
+      set(kitchen.g, level * (.037 + .009*Math.sin(ctx.currentTime*2.1)));
       const day = el > 2, night = el < -6;
       const summer = month >= 6 && month <= 8, warm = month >= 4 && month <= 9, winter = month === 12 || month <= 2;
       const wet = weather === 'rain' || weather === 'storm';
       set(wind.g, (0.015 + w * 0.09) * (outdoors ? 1 : 0.4));
       wind.f.frequency.setTargetAtTime(300 + w * 400, ctx.currentTime, 0.5);
       set(rain.g, r * 0.12);
+      // A slow swell for the bank, faster irregular gusts in the leaves.
+      const time = ctx.currentTime;
+      const bank = listener ? Math.max(0, 1 - nearWater/38) : 0;
+      const swell = (.5 + .5*Math.sin(time*1.65 + .65*Math.sin(time*.78))) ** 2;
+      set(shore.g, winter ? 0 : bank*(.028 + .075*swell));
+      shore.f.frequency.setTargetAtTime(460 + 690*swell, time, .18);
+      const flutter = .7 + .19*Math.sin(time*2.3) + .11*Math.cos(time*4.91);
+      set(leaves.g, listener ? (.02 + .055*w)*flutter*(winter ? .17 : 1)*(1-.6*r) : 0);
       // cicadas: summer, hot hours, not in the rain
       const cic = summer && el > 20 && !wet ? 0.018 * (0.6 + 0.4 * Math.sin(performance.now() / 1000 * 0.15)) : 0;
       set(cicada.g, cic);
