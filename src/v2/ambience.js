@@ -170,6 +170,21 @@ export function createAmbience({getState, button}) {
       src.connect(filter).connect(gain).connect(pan??master);
       src.start(t,Math.random()*.28,.64);
     },
+    eveningSound(kind) {
+      if(!master || !enabled)return;
+      const ear=relative(-56,97.8);
+      if(!ear || ear.d>12)return;
+      if(kind==='buzz'){
+        blip(476,535,.52,.006,'sine',0,-.7);
+        blip(535,454,.52,.004,'sine',.44,.5);
+        return;
+      }
+      // A muffled, invented little programme tune behind the window.
+      const volume=.018/(1+ear.d*.3);
+      for(const [i,hz] of [330,392,440,294,330].entries()){
+        blip(hz,hz*.996,.31,volume,'triangle',[0,.31,.52,1.07,1.42][i],ear.pan);
+      }
+    },
     drip(x,z) {
       if(!master || !enabled)return;
       const ear=relative(x,z);

@@ -198,6 +198,7 @@ export function createActivities(ctx) {
 
   // ---------------------------------------------------------------- the diary page of the journal
   const RECORDS = [
+    ['evening', '🌙', '乘凉 Summer evening', r => r.month ? Number(r.month) + ' 月 · One more minute' : ''],
     ['cat', '🐾', '陪小猫 Sit with cat', r => r.month ? Number(r.month) + ' 月 · A slow blink' : ''],
     ['shade', '🍃', '树下歇一会 Under the tree', r => r.month ? Number(r.month) + ' 月 · Dappled light' : ''],
     ['stones', '◌', '打水漂 Skipping stones', r => r.month ? Number(r.month) + ' 月 · Rings on the pond' : ''],

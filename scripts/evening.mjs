@@ -1,0 +1,45 @@
+import {chromium} from '@playwright/test';
+import {preview} from 'vite';
+import assert from 'node:assert/strict';
+const server = await preview({preview:{host:'127.0.0.1',port:4185,strictPort:true}});
+let browser;
+try {
+ browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const page=await browser.newPage({viewport:{width:850,height:520}});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ await page.goto('http://127.0.0.1:4185/?month=7&hour=13&weather=clear&quality=low');
+ await page.waitForSelector('[data-full]',{state:'attached',timeout:60000});
+ await page.locator('#v2-map .v2-pin-home').first().click();
+ await page.keyboard.press('Space');
+ await page.waitForSelector('[data-navigation-mode="walk"]');
+ await page.evaluate(()=>{__sv2.build.skip();__sv2.setFirstPerson(true)});
+ await page.evaluate(()=>{
+   const audio=__sv2.ambience(),play=audio.eveningSound;
+   window.cues=[];
+   audio.eveningSound=kind=>{window.cues.push(kind);play(kind)};
+   __sv2.setHour(20.3);__sv2.startWalking(-57,94,Math.PI)});
+ const offer=page.locator('.v2-offer').filter({hasText:'Sit outside'});
+ await offer.click({timeout:14000});
+ await page.waitForTimeout(1400);
+ await page.screenshot({path:'test-results/fan.png'});
+ await page.keyboard.press('e');
+ await page.waitForFunction(()=>__sv2.acts().api.diary.evening?.month===7);
+ await page.screenshot({path:'test-results/firefly-lane.png'});
+ await page.setViewportSize({width:390,height:800});
+ await page.locator('#v2-act .v2-fish-act').click();
+ await page.waitForTimeout(1200);
+ await page.screenshot({path:'test-results/fan-phone.png'});
+ await page.evaluate(()=>__sv2.acts().update(13));
+ assert.ok(await page.evaluate(()=>window.cues.includes('buzz') && window.cues.includes('tv')));
+ await page.evaluate(()=>__sv2.setWeather('rain'));
+ await page.waitForFunction(()=>!__sv2.walk.paused && !document.body.dataset.evening);
+ await page.waitForTimeout(800);
+ assert.equal(await offer.count(),0);
+ await page.evaluate(()=>{__sv2.setWeather('clear');__sv2.setHour(21.6)});
+ await page.waitForTimeout(900);
+ assert.equal(await offer.count(),0);
+ assert.ok(await page.evaluate(()=>!__sv2.people().byId('grandpa').shown));
+ assert.deepEqual(errors,[]);
+}finally{await browser?.close();await server.close()}

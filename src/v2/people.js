@@ -273,7 +273,7 @@ export function createPeople({sweepSound, scene, templates, walk, player, villag
     if (entry && c.wet && !(wp === true || (wp === 'snow' && c.snow))) entry = null;
     if (entry !== p.seg) { p.seg = entry; p.lag = 0; }
     if (!entry) { p.mode = 'in'; return; }
-    const w = entry[2];
+    const w = p.id==='grandpa' && c.season==='summer' && hour>=20 ? R[1][2] : entry[2];
     p.fan = Boolean(w.fan) && c.season === 'summer';
     p.chat = w.chat ?? null;
     if (w.sweep) {
@@ -292,6 +292,7 @@ export function createPeople({sweepSound, scene, templates, walk, player, villag
       const [x, z, yaw] = w.sit || w.stand || w.hoe;
       p.pos.set(x, floor(x, z), z);
       p.yaw = yaw; p.speed = 0;
+      if(p.id==='grandpa' && p.fan && hour>=18.5){p.pos.set(-56.35,ground,97.29);p.yaw=-.42;}
       p.mode = w.sit ? 'sit' : w.hoe ? 'hoe' : 'stand';
       return;
     }
@@ -339,7 +340,7 @@ export function createPeople({sweepSound, scene, templates, walk, player, villag
       P['knee L'].rotation.x = P['knee R'].rotation.x = -1.4;
       P['arm L'].rotation.x = P['arm R'].rotation.x = 0.35;
       P['forearm L'] && (P['forearm L'].rotation.x = 0.6);
-      if (p.fan && P['forearm R']) { P['arm R'].rotation.x = 0.5; P['forearm R'].rotation.x = 1.3 + Math.sin(t * 7) * 0.25; P['forearm R'].rotation.z = Math.sin(t * 7) * 0.2; }
+      if (p.fan && P['forearm R']) { P['arm R'].rotation.x = 0.5; P['forearm R'].rotation.x = 1.3 + Math.sin(t * 3.7) * 0.31; P['forearm R'].rotation.z = Math.sin(t * 3.7) * 0.23; }
     }
     if (p.mode === 'sit' && p.chat !== null && !p.talking) {
       // the two neighbours take turns: one talks with his hands, the other nods
@@ -448,6 +449,7 @@ export function createPeople({sweepSound, scene, templates, walk, player, villag
           const a = Math.atan2(-(kid.x - p.pos.x), -(kid.z - p.pos.z)) - p.yaw;
           want = THREE.MathUtils.clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.1, 1.1);
         }
+        if(p.seatedVisitor)want=p.seatedVisitor==='lane' ? .44 : -.58;
         p.look = THREE.MathUtils.damp(p.look, want, 4, dt);
         p.hello = Math.max(0, (p.hello || 0) - dt);
         pose(p, t);

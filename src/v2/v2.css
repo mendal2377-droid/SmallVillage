@@ -335,7 +335,14 @@ body[data-still] :is(.v2-dock, .v2-money, .v2-radar, .v2-cal, .v2-goal, .v2-pati
   .v2-cal-chip, .v2-money { font-size: 12px; }
 }
 
-body:is([data-boat],[data-feed],[data-stones],[data-shade],[data-cat]) :is(.v2-dock,.v2-cal,.v2-coach,.v2-goal,.v2-radar,.v2-money,.v2-patience,.v2-hint,.v2-bubbles,.v2-toast,.v2-where) { display:none !important; }
+body:is([data-boat],[data-feed],[data-stones],[data-shade],[data-cat],[data-evening]) :is(.v2-dock,.v2-cal,.v2-coach,.v2-goal,.v2-radar,.v2-money,.v2-patience,.v2-hint,.v2-bubbles,.v2-toast,.v2-where) { display:none !important; }
+body[data-evening] #v2-act { background:linear-gradient(0deg,#202438d9,transparent) !important; color:#fff6d6; border:0; box-shadow:none; backdrop-filter:none; text-shadow:0 1px 5px #161727; }
+body[data-evening] #v2-act .v2-fish-msg span { color:#fff3d8; }
+body[data-evening] #v2-act button { color:#fff6df; background:#283348bd !important; }
+body[data-evening] #v2-act { border:none !important; box-shadow:none !important; backdrop-filter:none !important; }
+body[data-evening] #v2-act .v2-fish-row { display:inline-flex; width:auto; margin:0 auto; }
+body[data-evening] #v2-act .v2-fish-act { width:auto; }
+body[data-evening] #v2-act .v2-fish-msg b { font:18px/1.5 KaiTi,serif; }
 body[data-shade] #v2-act { background:transparent !important; border:none !important; box-shadow:none !important; backdrop-filter:none !important; color:white; text-shadow:0 1px 5px #213928; transition:opacity 2s; }
 body[data-shade] #v2-act .v2-fish-small { display:none; }
 body[data-shade] #v2-act .v2-fish-msg span { color:white; }
