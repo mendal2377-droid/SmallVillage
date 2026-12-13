@@ -40,6 +40,7 @@ const rev = (p) => [...p].reverse();
 
 // a routine: [from hour, to hour, what]; outside every entry the villager is indoors
 const ROUTINES = {
+  mother: [[16.8,18.6,{cook:true}]],
   grandpa: [[6, 12, {sit: [-58.2, 97.4, 0], fan: true}], [14.5, 20, {sit: [-58.2, 97.4, 0], fan: true}], [20, 21.5, {stand: [-58.6, 98.6, 0]}]],
   granny: [[7, 11, {sit: [-110.4, 99.9, 0.3]}], [15, 19.5, {sit: [-110.4, 99.9, 0.3]}]],
   shopkeeper: [[7, 21.5, {stand: [-116.7, 101.05, 0]}]],
@@ -59,9 +60,10 @@ const ROUTINES = {
 // villagers who borrow another's model (nobody here is a portrait of a real person)
 const TEMPLATE = {washer: 'woman', carrier: 'jacket', 'chat a': 'driver', 'chat b': 'young man'};
 // who stays out in rain or snow (the shop stays open; children love snow)
-const WEATHERPROOF = {shopkeeper: true, 'kid girl': 'snow', 'kid boy': 'snow', postman: true};
+const WEATHERPROOF = {mother:true, shopkeeper: true, 'kid girl': 'snow', 'kid boy': 'snow', postman: true};
 
 export const WHO = {
+  mother: {zh:'妈妈',en:'Mum',icon:'🏠'},
   grandpa: {zh: '老爷爷', en: 'Grandpa next door', icon: '👴'},
   granny: {zh: '奶奶', en: 'Granny', icon: '👵'},
   shopkeeper: {zh: '小卖部叔叔', en: 'The shopkeeper', icon: '🏪'},
@@ -80,6 +82,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 /** greetings as the child passes: [zh, en] */
 function greeting(id, c) {
+  if(id==='mother')return ['回来了？先洗手。','You’re home! Wash your hands first.'];
   if (id==='washer' && c.hour>=17.2) return ['抬抬脚，扫到你啦。','Lift your feet, here comes the broom.'];
   const G = {
     grandpa: [['娃，慢点跑！', 'Slow down, kid!'], ['又去哪儿玩呀？', 'Off to play again?'], ['吃了没？', 'Had your meal?']],
@@ -103,6 +106,11 @@ function greeting(id, c) {
 
 /** a conversation: lines [zh, en], chosen by season, hour, weather (and the errand hooks in ctx) */
 function conversation(id, c) {
+  if(id==='mother')return [
+    ['刚洗的西红柿，挑个红的。','I just washed those tomatoes. Pick a red one.'],
+    ['站这儿吃吧，汁儿别滴到褂子上。','Eat it here. Mind the juice on your shirt.'],
+    ['饭好了我喊你。','I’ll call you when supper’s ready.']
+  ];
   const S = c.season, h = c.hour;
   if(id==='washer' && h>=17.2)return [
     ['刚扫完，风又送来几片叶子。','Just swept here. The wind brought me a few more leaves.'],
@@ -168,7 +176,7 @@ function conversation(id, c) {
   return [...(L[id] || [['……', '…']])];
 }
 
-export function createPeople({sweepSound, scene, templates, walk, player, village, getHour, getMonth, getSky}) {
+export function createPeople({festivalOn, sweepSound, scene, templates, walk, player, village, getHour, getMonth, getSky}) {
   const data = village.data, ground = data.nav.ground;
   const root = new THREE.Group();
   root.name = 'villagers';
@@ -272,10 +280,16 @@ export function createPeople({sweepSound, scene, templates, walk, player, villag
     const wp = WEATHERPROOF[p.id];
     if (entry && c.wet && !(wp === true || (wp === 'snow' && c.snow))) entry = null;
     if (entry !== p.seg) { p.seg = entry; p.lag = 0; }
+    if(p.id==='mother' && festivalOn?.() && hour>=17.5)entry=null;
     if (!entry) { p.mode = 'in'; return; }
     const w = p.id==='grandpa' && c.season==='summer' && hour>=20 ? R[1][2] : entry[2];
     p.fan = Boolean(w.fan) && c.season === 'summer';
     p.chat = w.chat ?? null;
+    if(w.cook){
+      p.pos.set(-35.73,.42,109.48);
+      p.yaw=Math.PI/2;p.mode='cook';p.speed=0;
+      return;
+    }
     if (w.sweep) {
       const [x,z,yaw]=w.sweep;
       p.pos.set(x,floor(x,z),z);
@@ -342,6 +356,17 @@ export function createPeople({sweepSound, scene, templates, walk, player, villag
       P['forearm L'] && (P['forearm L'].rotation.x = 0.6);
       if (p.fan && P['forearm R']) { P['arm R'].rotation.x = 0.5; P['forearm R'].rotation.x = 1.3 + Math.sin(t * 3.7) * 0.31; P['forearm R'].rotation.z = Math.sin(t * 3.7) * 0.23; }
     }
+    if(p.mode==='cook'){
+      const stir=Math.sin(t*2.7),reach=.5+.5*Math.sin(t*.83);
+      P.torso.rotation.x=.13+.05*reach;
+      P.torso.rotation.y=.12*stir;
+      P.head.rotation.x=.35-.2*Math.abs(p.look);
+      P['arm L'].rotation.x=.86+.15*reach;
+      P['arm R'].rotation.x=1.05+.14*stir;
+      P['forearm L'].rotation.x=.88;
+      P['forearm R'].rotation.x=.69+.13*Math.cos(t*2.7);
+      P['forearm R'].rotation.z=.32*stir;
+    }
     if (p.mode === 'sit' && p.chat !== null && !p.talking) {
       // the two neighbours take turns: one talks with his hands, the other nods
       const mine = Math.floor(t / 4) % 2 === p.chat;
@@ -395,6 +420,10 @@ export function createPeople({sweepSound, scene, templates, walk, player, villag
     }
   }
 
+  function inReach(p){
+    if(p.id==='mother')return walk.feet<1 && player.position.x< -33.85 && player.position.x> -37 && player.position.z>107.65 && player.position.z<111.2;
+    return true;
+  }
   let talkWith = null, playTime=0;
   const kid = new THREE.Vector3();
   return {
@@ -404,7 +433,7 @@ export function createPeople({sweepSound, scene, templates, walk, player, villag
     nearest(r = 2.6) {
       let best = null, bd = r;
       for (const p of people) {
-        if (p.mode === 'in' || !p.shown) continue;
+        if (p.mode === 'in' || !p.shown || !inReach(p)) continue;
         const d = Math.hypot(p.pos.x - player.position.x, p.pos.z - player.position.z);
         if (d < bd) { bd = d; best = p; }
       }
@@ -420,7 +449,7 @@ export function createPeople({sweepSound, scene, templates, walk, player, villag
       for (const p of people) {
         const prev = p.pos.clone();
         const wasShown = p.shown;
-        place(p, hour, c, dt);
+        if(!(p.id==='mother' && p.talking))place(p, hour, c, dt);
         const out = p.mode !== 'in' && walk.enabled;
         const near = out && kid.distanceTo(p.pos) < 70;
         // walkers wait for the child instead of walking through him
@@ -449,13 +478,15 @@ export function createPeople({sweepSound, scene, templates, walk, player, villag
           const a = Math.atan2(-(kid.x - p.pos.x), -(kid.z - p.pos.z)) - p.yaw;
           want = THREE.MathUtils.clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.1, 1.1);
         }
+        if(p.mode==='cook')want=inReach(p) && d<2.8 ? want*.8 : 0;
         if(p.seatedVisitor)want=p.seatedVisitor==='lane' ? .44 : -.58;
         p.look = THREE.MathUtils.damp(p.look, want, 4, dt);
         p.hello = Math.max(0, (p.hello || 0) - dt);
         pose(p, t);
         // a greeting as the child passes
         p.greetT -= dt;
-        if (d < 5 && p.greetT <= 0 && !p.talking && !talkWith) { p.hello = 1.6; say(p, greeting(p.id, c)); p.greetT = 50 + Math.random() * 30; }
+        if(!inReach(p) && p.bubble && !p.talking)p.bubble.hidden=true;
+        if (inReach(p) && d < 5 && p.greetT <= 0 && !p.talking && !talkWith) { p.hello = 1.6; say(p, greeting(p.id, c)); p.greetT = 50 + Math.random() * 30; }
         if (p.bubble && !p.bubble.hidden) {
           if (!p.talking && (p.bubbleT -= dt) <= 0) p.bubble.hidden = true;
           tmp.set(p.pos.x, p.pos.y + p.hip * 2.15, p.pos.z).project(camera);

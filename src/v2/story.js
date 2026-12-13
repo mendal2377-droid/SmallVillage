@@ -338,6 +338,7 @@ export function createStory(ctx) {
       talkP = people.nearest();
       if (!talkP) return acts.stop();
       people.setTalking(talkP);
+      if(talkP.id==='mother')document.body.dataset.kitchenTalk='1';
       camSmooth.init = false;
       afterTalk = null;
       const hooks = talkHooks(talkP);
@@ -348,8 +349,15 @@ export function createStory(ctx) {
     update() {},
     press: () => nextLine(),
     release() {},
-    stop() { if (talkP?.bubble) talkP.bubble.hidden = true; people.setTalking(null); talkP = null; },
-    camera(cam, dt) { if (talkP) twoShot(cam, dt, life.kid.pos, talkP.pos); },
+    stop() { delete document.body.dataset.kitchenTalk; if (talkP?.bubble) talkP.bubble.hidden = true; people.setTalking(null); talkP = null; },
+    camera(cam, dt) {
+      if(talkP?.id==='mother'){
+        // Keep the conversation inside the narrow kitchen, at the child's eye.
+        life.child.root.visible=false;
+        cam.position.copy(player.position);
+        cam.lookAt(talkP.pos.x,talkP.pos.y+1.23,talkP.pos.z);
+      }else if(talkP)twoShot(cam,dt,life.kid.pos,talkP.pos);
+    },
   };
 
   const mum = {

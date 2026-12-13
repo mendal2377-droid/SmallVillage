@@ -283,7 +283,7 @@ monthSel.value = String(climate.month);
 // Phase 10: the villagers, the little open world (money, shop, errands, old things, supper) and the old camera
 const hourNow = () => climate.state.hour, monthNow = () => Number(monthSel.value), skyNow = () => climate.skyName();
 bootMark('villagers');
-people = createPeople({sweepSound: (x,z) => ambience?.sweep(x,z), scene, templates: villagerTemplates, walk, player, village, getHour: hourNow, getMonth: monthNow, getSky: skyNow});
+people = createPeople({festivalOn:()=>festival?.on, sweepSound: (x,z) => ambience?.sweep(x,z), scene, templates: villagerTemplates, walk, player, village, getHour: hourNow, getMonth: monthNow, getSky: skyNow});
 acts.all.push(createRooftop(acts.api,climate,()=>ambience));
 acts.all.push(createEvening(acts.api,people,hourNow,()=>ambience));
 bootMark('people');

@@ -335,7 +335,7 @@ body[data-still] :is(.v2-dock, .v2-money, .v2-radar, .v2-cal, .v2-goal, .v2-pati
   .v2-cal-chip, .v2-money { font-size: 12px; }
 }
 
-body:is([data-boat],[data-feed],[data-stones],[data-shade],[data-cat],[data-evening],[data-rooftop]) :is(.v2-dock,.v2-cal,.v2-coach,.v2-goal,.v2-radar,.v2-money,.v2-patience,.v2-hint,.v2-bubbles,.v2-toast,.v2-where) { display:none !important; }
+body:is([data-boat],[data-feed],[data-stones],[data-shade],[data-cat],[data-evening],[data-rooftop],[data-kitchen-talk]) :is(.v2-dock,.v2-cal,.v2-coach,.v2-goal,.v2-radar,.v2-money,.v2-patience,.v2-hint,.v2-bubbles,.v2-toast,.v2-where) { display:none !important; }
 body[data-rooftop] :is(.v2-back,.v2-restore,.v2-memory) {display:none!important}
 body[data-rooftop] #v2-act {top:max(14px,env(safe-area-inset-top));bottom:auto;left:auto;right:14px;transform:none;
   width:auto;display:flex;align-items:center;padding:0;background:transparent!important;box-shadow:none!important;border:none!important;

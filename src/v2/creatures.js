@@ -200,7 +200,40 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
   // The red pedestrian gate is half-way down the lane. Leave the opening clear.
   const byGate = new THREE.Vector3(-38.04, nav.ground, 114.1);
   const meetingSpot = new THREE.Vector3();
+  // Inside the house follow the child's actual path around door jambs and
+  // the half landing. Keep each sample's own floor height.
+  const trail=[];
+  const nearHome=p=>p.x>-39.6 && p.x< -24.8 && p.z>100.8 && p.z<115.5;
+  function followHome(dt,t){
+    if(!nearHome(kid.pos) || dog.greeting){trail.length=0;return false;}
+    const last=trail.at(-1);
+    if(last && last.distanceTo(kid.pos)>1.5)trail.length=0;
+    if(!trail.length){
+      if(dog.pos.distanceTo(kid.pos)>3 || Math.abs(dog.pos.y-kid.pos.y)>.6)dog.pos.copy(kid.pos);
+      dog.goal=null;
+      trail.push(kid.pos.clone());
+    }else if(last.distanceToSquared(kid.pos)>.012)trail.push(kid.pos.clone());
+    let remaining=dog.pos.distanceTo(trail[0]);
+    for(let i=1;i<trail.length;i++)remaining+=trail[i].distanceTo(trail[i-1]);
+    const speed=Math.min(5.5,Math.max(0,(remaining-.87)*5));
+    let stride=dt*speed;
+    while(stride>0 && trail.length){
+      const target=trail[0],d=dog.pos.distanceTo(target);
+      if(d<.001){trail.shift();continue;}
+      dog.yaw=lerpAngle(dog.yaw,Math.atan2(dog.pos.x-target.x,dog.pos.z-target.z),1-Math.exp(-11*dt));
+      dog.pos.lerp(target,Math.min(1,stride/d));
+      stride-=d;
+      if(stride>=0)trail.shift();
+    }
+    dog.speed=speed;dog.phase+=speed*dt*4.2;
+    dog.idle=speed<.1?dog.idle+dt:0;
+    dog.sit=THREE.MathUtils.damp(dog.sit,dog.idle>1.3 && !walk.stairs?1:0,5,dt);
+    dogRig.root.position.copy(dog.pos);dogRig.root.rotation.y=dog.yaw;
+    POSE.quad(dogRig,t,speed,dog.phase,{sit:dog.sit,wag:.74});
+    return true;
+  }
   function meetAtHome() {
+    trail.length=0;
     dog.speed = dog.idle = dog.sniff = dog.sit = 0;
     dog.goal = null;
     dog.greeting = null;
@@ -210,6 +243,13 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
       dog.yaw = Math.atan2(byGate.x - kid.pos.x, byGate.z - kid.pos.z);
       dog.sit = 1;
       dog.greeting = 'waiting';
+    } else if(nearHome(kid.pos)){
+      dog.pos.copy(kid.pos);
+      for(const side of [-1,1]){
+        const x=kid.pos.x+side*.68,z=kid.pos.z+.48;
+        const height=walk.standAt(x,z,kid.pos.y);
+        if(height!==undefined && clearLine(kid.pos,{x,z})){dog.pos.set(x,height,z);break;}
+      }
     } else placeDog(kid.pos, 14);
   }
 
@@ -240,6 +280,7 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
   function updateDog(dt, t) {
     if (!dog.active) return;
     if (dog.ride) {
+      trail.length=0;
       dog.greeting = null;  // riding along (the tricycle's cargo bed): sit, wag and look ahead
       dog.pos.copy(dog.ride.pos);
       dogRig.root.position.copy(dog.ride.pos);
@@ -247,6 +288,7 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
       POSE.quad(dogRig, t, 0, dog.phase, {sit: 1, wag: 0.9});
       return;
     }
+    if(followHome(dt,t))return;
     const fw = new THREE.Vector3(-Math.sin(walk.yaw), 0, -Math.cos(walk.yaw));
     const side = new THREE.Vector3(-fw.z, 0, fw.x);
     const heel = kid.pos.clone().addScaledVector(fw, -1.3).addScaledVector(side, 0.8);
