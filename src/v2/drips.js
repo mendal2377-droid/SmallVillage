@@ -5,6 +5,10 @@ export function createDrips(scene,ambience){
   const slots=[2,9,17,25,29,36,42,51].map((tile,i)=>({
     x:-58.65+.172*tile, age:-i*.19, floor:tile>=32?.145:.112,
   }));
+  return fallingDrops(scene,slots,2.93,97.405,-54,19,(d,z)=>ambience.drip(d.x,z));
+}
+
+export function fallingDrops(scene,slots,height,zLine,center,radius,impact){
   const batch=geometry=>{
     const mesh=new THREE.InstancedMesh(geometry,new THREE.MeshBasicMaterial({
       color:0xf1faff,transparent:true,opacity:.73,depthWrite:false,
@@ -21,7 +25,7 @@ export function createDrips(scene,ambience){
   return (dt,camera,state)=>{
     const {x,y,z}=camera.position;
     const amount=Math.max(state.rain,state.afterRain);
-    if(amount<.04 || y>12 || Math.hypot(x+54,z-97)>19){
+    if(amount<.04 || y>12 || Math.hypot(x-center,z-zLine)>radius){
       drops.visible=rings.visible=false;
       return;
     }
@@ -30,20 +34,20 @@ export function createDrips(scene,ambience){
       const before=d.age;
       d.age+=dt;
       if(d.age<0)continue;
-      const fall=Math.sqrt(2*(2.93-d.floor)/9.81);
+      const fall=Math.sqrt(2*(height-d.floor)/9.81);
       if(d.age<fall){
-        const h=2.93-4.905*d.age*d.age;
-        m.makeScale(.017,.028+.085*d.age,.017).setPosition(d.x,h,97.405);
+        const h=height-4.905*d.age*d.age;
+        m.makeScale(.017,.028+.085*d.age,.017).setPosition(d.x,h,zLine);
         drops.setMatrixAt(drops.count++,m);
       }else{
-        if(before<fall)ambience.drip(d.x,97.405);
+        if(before<fall)impact(d,zLine);
         const u=(d.age-fall)/.48;
         if(u>=1){
-          d.age=-(.3+Math.random()*2.6)/amount;
+          d.age=-(.3+Math.random()*(d.basin?.54:2.6))/amount;
           continue;
         }
-        const r=.025+.125*u;
-        m.makeScale(r,1,r).setPosition(d.x,d.floor,97.405);
+        const r=.025+(d.basin?.19:.125)*u;
+        m.makeScale(r,1,r).setPosition(d.x,d.floor,zLine);
         rings.setMatrixAt(rings.count++,m);
       }
     }

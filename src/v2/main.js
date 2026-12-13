@@ -31,6 +31,7 @@ import {createFishing} from './fishing.js';
 import {createActivities} from './activities.js';
 import {createClimate} from './climate.js';
 import {prepareLamps, createNightLights} from './nightlights.js';
+import {createEaves} from './acts/eaves.js';
 import {createRooftop} from './acts/rooftop.js';
 import {createEvening} from './acts/evening.js';
 import {createDrips} from './drips.js';
@@ -284,6 +285,7 @@ monthSel.value = String(climate.month);
 const hourNow = () => climate.state.hour, monthNow = () => Number(monthSel.value), skyNow = () => climate.skyName();
 bootMark('villagers');
 people = createPeople({festivalOn:()=>festival?.on, sweepSound: (x,z) => ambience?.sweep(x,z), scene, templates: villagerTemplates, walk, player, village, getHour: hourNow, getMonth: monthNow, getSky: skyNow});
+acts.all.push(createEaves(acts.api,climate,()=>ambience));
 acts.all.push(createRooftop(acts.api,climate,()=>ambience));
 acts.all.push(createEvening(acts.api,people,hourNow,()=>ambience));
 bootMark('people');
@@ -325,7 +327,8 @@ let pondNear = 999, pondT = 0;
 ambience = createAmbience({button: climate.soundBtn, getState: () => {
   const st = climate.state;
   return {month: st.month, hour: st.hour, el: st.sun.el, weather: st.override ? 'clear' : st.weather, wind: st.wind, rain: st.rain, afterRain: st.afterRain,
-    supper:supperAt(st.hour), listener: walk.enabled ? player : null,
+    supper:supperAt(st.hour), underEaves:acts.current?.id==='eaves',
+    listener: walk.enabled ? (acts.current?.id==='eaves'?camera:player) : null,
     nearWater: pondNear, outdoors: camera.position.y < 60};
 }});
 

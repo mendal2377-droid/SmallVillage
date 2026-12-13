@@ -224,9 +224,23 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, th
     }
   }
   const windDir = new THREE.Vector2(0.8, 0.6).normalize();
+  // Test only roofs overlapping the local weather box, once per frame.
+  const roofs=[];
+  function covered(x,y,z){
+    for(const {rect:r,roof} of roofs)
+      if(y<roof && x>=r[0] && z>=r[1] && x<=r[2] && z<=r[3])return true;
+    return false;
+  }
   function stepFx(dt, cam) {
     ensureFx();
     const ox = cam.position.x - BOX / 2, oz = cam.position.z - BOX / 2, oy = Math.max(cam.position.y - 6, data.nav.ground);
+    roofs.length=0;
+    if(S.rain>.02 || S.weather==='snow'){
+      for(const s of data.nav.shelters||[]){
+        const r=s.rect;
+        if(s.roof>oy && r[2]>=ox && r[0]<=ox+BOX && r[3]>=oz && r[1]<=oz+BOX)roofs.push(s);
+      }
+    }
     rain.mesh.visible = S.rain > 0.02;
     if (rain.mesh.visible) {
       const P = rain.mesh.geometry.attributes.position.array, D = rain.drops;
@@ -238,7 +252,7 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, th
         x = ((x % BOX) + BOX) % BOX; z = ((z % BOX) + BOX) % BOX;
         D[i * 3] = x; D[i * 3 + 1] = y; D[i * 3 + 2] = z;
         const wx = ox + x, wy = oy + y, wz = oz + z;
-        const k = i < shown ? 0.05 : 0;  // streak length along the fall
+        const k = i < shown && !covered(wx,wy,wz) ? 0.05 : 0;  // streak length along the fall
         P.set([wx, wy, wz, wx - vx * k, wy + vy * k, wz - vz * k], i * 6);
       }
       rain.mesh.geometry.attributes.position.needsUpdate = true;
@@ -253,7 +267,7 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, th
         if (y < 0) y += BOXH;
         x = ((x % BOX) + BOX) % BOX; z = ((z % BOX) + BOX) % BOX;
         F[i * 4] = x; F[i * 4 + 1] = y; F[i * 4 + 2] = z;
-        P.set([ox + x, oy + y, oz + z], i * 3);
+        P.set([ox + x, covered(ox+x,oy+y,oz+z) ? -100 : oy+y, oz + z], i * 3);
       }
       snow.mesh.geometry.attributes.position.needsUpdate = true;
     }

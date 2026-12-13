@@ -185,6 +185,15 @@ export function createAmbience({getState, button}) {
         blip(hz,hz*.996,.31,volume,'triangle',[0,.31,.52,1.07,1.42][i],ear.pan);
       }
     },
+    basinDrop(x,z){
+      if(!master || !enabled)return;
+      const ear=relative(x,z);
+      if(!ear || ear.d>9)return;
+      const f=815+65*rnd(),v=.084/(1+ear.d*.6);
+      blip(f*.56,f,.075,v,'sine',0,ear.pan);
+      blip(f,f*.985,.42,v*.38,'sine',.018,ear.pan);
+      blip(f*2.35,f*2.33,.18,v*.09,'sine',.015,ear.pan);
+    },
     drip(x,z) {
       if(!master || !enabled)return;
       const ear=relative(x,z);
@@ -298,7 +307,7 @@ export function createAmbience({getState, button}) {
       const wet = weather === 'rain' || weather === 'storm';
       set(wind.g, (0.015 + w * 0.09) * (outdoors ? 1 : 0.4));
       wind.f.frequency.setTargetAtTime(300 + w * 400, ctx.currentTime, 0.5);
-      set(rain.g, r * 0.12);
+      set(rain.g, r * (st.underEaves ? .061 : .12));
       // A slow swell for the bank, faster irregular gusts in the leaves.
       const time = ctx.currentTime;
       const bank = listener ? Math.max(0, 1 - nearWater/38) : 0;

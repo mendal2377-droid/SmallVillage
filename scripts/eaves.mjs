@@ -1,0 +1,53 @@
+import {chromium} from '@playwright/test';
+import {preview} from 'vite';
+import assert from 'node:assert/strict';
+const server = await preview({preview:{host:'127.0.0.1',port:4186,strictPort:true}});
+let browser;
+try {
+ browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const page=await browser.newPage({viewport:{width:850,height:520}});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ await page.goto('http://127.0.0.1:4186/?month=7&hour=13&weather=clear&quality=low');
+ await page.waitForSelector('[data-full]',{state:'attached',timeout:60000});
+ await page.locator('#v2-map .v2-pin-home').first().click();
+ await page.keyboard.press('Space');
+ await page.waitForSelector('[data-navigation-mode="walk"]');
+ await page.evaluate(()=>{__sv2.build.skip();__sv2.setFirstPerson(true)});
+ await page.evaluate(()=>{
+   const v=__sv2;
+   v.startWalking(-31.25,106.74,Math.PI);
+   v.setFirstPerson(true);
+   const sound=v.ambience(),drop=sound.basinDrop;
+   window.hits=0;
+   sound.basinDrop=(...args)=>{window.hits++;drop(...args)};
+   v.setWeather('rain');
+ });
+ const offer=page.locator('.v2-offer').filter({hasText:'Listen to rain'});
+ await offer.click({timeout:15000});
+ await page.waitForFunction(()=>window.hits>1 && __sv2.acts().api.diary.eaves?.month===7);
+ const shot=async n=>{
+   await page.mouse.move(14,480);
+   await page.waitForTimeout(1400);
+   await page.screenshot({path:'test-results/eaves-'+n+'.png'});
+ };
+ await shot('yard');
+ await page.keyboard.press('e');
+ await page.waitForTimeout(1700);
+ await page.waitForFunction(()=>__sv2.scene.getObjectByName('Rain basin').children[3].material.uniforms.age.value<.18);
+ await page.screenshot({path:'test-results/eaves-water.png'});
+ await page.setViewportSize({width:390,height:790});
+ await page.evaluate(()=>__sv2.setWeather('clear'));
+ await page.waitForFunction(()=>__sv2.climate().state.rain<.04);
+ await page.evaluate(()=>window.hits=0);
+ await page.waitForFunction(()=>window.hits>0);
+ await shot('after');
+ await page.locator('#v2-act .v2-fish-act').click();
+ await shot('phone');
+ await page.locator('#v2-act .v2-act-stop').click();
+ await page.waitForFunction(()=>!__sv2.walk.paused && !document.body.dataset.eaves);
+ await page.evaluate(()=>__sv2.walk.place(-31.25,5.39,106.74));
+ await offer.waitFor({state:'hidden',timeout:5000});
+ assert.deepEqual(errors,[]);
+}finally{await browser?.close();await server.close()}
