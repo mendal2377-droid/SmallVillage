@@ -63,7 +63,7 @@ export function createRooftop(api,climate,audio){
       turnStart=-10;age=sky=0;turned=called=false;nextTune=7;
       from.copy(api.camera.position);rotation.copy(api.camera.quaternion);
       standing.copy(api.player.position);standing.y=api.walk.feet;
-      startYaw=api.walk.yaw;
+      startYaw=api.life.child.root.rotation.y;
       api.action('抬头 · Look up');
       api.breeze();
       caption('屋顶上，风先凉下来。','The breeze cooled the roof first.',4.5);

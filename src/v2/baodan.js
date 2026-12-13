@@ -108,6 +108,11 @@ export function wearBaoDan(rig, gltf, {material = null, height = null} = {}) {
   for (const b of allBones) snap.set(b, {q: new THREE.Quaternion(), p: new THREE.Vector3()});
   const sm = (x) => x * x * (3 - 2 * x);
 
+  // The mixer can skip writing unchanged tracks. Restore its clean output
+  // before the next tick so gestures and crossfades never feed back into it.
+  const cleanPose = allBones.map(b => ({b, q: b.quaternion.clone(), p: b.position.clone()}));
+  const head = bone('head'), spine = bone('spine');
+
   // ---- the face
   const dict = mesh.morphTargetDictionary || {}, infl = mesh.morphTargetInfluences || [];
   const face = (name, v) => { const i = dict[name]; if (i !== undefined) infl[i] = v; };
@@ -119,7 +124,7 @@ export function wearBaoDan(rig, gltf, {material = null, height = null} = {}) {
     /** start a jump (only seen while walking about freely) */
     jump() { if (jumpT < 0 && act.Jump) { jumpT = 0; act.Jump.reset().play(); } },
     get jumping() { return jumpT >= 0; },
-    sync({speed = 0, mood = null, free = false} = {}) {
+    sync({speed = 0, mood = null, free = false, gesture = null} = {}) {
       const now = performance.now() / 1000, dt = Math.min(0.1, now - t0);
       t0 = now;
       const want = free && act.Walk ? 'clips' : 'puppet';
@@ -128,10 +133,21 @@ export function wearBaoDan(rig, gltf, {material = null, height = null} = {}) {
         mode = want;
         if (mode === 'puppet') { jumpT = -1; act.Jump?.stop(); }
       }
-      if (mode === 'clips') this.playClips(speed, dt); else this.puppet();
+      if (mode === 'clips') {
+        if (gesture) for (const {b,q,p} of cleanPose) { b.quaternion.copy(q); b.position.copy(p); }
+        this.playClips(speed, dt);
+        if (gesture) {
+          for (const {b,q,p} of cleanPose) { q.copy(b.quaternion); p.copy(b.position); }
+          if (jumpT < 0) {
+            spine.rotateZ(-gesture.lean);
+            head.rotateY(gesture.look);
+            head.rotateX(-gesture.tilt);
+          }
+        }
+      } else this.puppet();
       if (blendK < 1) {
         // a short crossfade from the last pose of the other mode
-        blendK = Math.min(1, blendK + dt / 0.25);
+        blendK = Math.min(1, blendK + dt / (gesture && mode === 'clips' && speed < .2 ? .4 : .25));
         const k = sm(blendK);
         for (const b of allBones) { const S = snap.get(b); b.quaternion.slerpQuaternions(S.q, b.quaternion.clone(), k); b.position.lerpVectors(S.p, b.position.clone(), k); }
       }

@@ -524,12 +524,45 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
     quad: (rig, a) => POSE.quad(rig, performance.now() / 1000 + a.t0, a.speed, a.phase, {wag: a.sp === 'cat' ? 0.15 : 0.3}),
   };
 
+  // Keep the last travel heading when the keys are released. Looking around
+  // while stationary turns him by the same angle as the camera.
+  const gesture = {look: 0, tilt: 0, lean: 0};
+  let heading = 0, lastYaw = 0, still = 0;
+  function faceTravel(dx, dz, dt) {
+    const moving = Math.hypot(dx, dz) > dt * .04;
+    const followHeading = () => {
+      const body = child.root.rotation;
+      const turn = lerpAngle(body.y, heading, 1) - body.y;
+      body.y += THREE.MathUtils.clamp(turn * (1 - Math.exp(-13 * dt)), -10 * dt, 10 * dt);
+      return turn;
+    };
+    if (posture || firstPerson || walk.paused) {
+      heading = walk.yaw;
+      if (firstPerson && !posture) child.root.rotation.y = heading;
+      else followHeading();
+      still = gesture.look = gesture.tilt = gesture.lean = 0;
+    } else {
+      heading = moving ? Math.atan2(-dx, -dz) : heading + walk.yaw - lastYaw;
+      const turn = followHeading();
+      still = moving ? 0 : still + dt;
+      // A quick look across the lane, then a smaller glance up a few seconds later.
+      const beat = still % 17;
+      const glance = (at, length) => Math.sin(Math.PI * THREE.MathUtils.clamp((beat - at) / length, 0, 1)) ** 2;
+      const across = glance(3, 3.4), up = glance(10, 4);
+      const damp = THREE.MathUtils.damp;
+      gesture.look = damp(gesture.look, THREE.MathUtils.clamp(turn * .45, -.38, .38) + .43 * across - .29 * up, 12, dt);
+      gesture.tilt = damp(gesture.tilt, .17 * up - .05 * across, 7, dt);
+      gesture.lean = damp(gesture.lean, .048 * across - .035 * up, 6, dt);
+    }
+    lastYaw = walk.yaw;
+  }
+
   let enabled = false, firstPerson = false, posture = null;
   return {
     /** an activity pose applied on top of the walking pose (fishing), or null */
     setPosture(fn) { posture = fn; },
     get posture() { return posture; },
-    child, dogRig, kid, dog, placeDog,
+    child, dogRig, kid, dog, placeDog, gesture,
     /** the ducks and geese on the water (for their wakes) */
     swimmers: () => animals.filter((a) => a.pose === 'swim'),
     get firstPerson() { return firstPerson; },
@@ -538,6 +571,8 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
       enabled = true;
       kid.pos.set(player.position.x, (walk.feet ?? nav.ground), player.position.z);
       kid.last.copy(kid.pos);
+      kid.speed = kid.phase = still = gesture.look = gesture.tilt = gesture.lean = 0;
+      heading = lastYaw = child.root.rotation.y = walk.yaw;
       child.root.visible = !firstPerson;
       dog.active = true;
       dogRig.root.visible = true;
@@ -553,14 +588,22 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
     update(dt, t) {
       if (enabled) {
         kid.pos.set(player.position.x, walk.feet ?? nav.ground, player.position.z);
-        const moved = Math.hypot(kid.pos.x - kid.last.x, kid.pos.z - kid.last.z);
+        const dx = kid.pos.x - kid.last.x, dz = kid.pos.z - kid.last.z;
+        const moved = Math.hypot(dx, dz);
+        faceTravel(dx, dz, dt);
         kid.speed = THREE.MathUtils.damp(kid.speed, dt > 0 ? moved / dt : 0, 10, dt);
         kid.last.copy(kid.pos);
         kid.phase += moved * 3.1;
         child.root.position.copy(kid.pos);
-        child.root.rotation.y = walk.yaw;
         POSE.biped(child, t, kid.speed, kid.phase);
-        posture?.(child, t);
+        if (posture) {
+          posture(child, t);
+          heading = child.root.rotation.y;
+        } else {
+          child.parts.head.rotation.y += gesture.look;
+          child.parts.head.rotation.x += gesture.tilt;
+          child.parts.torso.rotation.z += gesture.lean;
+        }
         updateDog(dt, t);
         refill(kid.pos);
       }

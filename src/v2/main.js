@@ -258,7 +258,7 @@ try {
 // free: just walking about (no activity, no fishing, no posture, the child upright): his own clips play
 const freeWalking = () => walk.enabled && !glider.active && !acts?.active && !fishing?.active && !life.posture &&
   Math.abs(life.child.root.rotation.x) + Math.abs(life.child.root.rotation.z) < 1e-3;
-const syncAvatar = () => avatar?.sync({speed: life.kid?.speed ?? 0, mood: life.mood ?? null, free: freeWalking()});
+const syncAvatar = () => avatar?.sync({speed: life.kid?.speed ?? 0, mood: life.mood ?? null, free: freeWalking(), gesture: life.gesture});
 addEventListener('keydown', (e) => {
   if (e.code === 'Space' && !e.repeat && !e.target.closest?.('input, textarea, select') && freeWalking()) avatar?.jump();
 });
