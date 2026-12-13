@@ -68,6 +68,23 @@ try {
  assert.ok(await page.evaluate(()=>__sv2.acts().api.diary.valley?.rescued));
  await page.locator('[data-resume]').click();
  await page.waitForFunction(()=>document.querySelector('#valley strong').textContent.includes('0/3'));
+ // Look at the frog and butterfly in the live level from a closer camera.
+ await page.setViewportSize({width:850,height:520});
+ await page.evaluate(()=>{
+   const r=__sv2.renderer, render=r.render;
+   document.querySelector('#valley').style.visibility='hidden';
+   r.render=function(scene,camera){
+     if(camera!==__sv2.camera){
+       camera.position.set(-15,2.1,12);
+       camera.lookAt(-17,1.55,6);
+     }
+     return render.call(this,scene,camera);
+   };
+   window.restoreView=()=>{r.render=render;document.querySelector('#valley').style.visibility=''};
+ });
+ await page.waitForTimeout(600);
+ await page.screenshot({path:'test-results/valley-frog.png'});
+ await page.evaluate(()=>window.restoreView());
  await page.locator('#valley header button').first().click();
  await page.waitForFunction(()=>!__sv2.walk.paused && !__sv2.acts().active);
  assert.deepEqual(errors,[]);

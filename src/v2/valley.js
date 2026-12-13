@@ -1,3 +1,5 @@
+import {wildlife} from './wildlife.js';
+import {ferns} from './ferns.js';
 import {herd} from './dinosaurs.js';
 import * as T from 'three';
 const {sin,cos,PI,hypot,atan2}=Math;
@@ -27,11 +29,30 @@ function palette(scene,capacity){
   }};
 }
 
-function landscape(scene){
+function landscape(scene,flora){
   const {paint:b,origin,flush}=palette(scene,3500);
   let seed=173;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
-  const floor=new T.Mesh(new T.CircleGeometry(100,96),new T.MeshLambertMaterial({color:0x9cc957}));
+  // Paint the clearing and soft plant shadows once, in the same coordinates as the roots.
+  const grass=document.createElement('canvas');grass.width=grass.height=1536;
+  const ground=grass.getContext('2d');
+  ground.fillStyle='#95bd57';ground.fillRect(0,0,1536,1536);
+  ground.translate(768,768);ground.scale(16,16);
+  function patch(x,z,r,rgb){
+    const shade=ground.createRadialGradient(x,z,0,x,z,r);
+    shade.addColorStop(0,'rgba('+rgb+',.72)');shade.addColorStop(1,'rgba('+rgb+',0)');
+    ground.fillStyle=shade;ground.fillRect(x-r,z-r,2*r,2*r);
+  }
+  let noise=879;
+  const speck=()=> (noise=noise*16807%2147483647)/2147483647;
+  for(let i=0;i<350;i++)patch(speck()*90-45,speck()*90-45,1+speck()*6,i%3?'172,208,85':'67,143,74');
+  for(let i=0;i<32000;i++){
+    ground.fillStyle=i%2?'#fffba329':'#3b772425';
+    ground.fillRect(speck()*84-42,speck()*84-42,.03+speck()*.13,.065);
+  }
+  for(const [x,z] of [[-17,6],[18,-16]])patch(x,z,8,'23,109,87');
+  const groundMap=new T.CanvasTexture(grass);groundMap.colorSpace=T.SRGBColorSpace;
+  const floor=new T.Mesh(new T.PlaneGeometry(96,96),new T.MeshLambertMaterial({map:groundMap}));
   floor.rotation.x=-PI/2;scene.add(floor);
   for(let i=0;i<70;i++){
     const a=i*2.4,r=44+rand()*13;
@@ -40,25 +61,28 @@ function landscape(scene){
     b(0x549d52,0,5,-4,5,4,5);
     b(0xfff8dc,0,19+rand()*15,9,11,2,4,0,0,0,4);
   }
+  const ponds=[[-17,6],[18,-16]];
+  const inWater=(x,z)=>ponds.some(([px,pz])=>((x-px)/6.4)**2+((z-pz)/4.4)**2<1);
   for(let i=0;i<56;i++){
     const a=i*2.4,r=i<40?35+rand()*5:16+rand()*14;
     const x=r*sin(a),z=r*cos(a);
     if(Math.abs(x)<6 || (z>19 && r<34))continue;
     origin(x,z,a);
     const h=6+rand()*8;
+    if(inWater(x,z))continue;
     b(0x925d38,0,h/2,0,.39,h,.39,.04,0,0,1);
-    for(let j=0;j<8;j++){
-      const q=j*PI/4;
-      b(j%2?0x1e9066:0x56af50,2*sin(q),h,2*cos(q),1.34,.48,3,.1,.16,q,3);
-    }
+    flora.plant(x,h,z,5.4,true,true);
+    patch(x,z,5,'31,100,60');
   }
   for(let i=0;i<280;i++){
     const a=rand()*PI*2,r=rand()*36;
     origin(sin(a)*r,cos(a)*r,a);
-    b(i%2?0x85ba49:0xaecc54,0,.005,0,1+rand()*2,.015,1+rand()*2);
     const size=.16+rand()*.52;
+    if(inWater(sin(a)*r,cos(a)*r))continue;
     if(Math.abs(sin(a)*r)<3.2 && Math.abs(cos(a)*r-22)<3)continue;
-    for(let j=-1;j<=1;j++)b(j?0x509a42:0x7cba37,j*.23,.28,0,.18,size,.13,-j*.68,0,0,3);
+    patch(sin(a)*r,cos(a)*r,size+.76,'44,102,43');
+    flora.plant(sin(a)*r,.02,cos(a)*r,.52+size*.84,false,i%8===1);
+    if(i%4===0)b(0x488036,0,(size+.24)/2,0,.026,size+.24,.026,0,0,0,1);
     if(i%4===0)for(let j=0;j<5;j++)b(i%8?honey:0xff7777,.12*cos(j*1.26),size+.24,.12*sin(j*1.26),.116,.09,.116);
   }
   // Three landmarks you can recognise even without the compass.
@@ -81,7 +105,7 @@ function landscape(scene){
   b(0x65dee3,0,5,3.04,5,10,.35,0,0,0,2);
   b(0x5bd1d6,0,.04,3.3,6,.14,2);
   origin();
-  for(const [x,z] of [[-17,6],[18,-16]]){
+  for(const [x,z] of ponds){
     b(0x42bece,x,.04,z,6,.07,4);
     for(let j=0;j<8;j++)b(0x318a62,x+4*sin(j),.12,z+2*cos(j),.72,.05,.6);
   }
@@ -103,7 +127,9 @@ export function valley(api,renderer,ambience,arch){
   scene.add(new T.HemisphereLight(0xfff6df,0xa1c59a,1.85));
   const sun=new T.DirectionalLight(0xfff0c9,2.05);
   sun.position.set(-12,24,10);scene.add(sun);
-  landscape(scene);
+  const flora=ferns(scene),critters=wildlife(scene);
+  const {ant,butterfly}=critters;
+  landscape(scene,flora);
   const gate=arch();gate.position.z=26;gate.rotation.y=PI;scene.add(gate);
   const {paint:b,origin,reset,flush}=palette(scene,1200);
   const panel=document.createElement('section');
@@ -277,38 +303,9 @@ export function valley(api,renderer,ambience,arch){
   }
 
   function shadow(r){b(0x618b46,0,.044,0,r,.025,r*.7);}
-  function eyes(x,y,z,r){
-    for(const side of [-1,1]){
-      b(cream,side*x,y,z,r);
-      b(ink,side*x,y,z-r*.53,r*.66);
-      b(0xffffff,side*x+.16*r,y+.19*r,z-r*1.15,r*.2);
-    }
-  }
   const dinos=herd(scene), dinosaur=dinos.draw;
-  function ant(e){
-    const p=e.p;origin(p.x,p.z,e.a);shadow(1.35);
-    for(let i=-1;i<=1;i++){
-      b(i===1?0x673250:0xa24337,0,.86,i*.82,.65,.61,.76);
-      for(const s of [-1,1])b(ink,s*.88,.48,i*.71+.13*sin(t*9+s+i),.085,1.51,.085,s*.93,0,0,1);
-    }
-    eyes(.32,1,-1.28,.18);
-    for(const s of [-1,1])b(ink,s*.38,1.65,-.99,.04,.86,.04,-s*.43,0,0,1);
-  }
-  function butterfly(x,y,z,a,s){
-    origin(x,z,a,y,s);
-    b(ink,0,0,0,.13,.15,.64);
-    for(const k of [-1,1]){
-      const f=.36+.57*sin(t*5+a),c=cos(f),h=sin(f);
-      for(const j of [-1,1]){
-        const size=j===1?.72:1;
-        b(ink,k*c*size,h*size,j*.48,size,.095,.73,k*f);
-        b(j===1?0x44dbd1:0x39a3ff,k*c*size,h*size+.018,j*.48,size*.85,.11,.59,k*f);
-        b(honey,k*c*size*1.34,h*size*1.34+.06,j*.48,.19,.112,.19,k*f);
-      }
-    }
-  }
   function draw(){
-    reset();dinos.start(t);
+    reset();dinos.start(t);critters.begin(t);flora.update(t);
     const {x,z}=hero;
     if(mode!=='won')drawHero(x,z);
     drawWorld(x,z);
@@ -349,11 +346,8 @@ export function valley(api,renderer,ambience,arch){
       else {b(red,0,y,0,.11,.36,.11);b(red,0,y-.5,0,.1);}
     }
     for(const f of frogs){
-      origin(f.x,f.z,atan2(f.x-x,f.z-z),.55*Math.max(0,sin(t*2))**4);
-      b(0x51bd58,0,1,0,1.65,1.08,1.19);
-      b(cream,0,.74,-.66,1.23,.68,.64);
-      for(const s of [-1,1])b(0x369749,s*1.28,.48,0,.72,.52,.86);
-      eyes(.81,1.87,-.55,.46);
+      critters.frog(f,x,z);
+      origin(f.x,f.z,atan2(f.x-x,f.z-z));
       for(const a of [0,PI/2])b(jade,0,3.12,0,.75,.23,.22,a,0,0,2);
     }
     for(const p of eggs)if(!p.found){
@@ -362,10 +356,10 @@ export function valley(api,renderer,ambience,arch){
       for(let i=0;i<9;i++)b(0x148b84,.72*sin(i*2.4),1.04+i*.11,.72*cos(i*2.4),.18);
       for(let i=0;i<6;i++)b(0xffeb73,.83*sin(t+i),3+i*.69,.83*cos(t+i),.13,.2,.13,0,0,0,4);
     }
-    aim.subVectors(focus,hero).clampLength(0,4);
+    aim.subVectors(focus,hero).clampLength(0,camera.aspect<1?Math.min(4,camera.aspect*3.05):4);
     if(mode!=='won'){
       const behind=aim.x*sin(yaw)+aim.z*cos(yaw);
-      const size=.61*(1-T.MathUtils.smoothstep(behind,1,3.3));
+      const size=(camera.aspect<1?.46:.61)*(1-T.MathUtils.smoothstep(behind,1,3.3));
       if(size>.02)butterfly(x+aim.x,2.27+.32*sin(t*2),z+aim.z,atan2(-aim.x,-aim.z),size);
     }
     butterfly(6*sin(t*.41),5+cos(t),-4,.43,1.7);
@@ -387,7 +381,7 @@ export function valley(api,renderer,ambience,arch){
     if(mode==='won'){
       for(let i=-1;i<=1;i++)dinosaur({x:i*1.87,z:22+.33*Math.abs(i)},PI-i*.084,[0x31ac94,0xf29a3e,0xe47481][i+1],true,t*5+i,.49,true);
     }
-    dinos.finish();flush();
+    dinos.finish();critters.finish();flush();
     const aspect=renderer.domElement.clientWidth/renderer.domElement.clientHeight;
     if(camera.aspect!==aspect){camera.aspect=aspect;camera.updateProjectionMatrix();}
     const dist=aspect<1?9.2:7.5;
