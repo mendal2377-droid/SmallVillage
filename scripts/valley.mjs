@@ -27,6 +27,16 @@ try {
  await page.waitForTimeout(1100);
  await page.screenshot({path:'test-results/valley.png'});
  const field=page.locator('#valley'),marker=page.locator('.v-mark');
+ // Plain left click must override auto aim, even without a prior right click.
+ async function expectAim(x,y){
+   await page.waitForFunction(([x,y])=>{
+     const r=document.querySelector('.v-mark').getBoundingClientRect();
+     return Math.abs(r.x+r.width/2-x)<2 && Math.abs(r.y+r.height/2-y)<2;
+   },[x,y],{timeout:3000});
+ }
+ await page.mouse.click(160,330);
+ await expectAim(160,330);
+ await page.screenshot({path:'test-results/valley-left.png'});
  await page.mouse.move(660,320);
  await page.mouse.down({button:'right'});
  await marker.waitFor({state:'visible'});
@@ -40,6 +50,13 @@ try {
  const spot=await marker.boundingBox();
  assert.ok(Math.abs(spot.x+spot.width/2-705)<3);
  await page.screenshot({path:'test-results/valley-aim.png'});
+ await page.mouse.move(145,340);
+ await page.mouse.down();
+ await expectAim(145,340);
+ await page.mouse.move(710,330);
+ await expectAim(710,330);
+ await page.mouse.up();
+ await page.screenshot({path:'test-results/valley-right.png'});
  await page.keyboard.press('f');
  assert.equal(await marker.isVisible(),false);
  await page.keyboard.press('2');

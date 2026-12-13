@@ -151,7 +151,8 @@ export function valley(api,renderer,ambience,arch){
   const shots=[],rings=[];
   let mode='off',tool=0,yaw=0,face=0,t=0,hp,inv,found,cool,held,stickId,dragId,lastX,sx,sy,notice,until,heal,pace;
   const mark=el('.v-mark'),ray=new T.Raycaster(),cursor=new T.Vector2();
-  const ground=new T.Plane(new V(0,1,0),0),point=new V(),projected=new V();
+  let aimHeight=0;
+  const aimPlane=new T.Plane(new V(0,1,0),0),point=new V(),projected=new V();
   const hit=new T.Sphere(),contact=new V();
   let lastPulse=-1,pinned=false,tracking=null,mouseFire=false,aiming=false;
   function releaseAim(){
@@ -161,6 +162,9 @@ export function valley(api,renderer,ambience,arch){
     const rect=panel.getBoundingClientRect();
     cursor.set(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height);
     ray.setFromCamera(cursor,camera);
+    // Pick at bubble height so a sideways click stays level on screen.
+    aimHeight=aiming||tool===1?.08:tool===2?1.12:.93;
+    aimPlane.constant=-aimHeight;
     tracking=null;
     let near=Infinity;
     for(const enemy of enemies){
@@ -172,9 +176,10 @@ export function valley(api,renderer,ambience,arch){
       }
     }
     if(tracking)point.copy(tracking.p);
-    else if(!ray.ray.intersectPlane(ground,point)){
+    else if(!ray.ray.intersectPlane(aimPlane,point)){
       point.copy(ray.ray.direction);point.y=0;point.setLength(35).add(hero);
     }
+    point.y=0;
     pinned=true;
     turnToPoint();
   }
@@ -245,7 +250,7 @@ export function valley(api,renderer,ambience,arch){
     if(e.sourceCapabilities?.firesTouchEvents||mode!=='play'||e.target.closest('button,.v-stick,header,.v-pick'))return;
     if(e.button===2){
       e.preventDefault();aiming=true;pointAt(e);message('F 自动瞄准 · F for auto aim');
-    }else if(e.button===0){mouseFire=true;fire();}
+    }else if(e.button===0){mouseFire=true;pointAt(e);fire();}
   };
   window.addEventListener('mouseup',e=>{
     if(e.button===0)mouseFire=false;
@@ -264,7 +269,7 @@ export function valley(api,renderer,ambience,arch){
     panel.setPointerCapture(e.pointerId);
   };
   panel.onpointermove=e=>{
-    if(aiming&&e.pointerType==='mouse'&&(e.buttons&2))pointAt(e);
+    if(e.pointerType==='mouse'&&((aiming&&(e.buttons&2))||(mouseFire&&(e.buttons&1))))pointAt(e);
     if(e.pointerId===stickId)steer(e);
     if(e.pointerId===dragId){yaw-=(e.clientX-lastX)*.008;lastX=e.clientX;}
   };
@@ -282,26 +287,28 @@ export function valley(api,renderer,ambience,arch){
     rings.push({p:p.clone(),age:0,r,c});
     for(const e of enemies)if(e.p.distanceTo(p)<r+1)repel(e);
   }
+  // Both the model and the shot start at the character's right hand.
+  function handOffset(){return tool===2?.56:.48;}
+  function reach(){return pinned?Math.min(18.4,point.distanceTo(hero)):18.4;}
+  function launcherAngle(){return face+atan2(handOffset(),reach());}
   function fire(){
     if(cool>0 || mode!=='play')return;
     panel.dataset.pulse=String(t);lastPulse=t;
     cool=[.28,1.5,1.12][tool];
     if(tool===1){burst(hero,7,jade);inv=Math.max(inv,.85);sound('boing');return;}
     if(pinned)turnToPoint();
-    let target=null,d=pinned?0:17;
-    for(const e of enemies){
+    let target=null,d=17;
+    if(!pinned)for(const e of enemies){
       const gap=e.p.distanceTo(hero);
       if(e.stun<=0 && gap<d){d=gap;target=e;}
     }
     if(target)face=atan2(hero.x-target.p.x,hero.z-target.p.z);
-    const dir=new V(-sin(face),0,-cos(face));
-    const range=pinned?Math.min(18.4,point.distanceTo(hero)):18.4;
-    const end=hero.clone().addScaledVector(dir,range);
-    const offset=tool===2?.56:.48;
-    const p=hero.clone().addScaledVector(dir,Math.min(1.1,range));
-    p.x+=offset*cos(face);p.z-=offset*sin(face);
-    dir.subVectors(end,p);
-    shots.push({p,range:dir.length(),dir:dir.normalize(),age:0,type:tool});
+    const angle=launcherAngle(),offset=handOffset(),distance=hypot(reach(),offset);
+    const dir=new V(-sin(angle),0,-cos(angle));
+    const p=new V(hero.x+offset*cos(face),0,hero.z-offset*sin(face));
+    const start=Math.min(1.1,distance);
+    p.addScaledVector(dir,start);
+    shots.push({p,range:distance-start,dir,age:0,type:tool});
     sound(tool===0?'pick':'swish');
   }
   function tick(dt){
@@ -409,9 +416,10 @@ export function valley(api,renderer,ambience,arch){
     if(tool!==1){
       const rainbow=tool===2, color=rainbow?0xb763ce:0x279fbb;
       const flash=Math.max(0,1-(t-lastPulse)/.19);
-      const y=rainbow?1.12:.88,dx=rainbow?.56:.48;
-      const band=(c,z,r,len)=>b(c,dx,y,z+.095*flash,r,len,r,0,PI/2,0,1);
+      const y=rainbow?1.12:.93,offset=handOffset(),dx=0;
       b(cream,.39,.79,-.14,.14,.14,.25);
+      origin(x+offset*cos(face),z-offset*sin(face),launcherAngle());
+      const band=(c,z,r,len)=>b(c,dx,y,z+.095*flash,r,len,r,0,PI/2,0,1);
       b(ink,dx,.79,-.2,.105,.37,.12,0,.22,0,2);
       band(color,-.34,rainbow?.265:.205,1.25);
       band(ink,-.89,.247,.24);
@@ -431,6 +439,7 @@ export function valley(api,renderer,ambience,arch){
       }
       if(flash>0)b(0xfff7a3,dx,y,-1.1,.24*flash,.24*flash,.24*flash,0,0,0,4);
     }
+    origin(x,z,face,tool===1?.68:0);
     if(inv>0)for(let i=0;i<8;i++)b(0x91fafa,sin(t*3+i*.785),.74,cos(t*3+i*.785),.062,.062,.062,0,0,0,4);
   }
   function drawWorld(x,z){
@@ -505,7 +514,7 @@ export function valley(api,renderer,ambience,arch){
     if(pinned){
       camera.updateMatrixWorld();
       projected.copy(point);
-      projected.y=tracking?(tracking.rex?2:1):.08;
+      projected.y=tracking?(tracking.rex?2:1):aimHeight;
       projected.project(camera);
       mark.hidden=projected.z>1||projected.z< -1;
       mark.style.left=(1+projected.x)*50+'%';
