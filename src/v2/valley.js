@@ -1,3 +1,4 @@
+import {herd} from './dinosaurs.js';
 import * as T from 'three';
 const {sin,cos,PI,hypot,atan2}=Math;
 const V=T.Vector3;
@@ -56,6 +57,7 @@ function landscape(scene){
     origin(sin(a)*r,cos(a)*r,a);
     b(i%2?0x85ba49:0xaecc54,0,.005,0,1+rand()*2,.015,1+rand()*2);
     const size=.16+rand()*.52;
+    if(Math.abs(sin(a)*r)<3.2 && Math.abs(cos(a)*r-22)<3)continue;
     for(let j=-1;j<=1;j++)b(j?0x509a42:0x7cba37,j*.23,.28,0,.18,size,.13,-j*.68,0,0,3);
     if(i%4===0)for(let j=0;j<5;j++)b(i%8?honey:0xff7777,.12*cos(j*1.26),size+.24,.12*sin(j*1.26),.116,.09,.116);
   }
@@ -136,14 +138,14 @@ export function valley(api,renderer,ambience,arch){
   function begin(){
     clear();hero.set(0,0,19);face=yaw=t=cool=pace=heal=0;hp=5;inv=3;found=0;
     shots.length=rings.length=0;
-    enemies.forEach(e=>{e.p.copy(e.home);e.stun=0;e.a=0});
+    enemies.forEach(e=>{e.p.copy(e.home);e.stun=0;e.a=0;e.stride=0});
     eggs.forEach(p=>p.found=false);
     mode='play';delete panel.dataset.won;sheet.hidden=true;choose(tool);
     message('WASD / 摇杆 · Drag to turn · Space to fire',6);
   }
   function breakTime(next){
     mode=next;clear();sheet.hidden=false;
-    if(next==='won'){panel.dataset.won='yes';yaw=0;hero.set(0,0,26);face=0;}
+    if(next==='won'){shots.length=rings.length=0;panel.dataset.won='yes';yaw=0;hero.set(0,0,26);face=0;}
     el('h2').textContent={won:'小恐龙回家啦！',pause:'恐龙谷 · Dino Valley',lost:'歇一会儿 · Take a breath'}[next];
     el('article p').textContent={won:'Three little dinosaurs are safe!',pause:'跟着蝴蝶找蛋。Follow the butterfly. Frogs heal you.',lost:'青蛙帮你恢复了体力。Keep your eggs and try again.'}[next];
     el('[data-resume]').textContent=next==='won'?'再玩一次 · Again':'继续 · Continue';
@@ -243,8 +245,11 @@ export function valley(api,renderer,ambience,arch){
       if(hunt)aim.copy(hero);
       else aim.set(e.home.x+3*sin(t*.5+i),0,e.home.z+3*cos(t*.5+i));
       aim.sub(e.p);
-      e.a=atan2(-aim.x,-aim.z);
-      e.p.addScaledVector(aim.normalize(),dt*(hunt?(e.rex?3.6:3.05):1.45));
+      const turn=atan2(-aim.x,-aim.z)-e.a;
+      e.a+=atan2(sin(turn),cos(turn))*(1-Math.exp(-8*dt));
+      const distance=Math.min(aim.length(),dt*(hunt?(e.rex?3.6:3.05):1.45));
+      e.p.addScaledVector(aim.normalize(),distance);
+      e.stride+=distance*2.85;
       if(inv<=0 && e.p.distanceTo(hero)<(e.rex?2.1:1.55)){
         hp--;inv=2;repel(e);sound('boing');message('找青蛙补心 · Frogs heal you');
         if(hp<=0){breakTime('lost');return;}
@@ -279,35 +284,7 @@ export function valley(api,renderer,ambience,arch){
       b(0xffffff,side*x+.16*r,y+.19*r,z-r*1.15,r*.2);
     }
   }
-  function dinosaur(p,a,c,long,step,scale){
-    origin(p.x,p.z,a,0,scale);
-    shadow(1.9);
-    const h=1.82+.075*sin(step);
-    b(c,0,h,0,1.03,1.06,1.92);
-    b(cream,0,h-.39,-.46,.87,.73,1.39);
-    for(let i=0;i<7;i++){
-      const r=.79-i*.103;
-      b(c,.43*sin(step*.45+i*.31),h+.06*i,1.24+i*.53,r,r,r+.42);
-    }
-    for(const s of [-1,1]){
-      for(const j of [-1,1]){
-        if(!long && j===-1){b(c,s*.85,h,-1.36,.22,.46,.27,0,.6);continue;}
-        const foot=j*.93+s*j*.32*sin(step);
-        b(c,s*.63,.96,foot,.41,1.05,.49,0,-.21*s*j*cos(step));
-        b(cream,s*.63,.21,foot-.14,.4,.21,.56);
-      }
-    }
-    const n=long?10:3;
-    for(let i=0;i<n;i++)b(c,0,h+i*.42,-1.24-i*.19,.69-i*.03,.76,.69);
-    const y=h+n*.42,z=-1.24-n*.19;
-    b(c,0,y,z,.97,.85,1.11);
-    b(c,0,y-.1,z-.79,.86,.52,.86);
-    b(cream,0,y-.51,z-.69,.79,.27,.86);
-    eyes(.56,y+.23,z-.79,.29);
-    for(const s of [-1,1])b(ink,s*.39,y+.03,z-1.54,.082);
-    if(!long)for(let i=-2;i<=2;i++)b(cream,i*.24,y-.41,z-1.42,.11,.21,.1,0,0,0,3);
-    for(let i=0;i<7;i++)b(long?honey:0xb73336,0,h+1-i*.06,-.9+i*.47,.21,.42,.35,0,0,0,3);
-  }
+  const dinos=herd(scene), dinosaur=dinos.draw;
   function ant(e){
     const p=e.p;origin(p.x,p.z,e.a);shadow(1.35);
     for(let i=-1;i<=1;i++){
@@ -331,7 +308,7 @@ export function valley(api,renderer,ambience,arch){
     }
   }
   function draw(){
-    reset();
+    reset();dinos.start(t);
     const {x,z}=hero;
     if(mode!=='won')drawHero(x,z);
     drawWorld(x,z);
@@ -359,10 +336,12 @@ export function valley(api,renderer,ambience,arch){
     if(inv>0)for(let i=0;i<8;i++)b(0x91fafa,sin(t*3+i*.785),.74,cos(t*3+i*.785),.062,.062,.062,0,0,0,4);
   }
   function drawWorld(x,z){
-    dinosaur({x:-9+2*sin(t*.35),z:-7},1.9,0x279b99,true,t*1.6,1.46);
-    dinosaur({x:21,z:-8+3*sin(t*.28)},-1.7,0x829d48,true,t*1.3,1.12);
+    // Broad circular grazing paths keep the feet moving forward through each turn.
+    const a=t*.19,bearing=t*.17;
+    dinosaur({x:-10-5*sin(a),z:-9+5*cos(a)},PI/2-a,0x279b99,true,t*.95*2.85/1.46,1.46);
+    dinosaur({x:21+4*sin(bearing),z:-10+4*cos(bearing)},bearing-PI/2,0x829d48,true,t*.68*2.85/1.12,1.12);
     for(const e of enemies){
-      if(e.rex)dinosaur(e.p,e.a,e.stun>0?0x9e89aa:red,false,e.stun>0?0:t*5,1.08);
+      if(e.rex)dinosaur(e.p,e.a,e.stun>0?0x9e89aa:red,false,e.stun>0?0:e.stride,1.08);
       else ant(e);
       origin(e.p.x,e.p.z);
       const y=(e.rex?5:2.5)+.18*sin(t*3);
@@ -406,15 +385,15 @@ export function valley(api,renderer,ambience,arch){
       b(0xf0ffff,2.68*sin(i),.23+.16*sin(i+t*4),.38+.26*cos(i),.44,.24,.43);
     }
     if(mode==='won'){
-      for(let i=-1;i<=1;i++)dinosaur({x:i*1.65,z:22+.27*sin(3*t+i)},PI,[jade,honey,0xee8294][i+1],true,t*5+i,.42);
+      for(let i=-1;i<=1;i++)dinosaur({x:i*1.87,z:22+.33*Math.abs(i)},PI-i*.084,[0x31ac94,0xf29a3e,0xe47481][i+1],true,t*5+i,.49,true);
     }
-    flush();
+    dinos.finish();flush();
     const aspect=renderer.domElement.clientWidth/renderer.domElement.clientHeight;
     if(camera.aspect!==aspect){camera.aspect=aspect;camera.updateProjectionMatrix();}
     const dist=aspect<1?9.2:7.5;
     camera.position.set(x+sin(yaw)*dist,aspect<1?5.9:4.3,z+cos(yaw)*dist);
     camera.lookAt(x-sin(yaw)*2,1.98,z-cos(yaw)*2);
-    if(mode==='won'){camera.position.set(0,2.6,aspect<1?30:27.5);camera.lookAt(0,.78,22);}
+    if(mode==='won'){camera.position.set(0,2.32,aspect<1?24+5.3/aspect:27.85);camera.lookAt(0,.86,22);}
     gate.visible=mode!=='won' && !(camera.position.z>=25.6 && hero.z<26 && Math.abs(camera.position.x)<3);
     renderer.render(scene,camera);
   }

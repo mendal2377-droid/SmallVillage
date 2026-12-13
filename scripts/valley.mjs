@@ -62,6 +62,9 @@ try {
  await page.mouse.up();
  await page.keyboard.up('Space');
  await page.screenshot({path:'test-results/valley-end.png'});
+ await page.setViewportSize({width:390,height:800});
+ await page.waitForTimeout(450);
+ await page.screenshot({path:'test-results/valley-hatchlings.png'});
  assert.ok(await page.evaluate(()=>__sv2.acts().api.diary.valley?.rescued));
  await page.locator('[data-resume]').click();
  await page.waitForFunction(()=>document.querySelector('#valley strong').textContent.includes('0/3'));
