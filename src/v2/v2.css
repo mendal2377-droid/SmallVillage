@@ -468,3 +468,21 @@ body[data-memory] :is(.v2-dock, .v2-coach, .v2-offers, .v2-cal, .v2-pad) * {
   .v2-coach { top: 54px; }
   .v2-dock { flex-direction: row; top: auto; bottom: 18px; right: 104px; }
 }
+
+/* Leave a single way back during quiet walks. Touch movement stays available. */
+.v2-restore {display:none;position:fixed;right:16px;top:max(16px,env(safe-area-inset-top));z-index:4;
+  border:1px solid #fff3;border-radius:22px;background:#16233070;color:#fff6de;
+  padding:10px 14px;font:13px system-ui;cursor:pointer;opacity:.56}
+body[data-focus] .v2-restore {display:block}
+.v2-restore:hover,.v2-restore:focus-visible {opacity:1}
+body[data-focus] :is(.v2-cal,.v2-radar,.v2-dock,.v2-hint,.v2-money,.v2-coach,.v2-goal,.v2-back,.v2-patience,
+  .v2-offers,.v2-fish-go,.v2-where,.v2-bubbles,.v2-toast,.v2-memory,.v2-classic) {
+  opacity:0!important;visibility:hidden;pointer-events:none!important;
+}
+body[data-focus] .v2-pad {opacity:.22}
+body[data-focus] .v2-pad:active {opacity:.8}
+@media (prefers-reduced-motion:no-preference) {
+  body[data-focus] :is(.v2-cal,.v2-radar,.v2-dock,.v2-money,.v2-coach,.v2-back,.v2-offers,.v2-pad) {
+    transition:opacity .65s,visibility 0s .65s;
+  }
+}

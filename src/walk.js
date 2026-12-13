@@ -3,15 +3,73 @@ import {inCoastWater} from './coast-layout.js';
 
 // A grounded camera with a small circular footprint. Axis separation lets it slide along walls.
 // The same floor/collision queries serve vehicles and thrown toys while the game layer is active.
-export function createWalkController(camera, canvas, onChange, {smooth = false} = {}) {
+export function createWalkController(camera, canvas, onChange, {smooth = false, stairAssist = false} = {}) {
   let enabled=false, paused=false, driving=false, nav, boxes=[], yaw=0, pitch=0, drag=null, feet=0, sensitivity=1, captureMouse=false;
   const eyeHeight=1.65, maxStep=.26;let activityPace=1;
   const keys=new Set(), touches=new Set(), dynamic=new Map();
   const radius=.16;
   let stickX=0, stickY=0, vx=0, vz=0;
-  function clearInput(){stickX=stickY=vx=vz=0;keys.clear();touches.clear();drag=null;}
+  let bend=null, flights=[], manualTurn=false;
+  function clearInput(){bend=null;manualTurn=false;stickX=stickY=vx=vz=0;keys.clear();touches.clear();drag=null;}
   function tightSpace(){return feet>1||(nav?.surfaces||[]).some(s=>s.rise&&camera.position.x>=s.rect[0]&&camera.position.x<=s.rect[2]&&camera.position.z>=s.rect[1]&&camera.position.z<=s.rect[3]);}
-  function look(dx,dy){const rate=(tightSpace()?.0015:.002)*sensitivity;yaw-=THREE.MathUtils.clamp(dx,-160,160)*rate;pitch=THREE.MathUtils.clamp(pitch-THREE.MathUtils.clamp(dy,-160,160)*rate,-1.15,1.15);if(!driving)camera.rotation.set(pitch,yaw,0,'YXZ');}
+  // Blend through the approach and the shared landing of steep indoor flights.
+  // A gentle bridge ramp should never change the camera.
+  function stairBlend(){
+    const {x,z}=camera.position;
+    let nearest=Infinity;
+    for(const s of nav?.surfaces||[]){
+      if(!s.rise)continue;
+      const [l,n,r,b]=s.rect;
+      if(Math.abs(s.rise)<.4*(s.axis==='x'?r-l:b-n))continue;
+      const u=THREE.MathUtils.clamp(s.axis==='x'?(x-l)/(r-l):(z-n)/(b-n),0,1);
+      const dy=Math.abs(feet-s.height-u*s.rise);
+      if(dy>.6)continue;
+      nearest=Math.min(nearest,Math.hypot(Math.max(l-x,0,x-r),Math.max(n-z,0,z-b)));
+    }
+    return 1-THREE.MathUtils.smoothstep(nearest,.35,2.15);
+  }
+  // The home flights share a north landing. Steer through two quarter
+  // circles while walking straight ahead. Normal collisions still apply.
+  function guideLanding(forward,strafe,dt,speed){
+    if(flights.length!==2)return;
+    const {x,z}=camera.position;
+    const [west,east]=flights;
+    const edge=east.rect[1];
+    if(z>east.rect[3]+1)manualTurn=false;
+    if(Math.abs(strafe)>.15||forward<0){if(bend)manualTurn=true;bend=null;return;}
+    if(manualTurn||forward<=0)return;
+    // Ease toward the flight centre so small approach angles don't carry
+    // the child off the lower treads or into the divider.
+    if(!bend && Math.cos(yaw)>.93 && z>edge+.13 && z<=east.rect[3]+1){
+      const lane=flights.find(s=>x>=s.rect[0]&&x<=s.rect[2]);
+      if(!lane)return;
+      const progress=Math.min(1,(z-edge)/(lane.rect[3]-edge));
+      if(Math.abs(feet-lane.height-progress*lane.rise)>.26)return;
+      const error=x-(lane.rect[0]+lane.rect[2])/2;
+      const desired=THREE.MathUtils.clamp(error*1.35,-.32,.32);
+      const delta=desired-yaw;
+      yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-9*dt));
+      camera.rotation.set(pitch,yaw,0,'YXZ');
+      return;
+    }
+    if(!bend){
+      if(z>edge+.13||z<edge-.22||Math.abs(feet-east.height)>.15||Math.cos(yaw)<.93)return;
+      const from=flights.find(s=>x>=s.rect[0]&&x<=s.rect[2]);
+      if(!from)return;
+      const to=from===east?west:east;
+      bend={sign:from===east?1:-1,target:(to.rect[0]+to.rect[2])/2};
+    }
+    const {sign,target}=bend;
+    const angle=Math.atan2(Math.sin(yaw),Math.cos(yaw))*sign;
+    const radius=.56, step=speed*dt/radius;
+    const goal=(x-target)*sign>radius && angle<=Math.PI/2+.001?Math.PI/2:Math.PI;
+    const next=Math.min(goal,angle+step);
+    yaw+=sign*(next-angle);
+    camera.rotation.set(pitch,yaw,0,'YXZ');
+    if(next>=Math.PI-.0001)bend=null;
+  }
+  function look(dx,dy){if(bend && Math.abs(dx)>1){bend=null;manualTurn=true;}
+    const rate=(tightSpace()?.0015:.002)*sensitivity;yaw-=THREE.MathUtils.clamp(dx,-160,160)*rate;pitch=THREE.MathUtils.clamp(pitch-THREE.MathUtils.clamp(dy,-160,160)*rate,-1.15,1.15);if(!driving)camera.rotation.set(pitch,yaw,0,'YXZ');}
   function floorAt(x,z,level=feet,step=maxStep){
     const candidates=[nav.ground ?? .2];
     for(const surface of nav.surfaces||[]){
@@ -99,16 +157,18 @@ export function createWalkController(camera, canvas, onChange, {smooth = false} 
     get enabled(){return enabled;},get paused(){return paused;},get nav(){return nav;},
     get yaw(){return yaw;},get pitch(){return pitch;},eyeHeight,
     get driving(){return driving;},set driving(value){driving=value;if(!value){feet=camera.position.y-eyeHeight;camera.rotation.set(pitch,yaw,0,'YXZ');}},
-    get feet(){return feet;},get careful(){return tightSpace();},
+    get feet(){return feet;},get careful(){return tightSpace();},get stairs(){return stairBlend();},
     setLookOptions(options){if(options.sensitivity!==undefined)sensitivity=THREE.MathUtils.clamp(Number(options.sensitivity)||1,.3,1.5);if(options.captureMouse!==undefined){captureMouse=Boolean(options.captureMouse);if(!captureMouse&&document.pointerLockElement===canvas)document.exitPointerLock();}},
     levelLook(){pitch=0;camera.rotation.set(0,yaw,0,'YXZ');},
     axis,floorAt,solidAt,inWater,
     setActivityPace(value){activityPace=THREE.MathUtils.clamp(value,.3,1);},
     // Moving props (vehicles) register oriented boxes in the same shape as the exported colliders.
     setDynamic(id,box){if(box)dynamic.set(id,box);else dynamic.delete(id);},
-    place(x,y,z,lookYaw=yaw,lookPitch=0){camera.position.set(x,y,z);feet=y-eyeHeight;yaw=lookYaw;pitch=lookPitch;camera.rotation.set(pitch,yaw,0,'YXZ');},
+    place(x,y,z,lookYaw=yaw,lookPitch=0){bend=null;manualTurn=false;camera.position.set(x,y,z);feet=y-eyeHeight;yaw=lookYaw;pitch=lookPitch;camera.rotation.set(pitch,yaw,0,'YXZ');},
     standAt(x,z,feet){const height=floorAt(x,z,feet,.6);return height!==undefined&&!blocked(x,z,height)?height:undefined;},
-    enter(data){nav=data;boxes=nav.boxes.map(([cx,cz,hx,hz,a,low=-100,high=100])=>({cx,cz,hx,hz,c:Math.cos(a),s:Math.sin(a),low,high}));indexBoxes();enabled=true;paused=false;driving=false;clearInput();yaw=nav.yaw||0;pitch=nav.pitch||0;camera.position.fromArray(nav.spawn);feet=camera.position.y-eyeHeight;camera.rotation.set(pitch,yaw,0,'YXZ');camera.fov=64;camera.near=.04;camera.updateProjectionMatrix();canvas.focus({preventScroll:true});onChange(true);},
+    enter(data){nav=data;
+      flights=stairAssist?(nav.surfaces||[]).filter(s=>s.axis==='z'&&Math.abs(s.rise)>1).sort((a,b)=>a.rect[0]-b.rect[0]):[];
+      boxes=nav.boxes.map(([cx,cz,hx,hz,a,low=-100,high=100])=>({cx,cz,hx,hz,c:Math.cos(a),s:Math.sin(a),low,high}));indexBoxes();enabled=true;paused=false;driving=false;clearInput();yaw=nav.yaw||0;pitch=nav.pitch||0;camera.position.fromArray(nav.spawn);feet=camera.position.y-eyeHeight;camera.rotation.set(pitch,yaw,0,'YXZ');camera.fov=64;camera.near=.04;camera.updateProjectionMatrix();canvas.focus({preventScroll:true});onChange(true);},
     exit(){enabled=false;driving=false;clearInput();if(document.pointerLockElement===canvas)document.exitPointerLock();onChange(false);},
     pause(value){paused=value;if(value){clearInput();if(document.pointerLockElement===canvas)document.exitPointerLock();}},
     setStick(x,y){
@@ -126,7 +186,9 @@ export function createWalkController(camera, canvas, onChange, {smooth = false} 
       const length=Math.hypot(forward,strafe);
       if(smooth && length){
         const pace=analog ? (analog<.7 ? 2*analog/.7 : 2+1.8*(analog-.7)/.3) : fast?3.8:2;
-        const speed=Math.min(pace,activityPace<1?2*activityPace:tightSpace()?1.15:3.8)/length;
+        const limit=tightSpace()?1.15:THREE.MathUtils.lerp(3.8,1.15,stairBlend());
+        const speed=Math.min(pace,activityPace<1?2*activityPace:limit)/length;
+        if(stairAssist)guideLanding(forward,strafe,Math.min(dt,.1),speed*length);
         const x=(strafe*Math.cos(yaw)-forward*Math.sin(yaw))*speed;
         const z=(-forward*Math.cos(yaw)-strafe*Math.sin(yaw))*speed;
         const step=Math.min(dt,.1);

@@ -105,7 +105,7 @@ const pad = document.getElementById('v2-pad');
 const player = new THREE.PerspectiveCamera(64, 1, 0.04, 9000);  // the child's eyes, driven by the walk controller
 const walk = createWalkController(player, renderer.domElement, (on) => {
   controls.enabled = !on;
-  if (on) life?.start(); else { fishing?.stop(); acts?.stop(); life?.stop(); }
+  if (on) life?.start(); else { showHud(); fishing?.stop(); acts?.stop(); life?.stop(); }
   personBtn.hidden = !on;
   walkBtn.textContent = on ? 'Orbit' : 'Walk';
   host.dataset.navigationMode = on ? 'walk' : 'orbit';
@@ -120,7 +120,7 @@ const walk = createWalkController(player, renderer.domElement, (on) => {
     camera.getWorldDirection(d);
     controls.target.copy(camera.position).addScaledVector(d, 20);
   }
-}, {smooth: true});
+}, {smooth: true, stairAssist: true});
 // on touch screens: a thumb stick at the bottom left (pushed all the way, he runs) and a jump button at the right
 pad.innerHTML = '<div class="v2-stick" aria-label="Walk"><i></i></div><button type="button" class="v2-jump" aria-label="Jump">⤒<small>跳</small></button>';
 {
@@ -188,8 +188,10 @@ function viewCamera(dt, snap = false) {
     camera.quaternion.copy(player.quaternion);
   } else {
     follow.update(player, dt, snap);
-    life.child.root.visible = !follow.tight;  // too boxed in for a camera behind: see through the child's eyes
+    life.child.root.visible = !follow.tight;
   }
+  // Frame the next treads without changing the player's chosen look angle.
+  camera.rotateX(-.38 * walk.stairs * Math.max(0, 1 - Math.abs(walk.pitch) / .55));
 }
 personBtn.addEventListener('click', () => setFirstPerson(!life.firstPerson));
 addEventListener('keydown', (e) => { if (e.code === 'KeyV' && walk.enabled && !fishing?.active && !acts?.ownsCamera) setFirstPerson(!life.firstPerson); });
@@ -493,6 +495,58 @@ helpBtn.type = 'button';
 helpBtn.innerHTML = '❔ <span class="v2-dock-label">操作 Keys</span> <kbd>?</kbd>';
 helpBtn.title = 'Show the keys (?)';
 dock.append(helpBtn);
+const focusBtn = document.createElement('button');
+focusBtn.type = 'button';
+focusBtn.title = '静看 Focus (H)';
+focusBtn.innerHTML = '◯ <span class="v2-dock-label">静看 Focus</span> <kbd>H</kbd>';
+dock.append(focusBtn);
+const restore = document.createElement('button');
+restore.type = 'button';
+restore.className = 'v2-restore';
+restore.textContent = '◉ 显示界面 · Show HUD';
+document.body.append(restore);
+let manualFocus = false, quietSince = performance.now();
+function showHud() {
+  manualFocus = false;
+  quietSince = performance.now();
+  delete document.body.dataset.focus;
+}
+function toggleFocus() {
+  if (document.body.dataset.focus) return showHud();
+  if (!freeWalking() || fishing.journalOpen) return;
+  delete document.body.dataset.help;
+  manualFocus = true;
+  document.body.dataset.focus = 'manual';
+  renderer.domElement.focus({preventScroll:true});
+}
+focusBtn.onclick = toggleFocus;
+restore.onclick = showHud;
+addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea,select')) return;
+  if (e.code === 'KeyH') toggleFocus();
+  else if (e.code === 'Escape' || e.key === '?') showHud();
+});
+for (const name of ['pointerdown','wheel','keydown']) {
+  addEventListener(name, e => {
+    quietSince = performance.now();
+    if (document.body.dataset.focus === 'festival' && e.target !== restore && e.code !== 'KeyH') showHud();
+  }, {capture:true, passive:true});
+}
+function updateFocus() {
+  if (!freeWalking() || fishing.journalOpen) {
+    if (manualFocus || document.body.dataset.focus) showHud();
+    return;
+  }
+  if (manualFocus) return;
+  const night = hourNow() >= 17.5 || hourNow() < 5.5;
+  if (!festival?.on || !night || life.kid.speed > .06 || document.body.dataset.help ||
+      document.querySelector('.v2-cal-chip[aria-expanded="true"]')) {
+    quietSince = performance.now();
+    if (document.body.dataset.focus) showHud();
+  } else if (!document.body.dataset.focus && performance.now()-quietSince > 4500) {
+    document.body.dataset.focus = 'festival';
+  }
+}
 const toggleHelp = () => { if (document.body.dataset.help) delete document.body.dataset.help; else document.body.dataset.help = '1'; };
 helpBtn.addEventListener('click', toggleHelp);
 addEventListener('keydown', (e) => { if (e.key === '?' && !e.target.closest?.('input, textarea')) toggleHelp(); });
@@ -500,6 +554,7 @@ let wasWalking = false, sessionHelpShown = false;
 function hudState() {
   const walking = walk.enabled && !glider.active;
   dock.hidden = !walking;
+  updateFocus();
   if (walking) document.body.dataset.walking = '1'; else delete document.body.dataset.walking;
   if (walking && !wasWalking && !sessionHelpShown) {
     sessionHelpShown = true;
@@ -630,7 +685,7 @@ const tick = () => {
   drips(dt,camera,climate.state);
   lane(camera, climate.state.month, people.byId('washer'), timer.getElapsed());
   hearths(dt, camera, climate.state);
-  memories.update(dt, freeWalking() && !avatar?.jumping && !fishing.journalOpen, pondNear);
+  memories.update(dt, freeWalking() && !avatar?.jumping && !fishing.journalOpen && !document.body.dataset.focus, pondNear);
   landing.updatePins3d();
   sky.follow(camera);
   lodTimer -= dt;

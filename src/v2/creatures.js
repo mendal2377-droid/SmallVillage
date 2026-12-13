@@ -558,19 +558,19 @@ export function createFollowCamera(camera, walk) {
         const p = probe.copy(head).addScaledVector(back, d);
         if (walk.solidAt(p.x, p.z, p.y - 0.2, p.y + 0.2, 0.2)) { len = Math.max(0.6, d - 0.3); break; }
       }
-      // ease in and out (no snapping): pulling in is quicker than letting out
+      // Move continuously into the child's view before the ceiling crosses
+      // the camera. Keep the same view around the turn on the half landing.
+      len = Math.min(len, maxBoom * (1 - walk.stairs));
+      if (len < .95) len = 0;
       boom = snap ? len : THREE.MathUtils.damp(boom, len, len < boom ? 9 : 2.5, dt);
       // hysteresis, so the view does not flicker between behind and eyes at the threshold
-      tight = tight ? boom < 1.35 : boom < 0.95;
-      if (tight) {
-        camera.position.copy(player.position);
-        camera.quaternion.copy(player.quaternion);
-        return;
-      }
-      want.copy(head).addScaledVector(back, boom);
+      const outside = THREE.MathUtils.smoothstep(boom, .08, 1.4);
+      want.copy(head).addScaledVector(back, boom).lerp(player.position, 1 - outside);
       if (snap) camera.position.copy(want); else camera.position.lerp(want, 1 - Math.exp(-8 * dt));
+      tight = camera.position.distanceTo(player.position) < (tight ? .88 : .72);
       look.set(-Math.sin(yaw), Math.sin(pitch), -Math.cos(yaw)).multiplyScalar(2).add(head);
       camera.lookAt(look);
+      camera.quaternion.slerp(player.quaternion, 1 - outside);
     },
   };
 }
