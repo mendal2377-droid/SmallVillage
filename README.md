@@ -4,7 +4,7 @@ Wander through an illustrated village, from the fields into the courtyard house,
 
 **Live:** https://small-village-eta.vercel.app/
 
-**Developers:** read [HANDOFF.md](HANDOFF.md), [illustration direction](docs/ILLUSTRATION.md), [level roads and living banks](docs/ROAD_REPAIR.md), [wandering systems](docs/WANDERING.md), and [the connected-world notes](docs/CONNECTED_WORLD.md).
+**Developers:** the current app (SmallVillage 2.0, `index.html`, `src/v2/`) is described in [HANDOFF.md](HANDOFF.md). The rest of this README describes the original app, now at `/classic.html`; for it read [the classic handoff](docs/HANDOFF_CLASSIC.md), [illustration direction](docs/ILLUSTRATION.md), [level roads and living banks](docs/ROAD_REPAIR.md), [wandering systems](docs/WANDERING.md), and [the connected-world notes](docs/CONNECTED_WORLD.md).
 
 ## Enter and play
 
