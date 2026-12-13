@@ -1,6 +1,7 @@
 // SmallVillage 2.0 page: choose a place on the painted map or the 3D map, glide down by paraglider and walk
 // (shared walk controller + exported v2 navigation), with crops around the player, month/sky controls and
 // quality tiers for phones. This is the front page (index.html); the original app lives on as classic.html.
+import {installGate} from './gate.js';
 import {createCourtyard} from './courtyard.js';
 import {dressLane} from './lane.js';
 import {createHearths} from './hearth.js';
@@ -386,6 +387,7 @@ summer.className = 'v2-summer';
 summer.textContent = '夏日归途 · Summer walk';
 summer.title = '七月傍晚五点半 · July, 5:30 pm';
 document.querySelector('.v2-mode').append(summer);
+const valleyFrame=installGate(acts,land,renderer,ambience);
 let beforeSummer;
 summer.addEventListener('click', () => {
   const s = climate.state;
@@ -586,6 +588,7 @@ const tick = () => {
   renderer.info.reset();
   timer.update();
   const raw = timer.getDelta(), dt = Math.min(raw, 0.1);
+  if(valleyFrame(dt))return;
   // The opaque map owns the whole screen. Keep the calendar and sound alive.
   const covered = document.body.dataset.mode === 'map' && !walk.enabled && !glider.active;
   if (covered && mapIdle) {
