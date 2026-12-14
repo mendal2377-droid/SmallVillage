@@ -81,9 +81,9 @@ export function createFan(api,climate){
   const brush=new T.Object3D(),rim=new T.Vector3(),visitor=new T.Vector3();
   let age=0,clock=0,still=0,stroke=0,active=false,landed=false;
   const season=()=>{
-    const {hour,month,weather}=climate.state;
+    const {hour,month,weather,wet}=climate.state;
     return month>=6 && month<=8 && hour>=19 && hour<22 &&
-      !['rain','storm','snow'].includes(weather) && !api.wet();
+      wet<.32 && !['rain','storm','snow'].includes(weather) && !api.wet();
   };
   return {
     id:'fan',zh:'院里摇扇',en:'Bamboo fan',icon:'✨',priority:9,pauseWalk:true,

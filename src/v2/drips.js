@@ -33,10 +33,19 @@ export function fallingDrops(scene,slots,height,zLine,center,radius,impact){
     for(const d of slots){
       const before=d.age;
       d.age+=dt;
-      if(d.age<0)continue;
-      const fall=Math.sqrt(2*(height-d.floor)/9.81);
+      // Surface tension holds a bead at the lip before it stretches free.
+      if(d.age<0){
+        const full=1+d.age*Math.max(.35,amount)/.72;
+        if(full>0){
+          const width=.019*Math.sqrt(full),length=.01+.018*full*full;
+          m.makeScale(width,length,width).setPosition(d.x,height-length,zLine);
+          drops.setMatrixAt(drops.count++,m);
+        }
+        continue;
+      }
+      const fall=Math.sqrt(2*(height-.028-d.floor)/9.81);
       if(d.age<fall){
-        const h=height-4.905*d.age*d.age;
+        const h=height-.028-4.905*d.age*d.age;
         m.makeScale(.017,.028+.085*d.age,.017).setPosition(d.x,h,zLine);
         drops.setMatrixAt(drops.count++,m);
       }else{

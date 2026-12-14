@@ -209,6 +209,7 @@ export function createHome(scene){
     const daylight=state.override ? 1-toonUniforms.uNightGlow.value : smoothstep(state.sun.el,0,9);
     const clear=state.override ? 1 : ({clear:1,cloudy:.65,overcast:.12,fog:.15}[state.weather] ?? 0);
     toonUniforms.uVineSun.value=vine.visible ? toonUniforms.uSunGlint.value*daylight*clear : 0;
+    toonUniforms.uVineLeaves.value=vine.visible ? 1 : 0;
     const distance=Math.hypot(camera.position.x+34,camera.position.z-108);
     group.visible=distance<80 && camera.position.y<32;
     if(!group.visible)return;

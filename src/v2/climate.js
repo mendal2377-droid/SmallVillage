@@ -91,8 +91,15 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, th
     for (const [k, v] of Object.entries(w)) { x -= v; if (x <= 0) return k; }
     return 'clear';
   }
+  let clearingFrom = null, clearingTime = 0;
   function resolveWeather() {
+    const before = S.weather;
     S.weather = S.choice === 'auto' ? pickWeather(S.month) : possible(S.choice, S.month) ? S.choice : pickWeather(S.month);
+    if (S.snap || S.weather !== 'clear' || S.override) clearingFrom = null;
+    else if ((before === 'rain' || before === 'storm') && S.rain > .04) {
+      clearingFrom = before;
+      clearingTime = 0;
+    }
   }
 
   // ---------------------------------------------------------------- the sky for month, hour and weather
@@ -116,7 +123,10 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, th
     const season = data.seasonOfMonth[String(S.month)];
     const day = smoothstep(el, -6, 8);
     if (season === 'winter' && el > -2) P = mixP(P, presets[el < 14 ? 'winter sunrise frost' : 'winter haze morning'], 0.45 * day);
-    const o = OVERLAY[S.weather];
+    // Thin the rain cloud over six seconds, keeping the sun at its real angle.
+    const o = clearingFrom
+      ? [OVERLAY[clearingFrom][0], OVERLAY[clearingFrom][1]*(1-smoothstep(clearingTime,0,6))]
+      : OVERLAY[S.weather];
     if (o) {
       const W = presets[o[0]];
       // by day the weather preset takes over; by night it only greys and darkens the night sky
@@ -323,7 +333,7 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, th
     b.dataset.w = k;
     b.textContent = k === 'auto' ? '📅 跟日子 Auto' : `${WEATHER[k].icon} ${WEATHER[k].zh}`;
     b.title = k === 'auto' ? 'Weather from the calendar' : WEATHER[k].en;
-    b.addEventListener('click', () => { S.choice = k; S.override = null; resolveWeather(); refresh(); });
+    b.addEventListener('click', () => { S.choice = k; S.override = null; refresh(); });
     wEl.append(b);
   }
   chip.addEventListener('click', () => { body.hidden = !body.hidden; chip.setAttribute('aria-expanded', String(!body.hidden)); });
@@ -381,7 +391,7 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, th
     /** a festival's name in place of the month on the calendar chip (null to clear) */
     setTag(t) { S.tag = t; updateCard(); },
     setWeather(w) { S.choice = w; S.override = null; refresh(); },
-    setOverride(name) { S.override = name; applySky(); updateCard(); },
+    setOverride(name) { clearingFrom = null; S.override = name; applySky(); updateCard(); },
     applySky,
     /** a preset-like name for the activities and the fishing words */
     skyName() {
@@ -403,6 +413,11 @@ export function createClimate({scene, camera, village, sky, quality, onMonth, th
       if (S.runs) {
         S.hour = (S.hour + dt / 40) % 24;
         if ((skyT -= dt) <= 0) { skyT = 0.5; applySky(); updateCard(); }
+      }
+      if (clearingFrom) {
+        clearingTime += dt;
+        if (clearingTime >= 6) clearingFrom = null;
+        applySky();
       }
       const w = S.override ? 'clear' : S.weather;
       // First the wind, then a few drops, then the downpour. Keep wet ground

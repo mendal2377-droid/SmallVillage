@@ -30,6 +30,7 @@ export const toonUniforms = {
   uHomeLight: {value: new THREE.Vector2()},
   uVineMap: {value:null},
   uVineSun: {value:0},
+  uVineLeaves: {value:0},
   uLitFrac: {value: 0},
   uGlassRect: {value: new THREE.Vector4(-1, -1, -1, -1)},
   uLampRect: {value: new THREE.Vector4(-1, -1, -1, -1)},
@@ -223,7 +224,7 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
         uniform vec2 uHomeLight;
         #ifdef SV_GLOWATTR
           uniform sampler2D uVineMap;
-          uniform float uVineSun;
+          uniform float uVineSun, uVineLeaves;
         #endif
         uniform float uNightGlow; uniform float uLitFrac; uniform vec4 uGlassRect; uniform vec4 uLampRect;
         uniform vec3 uSunDir; uniform float uSunGlint;
@@ -313,12 +314,59 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
             // A wheel rut below the neighbour's door holds a little sky.
             vec2 rut = (vToonPos.xz-vec2(-54.,93.65))*vec2(.49,1.48);
             basin=max(basin,.79-.19*dot(rut,rut)+.074*svB);
+            #ifdef SV_GLOWATTR
+              vec2 yard=vToonPos.xz-vec2(-31.47,110.42);
+              bool concrete=abs(vToonPos.y-.195)<.035 && svUp>.94 && abs(yard.x)<2.4 && abs(yard.y)<3.05;
+              if(concrete){
+                vec2 hollow=yard*vec2(.82,1.02);
+                hollow.y+=.21*sin(yard.x*3.1);
+                vec2 lip=(yard+vec2(.0,2.7))*vec2(.61,2.4);
+                basin=max(basin,.79-.19*min(dot(hollow,hollow),dot(lip,lip))+.079*svB);
+              }
+            #endif
             float edge = .71-.14*uWet;
             float svPud = smoothstep(edge,edge+.036,basin) * step(.9,svUp) * step(vToonPos.y,.5) * uWet;
             vec3 svV = normalize(cameraPosition - vToonPos);
             float svFr = pow(1.0 - clamp(svV.y, 0.0, 1.0), 2.0);
             float svDrop = uRain * smoothstep(0.92, 1.0, svNoise(vToonPos.xz * 5.0 + vec2(uTime * 7.0, -uTime * 5.0)));
+            #ifdef SV_GLOWATTR
+              vec3 concreteBase=svToon;
+            #endif
             svToon = mix(svToon, uSkyHorizon * mix(vec3(.45,.62,.79),vec3(.85,.91,.96),svFr) + svDrop * .15, svPud * (.56 + .34 * svFr));
+            #ifdef SV_GLOWATTR
+              if(concrete && svPud>.01){
+                // Reflect a painted elevation of the house in the water plane.
+                // Its perspective follows the eye without another scene render.
+                vec3 ray=vec3(-svV.x,svV.y,-svV.z);
+                float ripple=sin(21.*yard.x+uTime*2.7)*cos(32.*yard.y-uTime*3.4);
+                // Each rain cell grows a fine ring, then fades before the next drop.
+                vec2 cell=yard*1.95;
+                float seed=svHash(floor(cell));
+                float progress=fract(uTime*1.7+seed*17.);
+                vec2 centre=vec2(.32)+.36*vec2(seed,fract(seed*7.1));
+                float ring=(1.-smoothstep(.006,.039,abs(length(fract(cell)-centre)-progress*.34)))
+                  *(1.-progress)*uRain;
+                ray.y+=ripple*(.005+.015*uRain)+.06*ring;
+                float depth=(vToonPos.z-106.14)/max(.01,-ray.z);
+                vec2 wall=vToonPos.xy+ray.xy*depth;
+                vec2 pane=wall-vec2(-30.89,1.97);
+                float glass=(1.-smoothstep(1.02,1.13,abs(pane.x)))*(1.-smoothstep(.88,1.,abs(pane.y)));
+                float bars=smoothstep(.02,.085,min(abs(pane.x),abs(pane.y-.34)));
+                vec3 plaster=mix(vec3(.33,.096,.076),vec3(.74,.72,.68),smoothstep(.65,.77,wall.y));
+                vec3 window=mix(vec3(.25,.36,.41),vec3(1.,.61,.25),uNightGlow*uHomeLight.x);
+                vec3 reflected=mix(plaster*(1.-.86*uNightGlow),window*(.27+.73*bars),glass);
+                float house=smoothstep(.08,.38,-ray.z)*(1.-smoothstep(3.12,3.38,wall.y))
+                   *(1.-smoothstep(2.55,2.8,abs(pane.x)));
+                reflected=mix(uSkyHorizon,reflected,house);
+                vec2 vine=(vToonPos.xz+ray.xz*(3.12-vToonPos.y)/max(ray.y,.05)-vec2(-34.25,107.15))*.25;
+                if(uVineLeaves>.5 && all(lessThan(abs(vine-.5),vec2(.5))))
+                  reflected*=mix(vec3(1.),vec3(.21,.36,.24),texture2D(uVineMap,vine,1.2).a);
+                vec3 tint=mix(vec3(.62,.76,.84),vec3(1.),uNightGlow);
+                svToon=mix(svToon,reflected*tint,svPud*(.48+.38*svFr));
+                svToon=mix(concreteBase,svToon,.68+.32*uNightGlow);
+                svToon+=vec3(.29,.34,.36)*ring*svPud;
+              }
+            #endif
             float age=uTime-uStepRipple.z;
             if(svPud>.01 && age>=0. && age<.78) {
               float wave=length(vToonPos.xz-uStepRipple.xy)-age*.84;
