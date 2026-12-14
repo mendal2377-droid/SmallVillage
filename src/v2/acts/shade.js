@@ -312,6 +312,7 @@ export function createShade(api) {
   const updateGrove=paintedGrove(api,maps);
   const nearby=()=>trees.find(t=>t.root.position.distanceToSquared(api.player.position)<24);
   return {
+    crowns: trees.map(tree => tree.root.position),
     id:'shade',icon:'🍃',zh:'树下歇一会',en:'Rest in shade',priority:5,pauseWalk:true,
     available:()=>api.month()>=4 && api.month()<=11 && !api.wet() && !api.night() && !!nearby(),
     always(dt){

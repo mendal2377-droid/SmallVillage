@@ -326,9 +326,11 @@ acts.addJournal(story.journalHtml);
 acts.addJournal(photo.journalHtml);
 presetSel.value = params.get('sky') || '';
 let pondNear = 999, pondT = 0;
+const crowns = acts.all.find(a => a.id === 'shade').crowns;
 ambience = createAmbience({button: climate.soundBtn, getState: () => {
   const st = climate.state;
   return {month: st.month, hour: st.hour, el: st.sun.el, weather: st.override ? 'clear' : st.weather, wind: st.wind, rain: st.rain, afterRain: st.afterRain,
+    crowns, speaker: acts.active ? null : people.speaker,
     supper:supperAt(st.hour), underEaves:acts.current?.id==='eaves',
     listener: walk.enabled ? (acts.current?.id==='eaves'?camera:player) : null,
     nearWater: pondNear, outdoors: camera.position.y < 60};

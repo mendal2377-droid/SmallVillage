@@ -14,7 +14,15 @@ export function createAmbience({getState, button}) {
   const timers = {bird: 2, cricket: 1, frog: 2, crow: 5, rooster: 3, dog: 20};
 
   let leaves, shore, phrase = 0, nextPhrase = 0;
-  let kitchen, nextChop = 0, chops = 0;
+  let kitchen, nextChop = 0, chops = 0, nextDish = 2;
+  let canopy, voice, lastSpeaker = null, nextWord = 0;
+  function spatial() {
+    const gain = ctx.createGain(), pan = ctx.createStereoPanner?.();
+    gain.gain.value = 0;
+    if (pan) gain.connect(pan).connect(master);
+    else gain.connect(master);
+    return {input: gain, pan};
+  }
   function loop(type, freq, q, output = master) {
     const s = ctx.createBufferSource();
     s.buffer = sounds.noise();
@@ -34,7 +42,9 @@ export function createAmbience({getState, button}) {
     master.gain.value = enabled ? 1 : 0;
     master.connect(ctx.destination);
     wind = loop('bandpass', 380, 0.6);
-    leaves = loop('bandpass', 1650, .55);
+    canopy = spatial();
+    voice = spatial();
+    leaves = loop('bandpass', 1650, .55, canopy.input);
     shore = loop('bandpass', 520, .88);
     rain = loop('highpass', 1400, 0.4);
     const pan = ctx.createStereoPanner?.();
@@ -54,7 +64,7 @@ export function createAmbience({getState, button}) {
     lfo.connect(lfoGain).connect(am.gain);
     const g = ctx.createGain();
     g.gain.value = 0;
-    o.connect(bp).connect(am).connect(g).connect(master);
+    o.connect(bp).connect(am).connect(g).connect(canopy.input);
     o.start(); lfo.start();
     cicada = {g, am};
   }
@@ -79,8 +89,49 @@ export function createAmbience({getState, button}) {
 
   function set(gain, v) { gain.gain.setTargetAtTime(v, ctx.currentTime, 0.4); }
 
-  function relative(x,z) {
-    const p=getState().listener;
+  // One breath of indistinct speech. Two moving vowel bands, with a different
+  // pitch and cadence for each neighbour. Keep the gaps between phrases.
+  function murmur(second) {
+    const source = ctx.createOscillator(), envelope = ctx.createGain();
+    source.type = 'sawtooth';
+    const breath = ctx.createBufferSource(), air = ctx.createGain();
+    breath.buffer = sounds.noise();
+    breath.loop = true;
+    breath.connect(air);
+    air.gain.value = .88;
+    const low = ctx.createBiquadFilter(), high = ctx.createBiquadFilter();
+    for (const f of [low, high]) {
+      f.type = 'bandpass'; f.Q.value = 2.8;
+      air.connect(f);
+      source.connect(f).connect(envelope);
+    }
+    const distance = ctx.createBiquadFilter();
+    distance.type = 'lowpass';
+    distance.frequency.value = 930;
+    envelope.connect(distance).connect(voice.input);
+    const start = ctx.currentTime, count = 3 + Math.floor(rnd()*4);
+    let at = start;
+    const base = (second ? 132 : 101) * (.93 + rnd()*.14);
+    source.frequency.value = base;
+    low.frequency.value = 510;
+    high.frequency.value = 1250;
+    for (let i=0; i<count; i++) {
+      const length = (i === count-1 ? .21 : .08) + rnd()*.135;
+      const pitch = base * (1.04 + .14*Math.sin(i*2.35) + rnd()*.14 - .17*i/count);
+      source.frequency.setTargetAtTime(pitch, at, .024);
+      source.frequency.setTargetAtTime(pitch * (i===count-1 ? .79 : .95), at+length*.48, .045);
+      low.frequency.setTargetAtTime(340+rnd()*340, at, .03);
+      high.frequency.setTargetAtTime(950+rnd()*670, at, .04);
+      envelope.gain.setValueAtTime(0, at);
+      envelope.gain.linearRampToValueAtTime(.024+rnd()*.038, at+.036);
+      envelope.gain.linearRampToValueAtTime(0, at+length);
+      at += length + (i===1 ? rnd()*.14 : rnd()*.015);
+    }
+    breath.start(start,rnd()*.7); breath.stop(at);
+    source.start(start); source.stop(at);
+  }
+
+  function relative(x,z,p=getState().listener) {
     if(!p)return null;
     const dx=x-p.position.x,dz=z-p.position.z,d=Math.hypot(dx,dz);
     const pan=(dx*Math.cos(p.rotation.y)-dz*Math.sin(p.rotation.y))/Math.max(1,d);
@@ -293,15 +344,29 @@ export function createAmbience({getState, button}) {
       const dz = listener ? 110.5 - listener.position.z : 99;
       const distance = Math.hypot(dx, dz);
       const supper = st.supper;
-      const level = supper * Math.max(0, 1 - distance/22) ** 2;
+      // The kitchen curtain opens onto the courtyard. Outside, localise
+      // the sound at the doorway and soften it behind the side walls.
+      const door = relative(-33.84,108.275,listener);
+      const inside = listener && listener.position.x < -33.84 && distance < 3.4;
+      const opening = inside ? 1 : Math.max(0, 1 - (door?.d ?? 99)/8);
+      const level = supper * Math.max(0, 1 - distance/22) ** 2 * (.45 + .55*opening);
+      kitchen.f.frequency.setTargetAtTime(1050 + 1350*opening, ctx.currentTime, .3);
       if (level > 0) {
         const yaw = listener.rotation.y;
         const pan = .82 * (dx*Math.cos(yaw) - dz*Math.sin(yaw)) / Math.max(1, distance);
-        kitchen.pan?.pan.setTargetAtTime(pan, ctx.currentTime, .12);
+        const direction = inside ? pan : door.pan;
+        kitchen.pan?.pan.setTargetAtTime(direction, ctx.currentTime, .12);
+        if ((nextDish -= dt) <= 0) {
+          for (const at of [0,.14+rnd()*.12]) {
+            blip(930,915,.32,.022*level,'sine',at,direction);
+            blip(2430,2400,.12,.009*level,'sine',at,direction);
+          }
+          nextDish = 12 + rnd()*15;
+        }
         if ((nextChop -= dt) <= 0) {
           const at = rnd() * .012;
-          blip(430 + rnd()*70, 145, .078, level*.09, 'triangle', at, pan);
-          blip(1220, 820, .045, level*.023, 'sine', at, pan);
+          blip(430 + rnd()*70, 145, .078, level*.09, 'triangle', at, direction);
+          blip(1220, 820, .045, level*.023, 'sine', at, direction);
           if (--chops <= 0) { nextChop = 4 + rnd()*7; chops = 3 + Math.floor(rnd()*4); }
           else nextChop = .20 + rnd()*.09;
         }
@@ -315,14 +380,39 @@ export function createAmbience({getState, button}) {
       set(rain.g, r * (st.underEaves ? .061 : .12));
       // A slow swell for the bank, faster irregular gusts in the leaves.
       const time = ctx.currentTime;
+      // Sum the crowns so walking between two trees never flips the stereo image.
+      let weight = 0, side = 0;
+      if (listener && month >= 4 && month <= 11) for (const tree of st.crowns) {
+        const {d,pan} = relative(tree.x,tree.z,listener);
+        const strength = Math.max(0,1-d/23) ** 2;
+        weight += strength;
+        side += pan*strength;
+      }
+      const shade = Math.min(1,weight);
+      canopy.pan?.pan.setTargetAtTime(side / Math.max(1,weight), time, .24);
+      set(canopy.input, listener ? (st.underEaves ? .4 : 1) : 0);
+      const speaker = !wet && listener && st.speaker;
+      const chat = speaker && relative(speaker.pos.x,speaker.pos.z,listener);
+      const volume = chat ? Math.max(0,1-chat.d/19) ** 1.5 : 0;
+      voice.input.gain.setTargetAtTime(volume, time, .095);
+      voice.pan?.pan.setTargetAtTime(chat ? chat.pan : 0, time, .1);
+      if (speaker !== lastSpeaker) {
+        lastSpeaker = speaker;
+        nextWord = Math.max(nextWord, time + .25 + rnd()*.5);
+      }
+      if (volume > .02 && time >= nextWord) {
+        murmur(speaker.chat === 1);
+        // Leave quiet stretches between exchanges.
+        nextWord = time + (speaker.chat === 1 ? 8 + rnd()*8 : 3.8 + rnd()*.7);
+      }
       const bank = listener ? Math.max(0, 1 - nearWater/38) : 0;
       const swell = (.5 + .5*Math.sin(time*1.65 + .65*Math.sin(time*.78))) ** 2;
       set(shore.g, winter ? 0 : bank*(.028 + .075*swell));
       shore.f.frequency.setTargetAtTime(460 + 690*swell, time, .18);
       const flutter = .7 + .19*Math.sin(time*2.3) + .11*Math.cos(time*4.91);
-      set(leaves.g, listener ? (.02 + .055*w)*flutter*(winter ? .17 : 1)*(1-.6*r) : 0);
+      set(leaves.g, listener ? (.014 + .045*w + shade*(.025 + .055*w))*flutter*(winter ? .17 : 1)*(1-.6*r) : 0);
       // cicadas: summer, hot hours, not in the rain
-      const cic = summer && el > 20 && !wet ? 0.018 * (0.6 + 0.4 * Math.sin(performance.now() / 1000 * 0.15)) : 0;
+      const cic = summer && el > 20 && !wet ? (.008 + .015*shade) * (.6 + .4*Math.sin(time*.15)) * (st.hour < 12 ? .55 : 1) : 0;
       set(cicada.g, cic);
       cicada.am.gain.setTargetAtTime(cic ? 0.5 : 0, ctx.currentTime, 0.3);
       // events

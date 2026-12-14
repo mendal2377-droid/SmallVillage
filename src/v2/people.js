@@ -378,6 +378,7 @@ export function createPeople({festivalOn, sweepSound, scene, templates, walk, pl
     if (p.mode === 'sit' && p.chat !== null && !p.talking) {
       // the two neighbours take turns: one talks with his hands, the other nods
       const mine = Math.floor(t / 4) % 2 === p.chat;
+      if (mine && !talkWith && !p.seatedVisitor) speaker = p;
       if (mine) { P['arm R'].rotation.x = 0.9 + Math.sin(t * 3.2) * 0.35; P['forearm R'] && (P['forearm R'].rotation.x = 1.0 + Math.sin(t * 4.1) * 0.3); }
       else P.head.rotation.x = Math.max(0, Math.sin(t * 2.2)) * 0.18;
     }
@@ -432,11 +433,12 @@ export function createPeople({festivalOn, sweepSound, scene, templates, walk, pl
     if(p.id==='mother')return walk.feet<1 && player.position.x< -33.85 && player.position.x> -37 && player.position.z>107.65 && player.position.z<111.2;
     return true;
   }
-  let talkWith = null, playTime=0;
+  let talkWith = null, speaker = null, playTime=0;
   const kid = new THREE.Vector3();
   return {
     root, people, say,
     get talking() { return talkWith; },
+    get speaker() { return speaker; },
     /** the nearest villager out of doors within r metres of the child, or null */
     nearest(r = 2.6) {
       let best = null, bd = r;
@@ -451,6 +453,7 @@ export function createPeople({festivalOn, sweepSound, scene, templates, walk, pl
     lines: (p) => conversation(p.id, ctxNow()),
     setTalking(p) { if (talkWith) talkWith.talking = false; talkWith = p; if (p) p.talking = true; },
     update(dt, t, camera) {
+      speaker = null;
       const hour = getHour(), c = ctxNow();
       if(walk.enabled && !talkWith?.id.startsWith('kid ')) playTime+=dt;
       kid.set(player.position.x, walk.feet ?? ground, player.position.z);
