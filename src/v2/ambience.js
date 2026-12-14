@@ -423,7 +423,7 @@ export function createAmbience({getState, button}) {
         else if (day && winter && rnd() < 0.4) (rnd() < 0.5 ? sparrow : magpie)();
       }
       if (timers.crow <= 0) { timers.crow = 6 + rnd() * 10; if (winter && day) crow(); }
-      if (timers.cricket <= 0) { timers.cricket = 0.25 + rnd() * 0.7; if (!day && month >= 7 && month <= 10 && !wet) cricket(); }
+      if (timers.cricket <= 0) { timers.cricket = 0.25 + rnd() * 0.7; if (!day && month >= (st.fanning ? 6 : 7) && month <= 10 && !wet) cricket(); }
       if (timers.frog <= 0) {
         timers.frog = 0.4 + rnd() * 1.6;
         if ((night || el < 2) && warm && nearWater < 120) frog(0.03 * Math.max(0.15, 1 - nearWater / 120));

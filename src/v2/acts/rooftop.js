@@ -4,7 +4,7 @@ import {toon} from './common.js';
 const seat=new T.Vector3(-35.52,3.75,112.52), facing=2.14;
 const ease=T.MathUtils.smoothstep;
 
-function summerMat(){
+export function summerMat(at=seat,yaw=facing){
   const mat=new T.InstancedMesh(new T.BoxGeometry(),toon(0xffffff),96);
   const brush=new T.Object3D();
   mat.count=0;
@@ -18,7 +18,7 @@ function summerMat(){
   strip(0,0,-.18,1.26,1.86,0x985032);
   for(let i=0;i<80;i++)strip(0,.009,-1.06+i*.0222,1.18,.022,i%3?0xdbb479:0xc19657);
   for(const s of [-1,1])for(const x of [.48,.52])strip(s*x,.016,-.18,.017,1.78,0x956844);
-  mat.position.copy(seat);mat.rotation.y=facing;
+  mat.position.copy(at);mat.rotation.y=yaw;
   return mat;
 }
 

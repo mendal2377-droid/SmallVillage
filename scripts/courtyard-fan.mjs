@@ -1,0 +1,52 @@
+import {chromium} from '@playwright/test';
+import {preview} from 'vite';
+import assert from 'node:assert/strict';
+const server = await preview({preview:{host:'127.0.0.1',port:4193,strictPort:true}});
+let browser;
+try {
+ browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const page=await browser.newPage({viewport:{width:850,height:520}});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ await page.goto('http://127.0.0.1:4193/?month=7&hour=17.8&weather=clear&quality=low');
+ await page.waitForSelector('[data-full]',{state:'attached',timeout:60000});
+ await page.locator('#v2-map .v2-pin-home').first().click();
+ await page.keyboard.press('Space');
+ await page.waitForSelector('[data-navigation-mode="walk"]');
+ await page.evaluate(()=>{__sv2.build.skip();__sv2.setFirstPerson(true)});
+ await page.evaluate(()=>{
+   const v=__sv2;
+   v.climate().setRunning(false);v.setHour(20.3);
+   v.startWalking(-32,113,0);v.setFirstPerson(false);
+ });
+ const offer=page.locator('.v2-offer').filter({hasText:'Bamboo fan'});
+ await offer.click({timeout:15000});
+ await page.mouse.move(4,240);
+ const gap=()=>page.evaluate(()=>{
+   const v=__sv2,fan=v.scene.getObjectByName('Woven bamboo fan');
+   const lights=v.scene.getObjectByName('Courtyard fireflies');
+   const m=fan.matrix.clone();lights.getMatrixAt(0,m);
+   const dot=fan.position.clone().setFromMatrixPosition(m);
+   return dot.distanceTo(fan.localToWorld(dot.clone().set(0,.427,0)));
+ });
+ await page.waitForFunction(()=>__sv2.acts().api.diary.fan?.month===7);
+ await page.waitForTimeout(1000);
+ await page.screenshot({path:'test-results/fan-night.png'});
+ assert.ok(await gap()<.02);
+ await page.keyboard.press('e');
+ await page.waitForTimeout(1200);
+ assert.ok(await gap()>.3);
+ await page.setViewportSize({width:390,height:800});
+ await page.locator('#v2-act .v2-fish-act').click();
+ await page.waitForTimeout(2100);
+ await page.screenshot({path:'test-results/fan-mobile.png'});
+ await page.locator('.v2-act-stop').click();
+ await page.waitForFunction(()=>!__sv2.walk.paused && !document.body.dataset.fan);
+ assert.ok(await page.evaluate(()=>!__sv2.scene.getObjectByName('Woven bamboo fan').visible));
+ await offer.click();
+ await page.evaluate(()=>__sv2.climate().setWeather('rain'));
+ await page.waitForFunction(()=>!__sv2.walk.paused && !document.body.dataset.fan);
+ await offer.waitFor({state:'hidden',timeout:5000});
+ assert.deepEqual(errors,[]);
+} finally {await browser?.close();await server.close()}

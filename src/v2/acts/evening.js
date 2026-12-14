@@ -30,6 +30,20 @@ function bambooChair(){
   return poles;
 }
 
+export function fireflyLights(count){
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=64;
+  const ctx=canvas.getContext('2d'),wash=ctx.createRadialGradient(32,32,0,32,32,32);
+  wash.addColorStop(0,'#ffffef');wash.addColorStop(.12,'#fffdbb');
+  wash.addColorStop(.21,'#edff7477');wash.addColorStop(1,'#edff6400');
+  ctx.fillStyle=wash;ctx.fillRect(0,0,64,64);
+  const dots=new THREE.InstancedMesh(new THREE.PlaneGeometry(2,2),
+    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,
+      blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),count);
+  dots.frustumCulled=false;
+  return dots;
+}
+
 export function createEvening(api,people,hour,audio){
   const group=new THREE.Group(),chair=bambooChair();
   group.name='Summer by the red door';
@@ -41,16 +55,7 @@ export function createEvening(api,people,hour,audio){
   const matrix=new THREE.Matrix4(),scale=new THREE.Vector3();
   for(let i=0;i<8;i++)panes.setMatrixAt(i,matrix.makeTranslation(-56.585+i%4*.39,1.44+Math.floor(i/4)*.62,97.795));
   group.add(panes);
-  const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=64;
-  const ctx=canvas.getContext('2d'),wash=ctx.createRadialGradient(32,32,0,32,32,32);
-  wash.addColorStop(0,'#ffffef');wash.addColorStop(.12,'#fffdbb');
-  wash.addColorStop(.21,'#edff7477');wash.addColorStop(1,'#edff6400');
-  ctx.fillStyle=wash;ctx.fillRect(0,0,64,64);
-  const dots=new THREE.InstancedMesh(new THREE.PlaneGeometry(2,2),
-    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,
-      blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),32);
-  dots.frustumCulled=false;
+  const dots=fireflyLights(32);
   group.add(dots);
   const grandpa=people.byId('grandpa'),cam=smoothCamera();
   const eye=new THREE.Vector3(-54.98,1.04,96.36),look=new THREE.Vector3();

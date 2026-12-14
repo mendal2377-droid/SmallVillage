@@ -335,21 +335,21 @@ body[data-still] :is(.v2-dock, .v2-money, .v2-radar, .v2-cal, .v2-goal, .v2-pati
   .v2-cal-chip, .v2-money { font-size: 12px; }
 }
 
-body:is([data-boat],[data-feed],[data-stones],[data-shade],[data-cat],[data-evening],[data-rooftop],[data-eaves],[data-wheat],[data-kitchen-talk]) :is(.v2-dock,.v2-cal,.v2-coach,.v2-goal,.v2-radar,.v2-money,.v2-patience,.v2-hint,.v2-bubbles,.v2-toast,.v2-where) { display:none !important; }
-body:is([data-rooftop],[data-eaves],[data-wheat]) :is(.v2-back,.v2-restore,.v2-memory) {display:none!important}
-body:is([data-rooftop],[data-eaves],[data-wheat]) #v2-act {top:max(14px,env(safe-area-inset-top));bottom:auto;left:auto;right:14px;transform:none;
+body:is([data-boat],[data-feed],[data-stones],[data-shade],[data-cat],[data-evening],[data-fan],[data-rooftop],[data-eaves],[data-wheat],[data-kitchen-talk]) :is(.v2-dock,.v2-cal,.v2-coach,.v2-goal,.v2-radar,.v2-money,.v2-patience,.v2-hint,.v2-bubbles,.v2-toast,.v2-where) { display:none !important; }
+body:is([data-fan],[data-rooftop],[data-eaves],[data-wheat]) :is(.v2-back,.v2-restore,.v2-memory) {display:none!important}
+body:is([data-fan],[data-rooftop],[data-eaves],[data-wheat]) #v2-act {top:max(14px,env(safe-area-inset-top));bottom:auto;left:auto;right:14px;transform:none;
   width:auto;display:flex;align-items:center;padding:0;background:transparent!important;box-shadow:none!important;border:none!important;
   backdrop-filter:none!important;color:#fff4d6;text-shadow:0 1px 5px #201929,0 1px 12px #24111a}
-body:is([data-rooftop],[data-eaves],[data-wheat]) #v2-act .v2-fish-msg {position:fixed;top:max(68px,12vh);left:50%;transform:translateX(-50%);
+body:is([data-fan],[data-rooftop],[data-eaves],[data-wheat]) #v2-act .v2-fish-msg {position:fixed;top:max(68px,12vh);left:50%;transform:translateX(-50%);
   width:min(94vw,540px);padding:10px 0;background:radial-gradient(ellipse,#191625ae,transparent 72%);pointer-events:none}
-body:is([data-rooftop="quiet"],[data-eaves="quiet"],[data-wheat="quiet"]) #v2-act .v2-fish-msg {display:none}
-body:is([data-rooftop],[data-eaves],[data-wheat]) #v2-act .v2-fish-msg b {font:21px/1.6 KaiTi,STKaiti,serif}
-body:is([data-rooftop],[data-eaves],[data-wheat]) #v2-act .v2-fish-msg span {font:italic 15px/1.4 Georgia,serif;color:#fff6e6}
-body:is([data-rooftop],[data-eaves],[data-wheat]) #v2-act .v2-fish-row {display:inline-flex;width:auto;margin:auto}
-body:is([data-rooftop],[data-eaves],[data-wheat]) #v2-act button {background:#19223480!important;color:#fff4dc;width:auto;font-size:13px;border-radius:20px}
-body:is([data-rooftop="quiet"],[data-eaves="quiet"],[data-wheat="quiet"]) #v2-act {opacity:.25;transition:opacity 1s}
-body:is([data-rooftop="quiet"],[data-eaves="quiet"],[data-wheat="quiet"]) #v2-act:has(:focus-visible) {opacity:1}
-@media (hover:hover) {body:is([data-rooftop="quiet"],[data-eaves="quiet"],[data-wheat="quiet"]) #v2-act:hover {opacity:1}}
+body:is([data-fan="quiet"],[data-rooftop="quiet"],[data-eaves="quiet"],[data-wheat="quiet"]) #v2-act .v2-fish-msg {display:none}
+body:is([data-fan],[data-rooftop],[data-eaves],[data-wheat]) #v2-act .v2-fish-msg b {font:21px/1.6 KaiTi,STKaiti,serif}
+body:is([data-fan],[data-rooftop],[data-eaves],[data-wheat]) #v2-act .v2-fish-msg span {font:italic 15px/1.4 Georgia,serif;color:#fff6e6}
+body:is([data-fan],[data-rooftop],[data-eaves],[data-wheat]) #v2-act .v2-fish-row {display:inline-flex;width:auto;margin:auto}
+body:is([data-fan],[data-rooftop],[data-eaves],[data-wheat]) #v2-act button {background:#19223480!important;color:#fff4dc;width:auto;font-size:13px;border-radius:20px}
+body:is([data-fan="quiet"],[data-rooftop="quiet"],[data-eaves="quiet"],[data-wheat="quiet"]) #v2-act {opacity:.25;transition:opacity 1s}
+body:is([data-fan="quiet"],[data-rooftop="quiet"],[data-eaves="quiet"],[data-wheat="quiet"]) #v2-act:has(:focus-visible) {opacity:1}
+@media (hover:hover) {body:is([data-fan="quiet"],[data-rooftop="quiet"],[data-eaves="quiet"],[data-wheat="quiet"]) #v2-act:hover {opacity:1}}
 body[data-evening] #v2-act { background:linear-gradient(0deg,#202438d9,transparent) !important; color:#fff6d6; border:0; box-shadow:none; backdrop-filter:none; text-shadow:0 1px 5px #161727; }
 body[data-evening] #v2-act .v2-fish-msg span { color:#fff3d8; }
 body[data-evening] #v2-act button { color:#fff6df; background:#283348bd !important; }

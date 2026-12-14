@@ -34,6 +34,7 @@ import {prepareLamps, createNightLights} from './nightlights.js';
 import {createWheatEvening} from './acts/wheat.js';
 import {createEaves} from './acts/eaves.js';
 import {createRooftop} from './acts/rooftop.js';
+import {createFan} from './acts/fan.js';
 import {createEvening} from './acts/evening.js';
 import {createDrips} from './drips.js';
 import {createAmbience} from './ambience.js';
@@ -289,6 +290,7 @@ people = createPeople({festivalOn:()=>festival?.on, sweepSound: (x,z) => ambienc
 acts.all.push(createWheatEvening(acts.api,climate,()=>ambience));
 acts.all.push(createEaves(acts.api,climate,()=>ambience));
 acts.all.push(createRooftop(acts.api,climate,()=>ambience));
+acts.all.push(createFan(acts.api,climate));
 acts.all.push(createEvening(acts.api,people,hourNow,()=>ambience));
 bootMark('people');
 story = createStory({supperSound: () => ambience?.bowls(), scene, camera, walk, player, life, village, people, acts, sounds, getHour: hourNow, getMonth: monthNow, getSky: skyNow, creatureTemplates: templates});
@@ -331,8 +333,8 @@ ambience = createAmbience({button: climate.soundBtn, getState: () => {
   const st = climate.state;
   return {month: st.month, hour: st.hour, el: st.sun.el, weather: st.override ? 'clear' : st.weather, wind: st.wind, rain: st.rain, afterRain: st.afterRain,
     crowns, speaker: acts.active ? null : people.speaker,
-    supper:supperAt(st.hour), underEaves:acts.current?.id==='eaves',
-    listener: walk.enabled ? (acts.current?.id==='eaves'?camera:player) : null,
+    supper:supperAt(st.hour), underEaves:acts.current?.id==='eaves', fanning:acts.current?.id==='fan',
+    listener: walk.enabled ? (['eaves','fan'].includes(acts.current?.id)?camera:player) : null,
     nearWater: pondNear, outdoors: camera.position.y < 60};
 }});
 

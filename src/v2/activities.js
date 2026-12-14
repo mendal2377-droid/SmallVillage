@@ -201,6 +201,7 @@ export function createActivities(ctx) {
   const RECORDS = [
     ['valley','🦕','恐龙谷 Dino Valley',r=>r.rescued?'三颗蛋 · Three eggs home':''],
     ['eaves','☂','檐下听雨 Rain under the eaves',r=>r.month ? Number(r.month)+' 月 · Drops in the basin' : ''],
+    ['fan','✨','竹扇上的萤火虫 · A firefly on the fan',r=>r.month ? Number(r.month)+' 月 · '+r.hour+':00' : ''],
     ['rooftop','☾','屋顶乘凉 Rooftop',r=>r.month ? Number(r.month)+' 月 · '+r.hour+':00' : ''],
     ['evening', '🌙', '乘凉 Summer evening', r => r.month ? Number(r.month) + ' 月 · One more minute' : ''],
     ['cat', '🐾', '陪小猫 Sit with cat', r => r.month ? Number(r.month) + ' 月 · A slow blink' : ''],
