@@ -279,7 +279,11 @@ export function createPeople({festivalOn, sweepSound, scene, templates, walk, pl
     for (const e of R) if (hour >= e[0] && hour < e[1]) { entry = e; break; }
     const wp = WEATHERPROOF[p.id];
     if (entry && c.wet && !(wp === true || (wp === 'snow' && c.snow))) entry = null;
-    if (entry !== p.seg) { p.seg = entry; p.lag = 0; }
+    const elapsed = (hour - (p.lastHour ?? hour)) * SECS_PER_HOUR;
+    p.lastHour = hour;
+    if (entry !== p.seg || elapsed < 0 || elapsed > 1) {
+      p.seg = entry; p.lag = 0; p.greetingPause = false;
+    }
     if(p.id==='mother' && festivalOn?.() && hour>=17.5)entry=null;
     if (!entry) { p.mode = 'in'; return; }
     const w = p.id==='grandpa' && c.season==='summer' && hour>=20 ? R[1][2] : entry[2];
@@ -335,14 +339,18 @@ export function createPeople({festivalOn, sweepSound, scene, templates, walk, pl
       p.mode = 'walk';
       return;
     }
+    // Hold the route clock only while village time advances, including during a conversation.
+    const passing = p.id === 'postman' || p.id === 'carrier';
+    const paused = passing && (p.talking || (p.greetingPause && p.hello > 0));
+    if (paused && elapsed > 0 && elapsed <= 1) p.lag += elapsed;
     const speed = w.speed || 1.25;
     const t = (hour - entry[0]) * SECS_PER_HOUR - p.lag;
     const at = along(w.path, Math.max(0, t) * speed, w.pingpong);
     if (at.done && !w.pingpong) { p.mode = w.path === FARM_PATH || w.path.at(-1)[1] > 150 ? 'stand' : 'in'; if (p.mode === 'in') return; }
     p.pos.set(at.x, floor(at.x, at.z), at.z);
     if (at.yaw !== null) p.yaw = at.yaw;
-    p.speed = at.done ? 0 : speed;
-    p.mode = at.done ? 'stand' : 'walk';
+    p.speed = at.done || paused ? 0 : speed;
+    p.mode = at.done || paused ? 'stand' : 'walk';
   }
 
   function pose(p, t) {
@@ -462,7 +470,7 @@ export function createPeople({festivalOn, sweepSound, scene, templates, walk, pl
           p.props.visible = near && p.mode === 'wash';
           if (p.props.visible) { p.props.position.set(p.pos.x, p.pos.y, p.pos.z); p.props.rotation.y = p.yaw; }
         }
-        if (!near) { if (p.bubble) p.bubble.hidden = true; continue; }
+        if (!near) { p.hello = 0; if (p.bubble) p.bubble.hidden = true; continue; }
         p.phase += p.speed * dt * 3.1;
         p.rig.root.position.copy(p.pos);
         p.rig.root.rotation.y = p.yaw;
@@ -486,7 +494,12 @@ export function createPeople({festivalOn, sweepSound, scene, templates, walk, pl
         // a greeting as the child passes
         p.greetT -= dt;
         if(!inReach(p) && p.bubble && !p.talking)p.bubble.hidden=true;
-        if (inReach(p) && d < 5 && p.greetT <= 0 && !p.talking && !talkWith) { p.hello = 1.6; say(p, greeting(p.id, c)); p.greetT = 50 + Math.random() * 30; }
+        if (inReach(p) && d < 5 && p.greetT <= 0 && !p.talking && !talkWith) {
+          p.greetingPause = p.mode === 'walk';
+          p.hello = 1.6;
+          say(p, greeting(p.id, c));
+          p.greetT = 50 + Math.random() * 30;
+        }
         if (p.bubble && !p.bubble.hidden) {
           if (!p.talking && (p.bubbleT -= dt) <= 0) p.bubble.hidden = true;
           tmp.set(p.pos.x, p.pos.y + p.hip * 2.15, p.pos.z).project(camera);

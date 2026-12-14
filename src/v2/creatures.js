@@ -95,7 +95,7 @@ export const POSE = {
     P.torso.scale.y = 1 + Math.sin(t * 2.2) * 0.008 * (1 - Math.min(1, s));  // breathing when still
     P.head.rotation.x = Math.sin(t * 0.7) * 0.03;
   },
-  quad(rig, t, speed, phase, {sit = 0, wag = 0.3, sniff = 0} = {}) {
+  quad(rig, t, speed, phase, {sit = 0, wag = 0.3, sniff = 0, stretch = 0} = {}) {
     reset(rig);
     const P = rig.parts, s = THREE.MathUtils.clamp(speed / 2.5, 0, 1.4);
     const a = Math.sin(phase) * 0.55 * s;
@@ -105,6 +105,17 @@ export const POSE = {
     P['leg BL'].rotation.x = -a;
     if (P.tail) P.tail.rotation.y = Math.sin(t * (6 + 10 * wag)) * (0.15 + 0.45 * wag);
     P.head.rotation.x = Math.sin(phase * 2) * 0.05 * s + sniff * 0.5 + Math.sin(t * 9) * 0.06 * sniff;
+    if (stretch > 0) {
+      // The legs inherit the chest rotation. Reach forward and keep the hind paws planted.
+      P.body.rotation.x -= .37 * stretch;
+      P.body.position.y -= .059 * stretch;
+      P['leg FL'].rotation.x += 1.48 * stretch;
+      P['leg FR'].rotation.x += 1.48 * stretch;
+      P['leg BL'].rotation.x += .37 * stretch;
+      P['leg BR'].rotation.x += .37 * stretch;
+      P.head.rotation.x += .18 * stretch;
+      P.tail.rotation.x += .25 * stretch;
+    }
     if (sit > 0) {
       P.body.rotation.x = 0.45 * sit;
       P.body.position.y -= 0.07 * sit;
@@ -113,7 +124,7 @@ export const POSE = {
       P.head.rotation.x -= 0.4 * sit;
     }
   },
-  bird(rig, t, speed, phase, {fly = 0, peck = 0, swim = false} = {}) {
+  bird(rig, t, speed, phase, {fly = 0, peck = 0, swim = false, watch = 0} = {}) {
     reset(rig);
     const P = rig.parts, s = THREE.MathUtils.clamp(speed / 0.8, 0, 1.5);
     if (P['leg L']) {
@@ -126,7 +137,9 @@ export const POSE = {
     P.head.position.z += -Math.sin(phase * 2) * 0.012 * s;
     P.head.rotation.x = -peck * 0.9;
     if (rig.root.name.includes('hen')) {
-      P.head.position.y -= peck * .18;
+      P.head.rotation.y += watch;
+      P.head.rotation.z += .22 * watch;
+      P.head.position.y += .035 * Math.abs(watch) - peck * .18;
       P.head.position.z -= peck * .045;
     }
     if (swim) P.body.position.y += Math.sin(t * 1.7 + phase) * 0.008;
@@ -234,7 +247,7 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
   }
   function meetAtHome() {
     trail.length=0;
-    dog.speed = dog.idle = dog.sniff = dog.sit = 0;
+    dog.speed = dog.idle = dog.sniff = dog.sit = dog.stretch = 0;
     dog.goal = null;
     dog.greeting = null;
     if (Math.abs(kid.pos.x + 38.7) < .9 && kid.pos.z > 118 && kid.pos.z < 126 &&
@@ -316,11 +329,11 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
       }
     } else if (kid.speed < 0.2) {
       dog.idle += dt;
-      if (dog.idle > 3 && (!dog.goal || dog.pos.distanceTo(dog.goal) < 0.4) && rnd() < 0.01) {
+      if (dog.idle > 7 && (!dog.goal || dog.pos.distanceTo(dog.goal) < 0.4) && rnd() < 1 - Math.exp(-.6 * dt)) {
         const a = rnd() * 6.283;
         dog.goal = kid.pos.clone().add(new THREE.Vector3(Math.cos(a) * 3, 0, Math.sin(a) * 3));
       }
-      if (dog.goal && dog.idle > 3) target = dog.goal;
+      if (dog.goal && dog.idle > 7) target = dog.goal;
     } else { dog.idle = 0; dog.goal = null; }
     const d = Math.hypot(target.x - dog.pos.x, target.z - dog.pos.z);
     const want = d > 0.45 ? Math.min(5.5, 0.6 + d * 1.4) : 0;
@@ -335,11 +348,14 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
     }
     dog.phase += dt * (3 + dog.speed * 4.2);
     const resting = kid.speed < .2 && dog.speed < .1 && dog.idle > 1.5 && !dog.goal;
-    dog.sit = THREE.MathUtils.damp(dog.sit, dog.greeting === 'waiting' || resting ? 1 : 0, 4, dt);
+    const bow = resting && !dog.greeting && dog.idle >= 4 && dog.idle < 6.8;
+    const reach = bow ? Math.sin(Math.PI * THREE.MathUtils.clamp((dog.idle - 4.55) / 2.2, 0, 1)) ** 2 : 0;
+    dog.stretch = THREE.MathUtils.damp(dog.stretch || 0, reach, 10, dt);
+    dog.sit = THREE.MathUtils.damp(dog.sit, dog.greeting === 'waiting' || (resting && !bow) ? 1 : 0, 4, dt);
     dog.sniff = THREE.MathUtils.damp(dog.sniff, dog.goal ? 1 : 0, 3, dt);
     dogRig.root.position.set(dog.pos.x, walk.feet ?? nav.ground, dog.pos.z);
     dogRig.root.rotation.y = dog.yaw;
-    POSE.quad(dogRig, t, dog.speed, dog.phase, {sit: dog.sit, wag: kid.speed > 0.2 ? 0.9 : 0.5 + 0.5 * dog.sit, sniff: dog.sniff});
+    POSE.quad(dogRig, t, dog.speed, dog.phase, {sit: dog.sit, wag: kid.speed > 0.2 ? 0.9 : 0.5 + 0.5 * dog.sit, sniff: dog.sniff, stretch: dog.stretch});
     if (dog.greeting === 'beside') dogRig.parts.head.rotation.z = .21 * Math.sin(Math.min(Math.PI, Math.max(0, dog.idle - 4)*1.6));
   }
 
@@ -446,6 +462,21 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
     // the bigger animals mind the child too: geese come at him honking, ducks paddle off, hens and cats scatter
     a.react = Math.max(0, (a.react || 0) - dt);
     a.cool = Math.max(0, (a.cool || 0) - dt);
+    if (sp.startsWith('hen')) {
+      const nearby = !a.feeding && walk.enabled && !a.react && !a.cool &&
+        toKid < 3.6 && Math.abs(a.pos.y - kid.pos.y) < 1.5;
+      a.noticeTime = nearby ? (a.noticeTime || 0) + dt : 0;
+      const attentive = nearby && a.noticeTime < 1.15 + .35 * Math.sin(a.t0);
+      const angle = Math.atan2(a.pos.x - kid.pos.x, a.pos.z - kid.pos.z) - a.yaw;
+      a.watch = THREE.MathUtils.damp(a.watch || 0, attentive ?
+        THREE.MathUtils.clamp(Math.atan2(Math.sin(angle), Math.cos(angle)), -.85, .85) : 0, 8, dt);
+      if (attentive && toKid > 1.4 && kid.speed < 2 && !a.goal) {
+        a.wait = Math.max(a.wait, .25);
+        a.peck = THREE.MathUtils.damp(a.peck, 0, 12, dt);
+        a.speed = 0;
+        return;
+      }
+    }
     if (!a.feeding && kid.speed !== undefined && walk.enabled && a.cool === 0) {
       if (sp === 'goose' && toKid < 4.5) {
         a.react = 3; a.cool = 9; a.mood = 'chase';
@@ -453,9 +484,9 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
       } else if (sp === 'duck' && toKid < 3.2) {
         a.react = 2.5; a.cool = 4; a.mood = 'away';
         sounds?.plop();
-      } else if ((sp.startsWith('hen') || sp === 'cat') && toKid < (kid.speed > 2 ? 2.4 : 1.4)) {
+      } else if (((sp.startsWith('hen') && Math.abs(a.pos.y - kid.pos.y) < 1.5) || sp === 'cat') && toKid < (kid.speed > 2 ? 2.4 : 1.4)) {
         a.react = 1.2; a.cool = 3; a.mood = 'away';
-        if (sp.startsWith('hen')) { sounds?.cluck(); if (rnd() < 0.5) sounds?.flap(); }
+        if (sp.startsWith('hen')) { a.peck = 0; a.react += .24 * Math.sin(a.t0); sounds?.cluck(); if (rnd() < 0.5) sounds?.flap(); }
       }
     }
     if (a.react > 0) {
@@ -519,7 +550,7 @@ export function createLife({scene, templates, walk, player, data, getMonth, soun
   }
 
   const poseFn = {
-    bird: (rig, a) => POSE.bird(rig, performance.now() / 1000 + a.t0, a.speed, a.phase, {fly: a.fly, peck: a.peck}),
+    bird: (rig, a) => POSE.bird(rig, performance.now() / 1000 + a.t0, a.speed, a.phase, {fly: a.fly, peck: a.peck, watch: a.watch}),
     swim: (rig, a) => POSE.bird(rig, performance.now() / 1000 + a.t0, a.speed, a.phase, {swim: true, peck: a.peck}),
     quad: (rig, a) => POSE.quad(rig, performance.now() / 1000 + a.t0, a.speed, a.phase, {wag: a.sp === 'cat' ? 0.15 : 0.3}),
   };
