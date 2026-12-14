@@ -119,9 +119,78 @@ function supperThings(){
   return counter;
 }
 
+// A trailing vine over the kitchen eaves. Draw the same leaves into a small
+// overhead mask once, so the sun can project them without a shadow-map pass.
+function kitchenVine(group) {
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=256;
+  const ctx=canvas.getContext('2d');
+  ctx.scale(64,64);
+  const pos=[], colours=[], colour=new T.Color();
+  const point=(x,y,z)=>new T.Vector3(x-34.25,y,z+107.15);
+  function triangle(a,b,c,shade){
+    for(const v of [a,b,c]) {
+      pos.push(v.x,v.y,v.z);
+      colours.push(colour.r*shade,colour.g*shade,colour.b*shade);
+    }
+  }
+  // Local seed keeps the vine identical across visits without changing other scenery.
+  let seed=873;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  // Two bamboo crosspieces beneath the trailing stems.
+  colour.setHex(0x99774a);
+  for (const x of [1.05,1.56]) {
+    const y=3.31-.16*x;
+    const a=point(x,y,.23),b=point(x,y,3.69);
+    const c=point(x,y-.038,.23),d=point(x,y-.038,3.69);
+    triangle(a,b,c,1);triangle(c,b,d,.88);
+  }
+  for(let row=0;row<8;row++){
+    const length=1.35+rand()*1.7, z0=.44+row*.43;
+    let last=point(.15,3.27,z0);
+    for(let i=1;i<=16;i++){
+      const u=i/16,x=.15+u*length,z=z0+.11*Math.sin(6*u+row);
+      const y=3.27-.13*u-.48*u**6+.055*Math.sin(row+u*9);
+      const stem=point(x,y,z),offset=new T.Vector3(0,.022,.012);
+      colour.setHex(0x697334);
+      const a=last.clone().add(offset), b=stem.clone().add(offset);
+      triangle(last,stem,b,1);triangle(last,b,a,1);
+      last=stem;
+      const angle=(i%2?1:-1)*(.64+rand()*1.15), size=.21+rand()*.21;
+      const dx=Math.cos(angle)*size,dz=Math.sin(angle)*size,drop=.02+rand()*.14+u**5*.16;
+      const leaf=(f,w)=>point(x+dx*f-dz*w,y-drop*f-.055*Math.abs(w),z+dz*f+dx*w);
+      const tip=leaf(1,0),mid=leaf(.45,0);
+      colour.setHex([0x799a39,0x538039,0x94ae43,0x457743,0xa7ba4e][Math.floor(rand()*5)]);
+      for(const side of [-1,1]){
+        const edge=[stem,leaf(.18,.31*side),leaf(.55,.41*side),leaf(.63,.24*side),tip];
+        ctx.beginPath();
+        edge.forEach((v,j)=>{
+          ctx.lineTo(v.x+34.25,v.z-107.15);
+          if(j)triangle(mid,edge[j-1],v,side<0?.8:1);
+        });
+        ctx.fill();
+      }
+    }
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colours,3));
+  geometry.computeVertexNormals();
+  const mat=makeToon({kind:'color',weather:false,sway:true});
+  mat.vertexColors=true;
+  const vine=new T.Mesh(geometry,mat);
+  vine.name='Kitchen eaves vine';
+  group.add(vine);
+  const mask=new T.CanvasTexture(canvas);
+  mask.flipY=false;
+  toonUniforms.uVineMap.value=mask;
+  return vine;
+}
+
 export function createHome(scene){
   const group=new T.Group();group.name='Family home';scene.add(group);
   group.add(supperThings());
+  const vine=kitchenVine(group);
   const cotton=makeToon({kind:'color',map:clothPrint(),weather:false});
   const living=curtain(group,-33.175,106.165,0,1.09,cotton);
   const kitchen=curtain(group,-33.84,108.275,Math.PI/2,1.15,cotton);
@@ -135,6 +204,11 @@ export function createHome(scene){
     const h=state.hour,supper=supperAt(h);
     const lit=smoothstep(h,16.9,18.3)*(1-smoothstep(h,21,22.3));
     toonUniforms.uHomeLight.value.set(lit,supper);
+    vine.visible=state.month>=5 && state.month<=10;
+    // At night the sky reuses the directional light for the moon.
+    const daylight=state.override ? 1-toonUniforms.uNightGlow.value : smoothstep(state.sun.el,0,9);
+    const clear=state.override ? 1 : ({clear:1,cloudy:.65,overcast:.12,fog:.15}[state.weather] ?? 0);
+    toonUniforms.uVineSun.value=vine.visible ? toonUniforms.uSunGlint.value*daylight*clear : 0;
     const distance=Math.hypot(camera.position.x+34,camera.position.z-108);
     group.visible=distance<80 && camera.position.y<32;
     if(!group.visible)return;

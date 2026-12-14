@@ -28,6 +28,8 @@ export const toonUniforms = {
   // night: lit windows (a share of them, fewer as the night goes on) and glowing lamps
   uNightGlow: {value: 0},
   uHomeLight: {value: new THREE.Vector2()},
+  uVineMap: {value:null},
+  uVineSun: {value:0},
   uLitFrac: {value: 0},
   uGlassRect: {value: new THREE.Vector4(-1, -1, -1, -1)},
   uLampRect: {value: new THREE.Vector4(-1, -1, -1, -1)},
@@ -219,6 +221,10 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
           uniform vec3 uPlayer;
         #endif
         uniform vec2 uHomeLight;
+        #ifdef SV_GLOWATTR
+          uniform sampler2D uVineMap;
+          uniform float uVineSun;
+        #endif
         uniform float uNightGlow; uniform float uLitFrac; uniform vec4 uGlassRect; uniform vec4 uLampRect;
         uniform vec3 uSunDir; uniform float uSunGlint;
         #ifdef SV_SHORE
@@ -345,9 +351,39 @@ export function makeToon({kind = 'palette', map = null, color = null, opacity = 
           diffuseColor.a = mix(diffuseColor.a, 0.95, svLit);
         }
         #ifdef SV_GLOWATTR
+          if(uVineSun>.001 && vToonPos.y<3.2 && abs(vToonPos.x+32.)<7. && abs(vToonPos.z-109.)<6.) {
+            vec3 p=vToonPos;
+            vec2 uv=(p.xz-vec2(-34.25,107.15)+(3.12-p.y)*uSunDir.xz/max(.58,uSunDir.y))*.25;
+            if(all(lessThan(abs(uv-.5),vec2(.5)))) {
+              float phase=uTime*(1.3+1.6*uWind);
+              uv+=vec2(sin(phase+uv.y*3.),cos(.82*phase+uv.x*4.))*(.004+.014*uWind);
+              float leaf=texture2D(uVineMap,uv,.95).a;
+              float ground=1.-smoothstep(.5,.75,p.y);
+              float face=max(ground,smoothstep(-.1,.45,dot(inverseTransformDirection(normal,viewMatrix),uSunDir)));
+              float edge=1.-smoothstep(.39,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
+              svToon*=mix(vec3(1.),mix(vec3(1.2,1.11,1.),vec3(.49,.59,.78),leaf),edge*face*uVineSun);
+            }
+          }
           // Soft pools on the family home's plaster, stove tiles and thresholds.
           if (uHomeLight.x+uHomeLight.y>0.0 && vToonPos.y<3.6 && abs(vToonPos.x+33.)<5. && abs(vToonPos.z-107.)<5.) {
             vec3 p=vToonPos;
+            // The living-room panes share one lamp. Let the frame break
+            // the light across the concrete, with softer edges farther out.
+            float depth=p.z-106.14;
+            float across=abs(p.x+30.89);
+            float lamp=uHomeLight.x*(.32+.68*uNightGlow);
+            if(abs(depth)<.08 && across<1.18 && p.y<2.96 && vGlow>.5){
+              vec3 amber=mix(vec3(1.,.51,.19),vec3(1.,.80,.43),smoothstep(.9,2.7,p.y));
+              svToon=mix(svToon,amber,lamp);
+              diffuseColor.a=mix(diffuseColor.a,.92,lamp);
+            }
+            if(depth>0. && p.y<.52){
+              float blur=.07+depth*.065;
+              float ray=across/(1.+depth*.18);
+              float pane=(1.-smoothstep(1.-blur,1.+blur,ray))*(.32+.68*smoothstep(.01,.04+blur,ray));
+              float spill=pane*smoothstep(.0,.45,depth)*(1.-smoothstep(1.1,4.35,depth));
+              svToon+=vec3(.42,.194,.051)*spill*lamp;
+            }
             float kitchen=1.-smoothstep(.55,2.65,length(p-vec3(-35.55,2.12,109.48)));
             float living=1.-smoothstep(.65,3.3,length(p-vec3(-31.66,2.,104.66)));
             float door=1.-smoothstep(.12,1.52,length((p-vec3(-33.18,.5,106.45))*vec3(1.7,.58,1.)));
